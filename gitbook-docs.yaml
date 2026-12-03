@@ -1,6 +1,6 @@
 $schema: https://api.gitbook.com/gitbook-docs.yaml
 site:
-  title: Изучаем Go с тестами
+  title: Изучаем Go через тестирование
   structure:
     - type: space
       key: space-book
