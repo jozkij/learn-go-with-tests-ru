@@ -1,16 +1,16 @@
 # Sync
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/sync)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/sync)**
 
-We want to make a counter which is safe to use concurrently.
+Мы хотим сделать счётчик, которым безопасно пользоваться конкурентно.
 
-We'll start with an unsafe counter and verify its behaviour works in a single-threaded environment.
+Начнём с небезопасного счётчика и убедимся, что в однопоточной среде он работает как надо.
 
-Then we'll exercise its unsafeness, with multiple goroutines trying to use the counter via a test, and fix it.
+Потом напишем тест, в котором счётчиком пытаются пользоваться сразу несколько горутин, увидим, насколько он небезопасен, и исправим это.
 
-## Write the test first
+## Сначала пишем тест
 
-We want our API to give us a method to increment the counter and then retrieve its value.
+Нам нужен API с методом, который увеличивает счётчик, и методом, который возвращает его значение.
 
 ```go
 func TestCounter(t *testing.T) {
@@ -27,29 +27,29 @@ func TestCounter(t *testing.T) {
 }
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 ./sync_test.go:9:14: undefined: Counter
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Let's define `Counter`.
+Определим `Counter`.
 
 ```go
 type Counter struct {
 }
 ```
 
-Try again and it fails with the following
+Пробуем снова — и получаем вот такую ошибку
 
 ```
 ./sync_test.go:14:10: counter.Inc undefined (type Counter has no field or method Inc)
 ./sync_test.go:18:13: counter.Value undefined (type Counter has no field or method Value)
 ```
 
-So to finally make the test run we can define those methods
+Чтобы тест наконец запустился, определим эти методы
 
 ```go
 func (c *Counter) Inc() {
@@ -61,7 +61,7 @@ func (c *Counter) Value() int {
 }
 ```
 
-It should now run and fail
+Теперь тест должен запуститься и упасть
 
 ```
 === RUN   TestCounter
@@ -71,9 +71,9 @@ It should now run and fail
     	sync_test.go:27: got 0, want 3
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-This should be trivial for Go experts like us. We need to keep some state for the counter in our datatype and then increment it on every `Inc` call
+Для таких знатоков Go, как мы, это пустяк. Нужно хранить состояние счётчика в нашем типе и увеличивать его при каждом вызове `Inc`
 
 ```go
 type Counter struct {
@@ -89,9 +89,9 @@ func (c *Counter) Value() int {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-There's not a lot to refactor but given we're going to write more tests around `Counter` we'll write a small assertion function `assertCount` so the test reads a bit clearer.
+Рефакторить тут особо нечего, но раз мы собираемся писать вокруг `Counter` ещё тесты, заведём небольшую функцию-проверку `assertCount`, чтобы тест читался чуть понятнее.
 
 ```go
 t.Run("incrementing the counter 3 times leaves it at 3", func(t *testing.T) {
@@ -112,11 +112,11 @@ func assertCounter(t testing.TB, got Counter, want int) {
 }
 ```
 
-## Next steps
+## Что дальше
 
-That was easy enough but now we have a requirement that it must be safe to use in a concurrent environment. We will need to write a failing test to exercise this.
+Пока всё просто, но появилось новое требование: счётчиком должно быть безопасно пользоваться в конкурентной среде. Чтобы это проверить, нужен падающий тест.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 t.Run("it runs safely concurrently", func(t *testing.T) {
@@ -138,15 +138,15 @@ t.Run("it runs safely concurrently", func(t *testing.T) {
 })
 ```
 
-This will loop through our `wantedCount` and fire a goroutine to call `counter.Inc()`.
+Тест проходит циклом до `wantedCount` и на каждой итерации запускает горутину, которая вызывает `counter.Inc()`.
 
-We are using [`sync.WaitGroup`](https://golang.org/pkg/sync/#WaitGroup) which is a convenient way of synchronising concurrent processes.
+Мы используем [`sync.WaitGroup`](https://golang.org/pkg/sync/#WaitGroup) — удобный способ синхронизировать конкурентные процессы.
 
-> A WaitGroup waits for a collection of goroutines to finish. The main goroutine calls Add to set the number of goroutines to wait for. Then each of the goroutines runs and calls Done when finished. At the same time, Wait can be used to block until all goroutines have finished.
+> WaitGroup ждёт завершения набора горутин. Главная горутина вызывает Add, чтобы указать, сколько горутин нужно ждать. Затем каждая из горутин выполняется и по завершении вызывает Done. Тем временем с помощью Wait можно заблокироваться до тех пор, пока все горутины не закончат работу.
 
-By waiting for `wg.Wait()` to finish before making our assertions we can be sure all of our goroutines have attempted to `Inc` the `Counter`.
+Мы дожидаемся завершения `wg.Wait()` и только потом делаем проверки — так мы точно знаем, что все горутины успели попытаться вызвать `Inc` у `Counter`.
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestCounter/it_runs_safely_concurrently
@@ -156,11 +156,11 @@ By waiting for `wg.Wait()` to finish before making our assertions we can be sure
 FAIL
 ```
 
-The test will _probably_ fail with a different number, but nonetheless it demonstrates it does not work when multiple goroutines are trying to mutate the value of the counter at the same time.
+_Скорее всего_, у вас тест упадёт с другим числом, но так или иначе он показывает: когда несколько горутин одновременно пытаются изменить значение счётчика, ничего не работает.
 
-### Why does this happen?
+### Почему так происходит?
 
-`c.value++` looks like a single, indivisible operation, but it isn't. It's shorthand for something closer to:
+`c.value++` выглядит как одна неделимая операция, но это не так. На деле это сокращение примерно для такого кода:
 
 ```go
 tmp := c.value // 1. read
@@ -168,7 +168,7 @@ tmp = tmp + 1  // 2. increment
 c.value = tmp  // 3. write
 ```
 
-Each of those three steps is a separate operation, and the Go runtime is free to switch between goroutines at any point in between them. If two goroutines both call `Inc` around the same time, their steps can interleave, for example:
+Каждый из трёх шагов — отдельная операция, и рантайм Go вправе переключиться на другую горутину между любыми из них. Если две горутины вызовут `Inc` примерно одновременно, их шаги могут перемешаться, например так:
 
 ```
 goroutine A: reads c.value (0)
@@ -179,13 +179,13 @@ goroutine A: writes c.value = 1
 goroutine B: writes c.value = 1
 ```
 
-Both goroutines called `Inc` once each, so we'd want `c.value` to end up as `2`, but it ends up as `1`. One of the increments got silently lost because both goroutines read the same starting value before either had written their result back. This is called a _race condition_, and with a thousand goroutines all racing to read, increment and write at once, it's no surprise some of those increments get lost.
+Каждая горутина вызвала `Inc` по одному разу, так что `c.value` должно было стать `2`, а стало `1`. Одно увеличение молча потерялось: обе горутины прочитали одно и то же начальное значение, прежде чем хоть одна из них записала результат. Это называется _состоянием гонки_. А когда тысяча горутин наперегонки читает, увеличивает и записывает значение, неудивительно, что часть увеличений теряется.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-A simple solution is to add a lock to our `Counter`, ensuring only one goroutine can increment the counter at a time. Go's [`Mutex`](https://golang.org/pkg/sync/#Mutex) provides such a lock:
+Простое решение — добавить в `Counter` блокировку, чтобы увеличивать счётчик в каждый момент могла только одна горутина. Такую блокировку в Go даёт [`Mutex`](https://golang.org/pkg/sync/#Mutex):
 
->A Mutex is a mutual exclusion lock. The zero value for a Mutex is an unlocked mutex.
+>Mutex — это блокировка взаимного исключения. Нулевое значение Mutex — разблокированный мьютекс.
 
 ```go
 type Counter struct {
@@ -200,13 +200,13 @@ func (c *Counter) Inc() {
 }
 ```
 
-What this means is any goroutine calling `Inc` will acquire the lock on `Counter` if they are first. All the other goroutines will have to wait for it to be `Unlock`ed before getting access.
+Это значит, что горутина, которая первой вызвала `Inc`, захватывает блокировку `Counter`. Всем остальным горутинам придётся ждать, пока её не снимут через `Unlock`, и только потом они получат доступ.
 
-If you now re-run the test it should now pass because each goroutine has to wait its turn before making a change.
+Если теперь перезапустить тест, он должен пройти: каждая горутина ждёт своей очереди, прежде чем что-то менять.
 
-## I've seen other examples where the `sync.Mutex` is embedded into the struct.
+## Я видел примеры, где `sync.Mutex` встраивают в структуру.
 
-You may see examples like this
+Вам могут попадаться примеры вроде такого
 
 ```go
 type Counter struct {
@@ -215,7 +215,7 @@ type Counter struct {
 }
 ```
 
-It can be argued that it can make the code a bit more elegant.
+Можно возразить, что так код выглядит чуть элегантнее.
 
 ```go
 func (c *Counter) Inc() {
@@ -225,40 +225,40 @@ func (c *Counter) Inc() {
 }
 ```
 
-This _looks_ nice but while programming is a hugely subjective discipline, this is **bad and wrong**.
+_Выглядит_ это симпатично, но, хотя программирование — дисциплина крайне субъективная, это **плохо и неправильно**.
 
-Sometimes people forget that embedding types means the methods of that type become _part of the public interface_; and you often will not want that. Remember that we should be very careful with our public APIs, the moment we make something public is the moment other code can couple themselves to it. We always want to avoid unnecessary coupling.
+Иногда забывают, что при встраивании методы встроенного типа становятся _частью публичного интерфейса_, а этого часто совсем не хочется. Помните: с публичными API нужно обращаться очень аккуратно. Как только мы делаем что-то публичным, другой код может к этому привязаться. А лишней связанности мы всегда стараемся избегать.
 
-Exposing `Lock` and `Unlock` is at best confusing but at worst potentially very harmful to your software if callers of your type start calling these methods.
+Открыть наружу `Lock` и `Unlock` — в лучшем случае путаница, а в худшем — потенциально очень серьёзный вред для вашей программы, если те, кто пользуется вашим типом, начнут вызывать эти методы.
 
-![Showing how a user of this API can wrongly change the state of the lock](https://i.imgur.com/SWYNpwm.png)
+![Как пользователь этого API может по ошибке изменить состояние блокировки](https://i.imgur.com/SWYNpwm.png)
 
-_This seems like a really bad idea_
+_Похоже, это очень плохая идея_
 
-## Copying mutexes
+## Копирование мьютексов
 
-Our test passes but our code is still a bit dangerous
+Тест проходит, но код всё ещё немного опасен
 
-If you run `go vet` on your code you should get an error like the following
+Если запустить на нём `go vet`, вы получите примерно такую ошибку
 
 ```
 sync/v2/sync_test.go:16: call of assertCounter copies lock value: v1.Counter contains sync.Mutex
 sync/v2/sync_test.go:39: assertCounter passes lock by value: v1.Counter contains sync.Mutex
 ```
 
-A look at the documentation of [`sync.Mutex`](https://golang.org/pkg/sync/#Mutex) tells us why
+Почему — объясняет документация [`sync.Mutex`](https://golang.org/pkg/sync/#Mutex)
 
-> A Mutex must not be copied after first use.
+> Mutex нельзя копировать после первого использования.
 
-When we pass our `Counter` (by value) to `assertCounter` it will try and create a copy of the mutex.
+Когда мы передаём `Counter` (по значению) в `assertCounter`, создаётся копия мьютекса.
 
-To solve this we should pass in a pointer to our `Counter` instead, so change the signature of `assertCounter`
+Чтобы это исправить, будем передавать указатель на `Counter`. Меняем сигнатуру `assertCounter`
 
 ```go
 func assertCounter(t testing.TB, got *Counter, want int)
 ```
 
-Our tests will no longer compile because we are trying to pass in a `Counter` rather than a `*Counter`. To solve this I prefer to create a constructor which shows readers of your API that it would be better to not initialise the type yourself.
+Тесты перестанут компилироваться, потому что мы передаём `Counter`, а не `*Counter`. Чтобы решить эту проблему, я предпочитаю завести конструктор: он показывает читателям вашего API, что тип лучше не инициализировать самостоятельно.
 
 ```go
 func NewCounter() *Counter {
@@ -266,11 +266,11 @@ func NewCounter() *Counter {
 }
 ```
 
-Use this function in your tests when initialising `Counter`.
+Используйте эту функцию в тестах, когда создаёте `Counter`.
 
-## An alternative: sync/atomic
+## Альтернатива: sync/atomic
 
-`Mutex` is a general-purpose tool - it can protect any number of fields and any invariant between them, as long as you remember to `Lock`/`Unlock` around every access. But our `Counter` is about as simple as shared state gets: a single integer, incremented from multiple goroutines. For exactly this kind of case, the [`sync/atomic`](https://pkg.go.dev/sync/atomic) package provides types like [`atomic.Int64`](https://pkg.go.dev/sync/atomic#Int64) that give you safe concurrent access to a single value without a separate lock at all:
+`Mutex` — инструмент общего назначения: он защитит сколько угодно полей и любой инвариант между ними, лишь бы вы не забывали ставить `Lock`/`Unlock` вокруг каждого обращения. Но наш `Counter` — общее состояние проще некуда: одно целое число, которое увеличивают из нескольких горутин. Как раз для таких случаев в пакете [`sync/atomic`](https://pkg.go.dev/sync/atomic) есть типы вроде [`atomic.Int64`](https://pkg.go.dev/sync/atomic#Int64). Они дают безопасный конкурентный доступ к одному значению вообще без отдельной блокировки:
 
 ```go
 type Counter struct {
@@ -290,36 +290,36 @@ func (c *Counter) Value() int64 {
 }
 ```
 
-No `Mutex`, no `Lock`/`Unlock`, and it's still safe to call `Inc` from as many goroutines as you like at once - the same test we wrote earlier passes unchanged. Under the hood this uses low-level CPU instructions to make the increment itself atomic, which is typically faster than a `Mutex` for simple cases like this. `atomic.Int64` (and its siblings, like `atomic.Int32` and `atomic.Bool`) also can't be used incorrectly the way raw `atomic.AddInt64(&x, 1)`-style function calls could in older Go - you can't forget to pass a pointer, and you can't accidentally read the field without going through `Load`.
+Ни `Mutex`, ни `Lock`/`Unlock`, а вызывать `Inc` по-прежнему безопасно хоть из скольких горутин одновременно — тот же самый тест, что мы написали раньше, проходит без изменений. Под капотом тут используются низкоуровневые инструкции процессора, которые делают само увеличение атомарным. Для таких простых случаев это обычно быстрее, чем `Mutex`. Кроме того, `atomic.Int64` (как и его собратьев вроде `atomic.Int32` и `atomic.Bool`) невозможно использовать неправильно, как это бывало в старом Go с функциями в стиле `atomic.AddInt64(&x, 1)`: вы не забудете передать указатель и не прочитаете поле случайно в обход `Load`.
 
-Reach for `sync/atomic`'s types when you're protecting a single value; reach for `Mutex` once you need to keep multiple fields, or some invariant between them, consistent together.
+Если защищаете одно значение — берите типы из `sync/atomic`. Если нужно держать согласованными несколько полей или какой-то инвариант между ними — берите `Mutex`.
 
-## Wrapping up
+## Подводим итоги
 
-We've covered a few things from the [sync package](https://golang.org/pkg/sync/)
+Мы разобрали кое-что из [пакета sync](https://golang.org/pkg/sync/)
 
-- `Mutex` allows us to add locks to our data
-- `WaitGroup` is a means of waiting for goroutines to finish jobs
-- `sync/atomic` offers safe, lock-free access to single values, and is worth reaching for when a full `Mutex` would be overkill
+- `Mutex` позволяет защищать данные блокировками
+- `WaitGroup` позволяет дождаться, пока горутины закончат работу
+- `sync/atomic` даёт безопасный доступ к одиночным значениям без блокировок, и к нему стоит обращаться, когда полноценный `Mutex` — это перебор
 
-### When to use locks over channels and goroutines?
+### Когда использовать блокировки, а когда каналы и горутины?
 
-[We've previously covered goroutines in the first concurrency chapter](concurrency.md) which let us write safe concurrent code so why would you use locks?
-[The go wiki has a page dedicated to this topic; Mutex Or Channel](https://go.dev/wiki/MutexOrChannel)
+[Горутины мы уже разбирали в первой главе про конкурентность](concurrency.md): с ними можно писать безопасный конкурентный код, так зачем вообще нужны блокировки?
+[В вики Go этому вопросу посвящена целая страница: Mutex Or Channel](https://go.dev/wiki/MutexOrChannel)
 
-> A common Go newbie mistake is to over-use channels and goroutines just because it's possible, and/or because it's fun. Don't be afraid to use a sync.Mutex if that fits your problem best. Go is pragmatic in letting you use the tools that solve your problem best and not forcing you into one style of code.
+> Типичная ошибка новичка в Go — злоупотреблять каналами и горутинами просто потому, что это возможно и/или весело. Не бойтесь использовать sync.Mutex, если он лучше всего подходит для вашей задачи. Go прагматичен: он позволяет брать инструменты, которые лучше всего решают задачу, и не загоняет вас в один стиль кода.
 
-Paraphrasing:
+Если пересказать своими словами:
 
-- **Use channels when passing ownership of data**
-- **Use mutexes for managing state**
+- **Используйте каналы, когда передаёте владение данными**
+- **Используйте мьютексы, чтобы управлять состоянием**
 
 ### go vet
 
-Remember to use go vet in your build scripts as it can alert you to some subtle bugs in your code before they hit your poor users.
+Не забывайте запускать go vet в сборочных скриптах: он может предупредить о коварных багах в коде ещё до того, как они доберутся до ваших несчастных пользователей.
 
-### Don't use embedding because it's convenient
+### Не используйте встраивание только потому, что это удобно
 
-- Think about the effect embedding has on your public API.
-- Do you _really_ want to expose these methods and have people coupling their own code to them?
-- With respect to mutexes, this could be potentially disastrous in very unpredictable and weird ways, imagine some nefarious code unlocking a mutex when it shouldn't be; this would cause some very strange bugs that will be hard to track down.
+- Подумайте, как встраивание повлияет на ваш публичный API.
+- Вы _действительно_ хотите открыть эти методы и позволить другим привязывать к ним свой код?
+- В случае с мьютексами последствия могут быть катастрофическими, причём самыми непредсказуемыми и странными. Представьте, что какой-то зловредный код разблокирует мьютекс, когда не должен. Это приведёт к очень странным багам, которые будет трудно отловить.

@@ -1,12 +1,12 @@
-# JSON, routing & embedding
+# JSON, маршрутизация и встраивание
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/json)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/json)**
 
-[In the previous chapter](http-server.md) we created a web server to store how many games players have won.
+[В прошлой главе](http-server.md) мы сделали веб-сервер, который хранит, сколько игр выиграли игроки.
 
-Our product owner has a new requirement; to have a new endpoint called `/league` which returns a list of all players stored. She would like this to be returned as JSON.
+У продакт-оунера новое требование: нужен эндпоинт `/league`, который возвращает список всех сохранённых игроков. И отдавать его она хочет в JSON.
 
-## Here is the code we have so far
+## Вот код, который у нас уже есть
 
 ```go
 // server.go
@@ -91,13 +91,13 @@ func main() {
 }
 ```
 
-You can find the corresponding tests in the link at the top of the chapter.
+Тесты к нему лежат по ссылке в начале главы.
 
-We'll start by making the league table endpoint.
+Начнём с эндпоинта для таблицы лиги.
 
-## Write the test first
+## Сначала пишем тест
 
-We'll extend the existing suite as we have some useful test functions and a fake `PlayerStore` to use.
+Расширим существующий набор тестов: в нём уже есть полезные тестовые функции и фейковый `PlayerStore`.
 
 ```go
 //server_test.go
@@ -116,9 +116,9 @@ func TestLeague(t *testing.T) {
 }
 ```
 
-Before worrying about actual scores and JSON we will try and keep the changes small with the plan to iterate toward our goal. The simplest start is to check we can hit `/league` and get an `OK` back.
+Пока не будем думать о настоящем счёте и JSON — постараемся вносить изменения маленькими шагами и итерациями двигаться к цели. Проще всего начать с проверки, что на запрос к `/league` возвращается `OK`.
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
     --- FAIL: TestLeague/it_returns_200_on_/league (0.00s)
@@ -128,19 +128,19 @@ FAIL	playerstore	0.221s
 FAIL
 ```
 
-Our `PlayerServer` returns a `404 Not Found`, as if we were trying to get the wins for an unknown player. Looking at how `server.go` implements `ServeHTTP`, we realize that it always assumes to be called with a URL pointing to a specific player:
+Наш `PlayerServer` возвращает `404 Not Found`, как будто мы запрашиваем победы неизвестного игрока. Если посмотреть, как `ServeHTTP` реализован в `server.go`, становится понятно: он всегда считает, что URL указывает на конкретного игрока:
 
 ```go
 player := strings.TrimPrefix(r.URL.Path, "/players/")
 ```
 
-In the previous chapter, we mentioned this was a fairly naive way of doing our routing. Our test informs us correctly that we need a concept how to deal with different request paths.
+В прошлой главе мы говорили, что такая маршрутизация довольно наивна. И тест справедливо подсказывает: нам нужно как-то различать разные пути запросов.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Go has a built-in routing mechanism called [`ServeMux`](https://golang.org/pkg/net/http/#ServeMux) (request multiplexer) which lets you attach `http.Handler`s to particular request paths.
+В Go есть встроенный механизм маршрутизации — [`ServeMux`](https://golang.org/pkg/net/http/#ServeMux) (мультиплексор запросов). Он позволяет привязывать `http.Handler` к конкретным путям запросов.
 
-Let's commit some sins and get the tests passing in the quickest way we can, knowing we can refactor it with safety once we know the tests are passing.
+Давайте погрешим и заставим тесты пройти самым быстрым способом. Когда тесты будут зелёными, мы спокойно всё отрефакторим.
 
 ```go
 //server.go
@@ -167,16 +167,16 @@ func (p *PlayerServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-- When the request starts we create a router and then we tell it for `x` path use `y` handler.
-- So for our new endpoint, we use `http.HandlerFunc` and an _anonymous function_ to `w.WriteHeader(http.StatusOK)` when `/league` is requested to make our new test pass.
-- For the `/players/` route we just cut and paste our code into another `http.HandlerFunc`.
-- Finally, we handle the request that came in by calling our new router's `ServeHTTP` (notice how `ServeMux` is _also_ an `http.Handler`?)
+- Когда приходит запрос, мы создаём роутер и говорим ему: для пути `x` используй обработчик `y`.
+- Для нового эндпоинта берём `http.HandlerFunc` и _анонимную функцию_, которая на запрос к `/league` делает `w.WriteHeader(http.StatusOK)` — этого хватит, чтобы новый тест прошёл.
+- Для маршрута `/players/` просто переносим наш код в ещё один `http.HandlerFunc`.
+- Наконец, обрабатываем пришедший запрос, вызывая `ServeHTTP` у нового роутера (заметили, что `ServeMux` — _тоже_ `http.Handler`?)
 
-The tests should now pass.
+Теперь тесты должны пройти.
 
-## Refactor
+## Рефакторинг
 
-`ServeHTTP` is looking quite big, we can separate things out a bit by refactoring our handlers into separate methods.
+`ServeHTTP` уже довольно большой. Можно немного разгрузить его, вынеся обработчики в отдельные методы.
 
 ```go
 //server.go
@@ -205,7 +205,7 @@ func (p *PlayerServer) playersHandler(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-It's quite odd (and inefficient) to be setting up a router as a request comes in and then calling it. What we ideally want to do is have some kind of `NewPlayerServer` function which will take our dependencies and do the one-time setup of creating the router. Each request can then just use that one instance of the router.
+Довольно странно (и неэффективно) создавать роутер на каждый входящий запрос и тут же его вызывать. В идеале нужна функция вроде `NewPlayerServer`, которая принимает зависимости и один раз создаёт роутер. Тогда каждый запрос будет пользоваться одним и тем же экземпляром роутера.
 
 ```go
 //server.go
@@ -231,13 +231,13 @@ func (p *PlayerServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-- `PlayerServer` now needs to store a router.
-- We have moved the routing creation out of `ServeHTTP` and into our `NewPlayerServer` so this only has to be done once, not per request.
-- You will need to update all the test and production code where we used to do `PlayerServer{&store}` with `NewPlayerServer(&store)`.
+- Теперь `PlayerServer` должен хранить роутер.
+- Мы перенесли создание маршрутов из `ServeHTTP` в `NewPlayerServer`, так что это делается один раз, а не на каждый запрос.
+- Во всех тестах и в продакшен-коде, где раньше было `PlayerServer{&store}`, нужно написать `NewPlayerServer(&store)`.
 
-### One final refactor
+### Последний рефакторинг
 
-Try changing the code to the following.
+Попробуйте поменять код вот так.
 
 ```go
 type PlayerServer struct {
@@ -260,25 +260,25 @@ func NewPlayerServer(store PlayerStore) *PlayerServer {
 }
 ```
 
-Then replace `server := &PlayerServer{&store}` with `server := NewPlayerServer(&store)` in `server_test.go`, `server_integration_test.go`, and `main.go`.
+Затем замените `server := &PlayerServer{&store}` на `server := NewPlayerServer(&store)` в `server_test.go`, `server_integration_test.go` и `main.go`.
 
-Finally make sure you **delete** `func (p *PlayerServer) ServeHTTP(w http.ResponseWriter, r *http.Request)` as it is no longer needed!
+И напоследок обязательно **удалите** `func (p *PlayerServer) ServeHTTP(w http.ResponseWriter, r *http.Request)` — он больше не нужен!
 
-## Embedding
+## Встраивание
 
-We changed the second property of `PlayerServer`, removing the named property `router http.ServeMux` and replaced it with `http.Handler`; this is called _embedding_.
+Мы поменяли второе поле `PlayerServer`: убрали именованное поле `router http.ServeMux` и поставили вместо него `http.Handler`. Это называется _встраиванием_.
 
-> Go does not provide the typical, type-driven notion of subclassing, but it does have the ability to “borrow” pieces of an implementation by embedding types within a struct or interface.
+> В Go нет привычного наследования через подклассы, но можно «позаимствовать» части реализации, встроив типы в структуру или интерфейс.
 
-[Effective Go - Embedding](https://golang.org/doc/effective_go.html#embedding)
+[Effective Go — встраивание](https://golang.org/doc/effective_go.html#embedding)
 
-What this means is that our `PlayerServer` now has all the methods that `http.Handler` has, which is just `ServeHTTP`.
+Это значит, что у `PlayerServer` теперь есть все методы `http.Handler`, то есть один `ServeHTTP`.
 
-To "fill in" the `http.Handler` we assign it to the `router` we create in `NewPlayerServer`. We can do this because `http.ServeMux` has the method `ServeHTTP`.
+Чтобы «заполнить» `http.Handler`, мы присваиваем ему `router`, созданный в `NewPlayerServer`. Так можно, потому что у `http.ServeMux` есть метод `ServeHTTP`.
 
-This lets us remove our own `ServeHTTP` method, as we are already exposing one via the embedded type.
+Благодаря этому свой метод `ServeHTTP` можно убрать: он у нас уже есть через встроенный тип.
 
-Embedding is a very interesting language feature. You can use it with interfaces to compose new interfaces.
+Встраивание — очень интересная возможность языка. С её помощью можно, например, собирать новые интерфейсы из существующих.
 
 ```go
 type Animal interface {
@@ -287,21 +287,21 @@ type Animal interface {
 }
 ```
 
-And you can use it with concrete types too, not just interfaces. As you'd expect if you embed a concrete type you'll have access to all its public methods and fields.
+Встраивать можно и конкретные типы, не только интерфейсы. Как и следовало ожидать, если встроить конкретный тип, вам станут доступны все его публичные методы и поля.
 
-### Any downsides?
+### Есть ли минусы?
 
-You must be careful with embedding types because you will expose all public methods and fields of the type you embed. In our case, it is ok because we embedded just the _interface_ that we wanted to expose (`http.Handler`).
+Со встраиванием надо быть осторожнее: вы открываете наружу все публичные методы и поля встроенного типа. У нас всё в порядке — мы встроили ровно тот _интерфейс_, который и хотели открыть (`http.Handler`).
 
-If we had been lazy and embedded `http.ServeMux` instead (the concrete type) it would still work _but_ users of `PlayerServer` would be able to add new routes to our server because `Handle(path, handler)` would be public.
+Если бы мы поленились и встроили `http.ServeMux` (конкретный тип), всё бы тоже работало, _но_ пользователи `PlayerServer` смогли бы добавлять на наш сервер новые маршруты: метод `Handle(path, handler)` был бы публичным.
 
-**When embedding types, really think about what impact that has on your public API.**
+**Встраивая типы, хорошенько подумайте, как это отразится на вашем публичном API.**
 
-It is a _very_ common mistake to misuse embedding and end up polluting your APIs and exposing the internals of your type.
+_Очень_ частая ошибка — использовать встраивание бездумно: API засоряется, а внутренности типа торчат наружу.
 
-Now we've restructured our application we can easily add new routes and have the start of the `/league` endpoint. We now need to make it return some useful information.
+Мы перестроили приложение: теперь новые маршруты добавляются легко, и у нас есть зачаток эндпоинта `/league`. Осталось научить его возвращать что-то полезное.
 
-We should return some JSON that looks something like this.
+Возвращать нужно примерно такой JSON.
 
 ```json
 [
@@ -316,9 +316,9 @@ We should return some JSON that looks something like this.
 ]
 ```
 
-## Write the test first
+## Сначала пишем тест
 
-We'll start by trying to parse the response into something meaningful.
+Начнём с того, что попробуем разобрать ответ во что-то осмысленное.
 
 ```go
 //server_test.go
@@ -345,22 +345,22 @@ func TestLeague(t *testing.T) {
 }
 ```
 
-### Why not test the JSON string?
+### Почему бы не проверять строку с JSON?
 
-You could argue a simpler initial step would be just to assert that the response body has a particular JSON string.
+Можно возразить, что начать проще с проверки, что тело ответа — конкретная JSON-строка.
 
-In my experience tests that assert against JSON strings have the following problems.
+По моему опыту, у тестов, которые сравнивают JSON-строки, есть такие проблемы.
 
-- *Brittleness*. If you change the data-model your tests will fail.
-- *Hard to debug*. It can be tricky to understand what the actual problem is when comparing two JSON strings.
-- *Poor intention*. Whilst the output should be JSON, what's really important is exactly what the data is, rather than how it's encoded.
-- *Re-testing the standard library*. There is no need to test how the standard library outputs JSON, it is already tested. Don't test other people's code.
+- *Хрупкость*. Поменяете модель данных — тесты упадут.
+- *Сложно отлаживать*. Когда сравниваешь две JSON-строки, бывает непросто понять, в чём на самом деле проблема.
+- *Неясное намерение*. Да, вывод должен быть в JSON, но по-настоящему важно, какие именно там данные, а не как они закодированы.
+- *Повторное тестирование стандартной библиотеки*. Незачем проверять, как стандартная библиотека выводит JSON, — она уже протестирована. Не тестируйте чужой код.
 
-Instead, we should look to parse the JSON into data structures that are relevant for us to test with.
+Лучше разбирать JSON в структуры данных, с которыми удобно работать в тестах.
 
-### Data modelling
+### Моделируем данные
 
-Given the JSON data model, it looks like we need an array of `Player` with some fields so we have created a new type to capture this.
+Судя по модели данных JSON, нам нужен массив `Player` с несколькими полями, поэтому мы завели для этого новый тип.
 
 ```go
 //server.go
@@ -370,7 +370,7 @@ type Player struct {
 }
 ```
 
-### JSON decoding
+### Декодируем JSON
 
 ```go
 //server_test.go
@@ -378,13 +378,13 @@ var got []Player
 err := json.NewDecoder(response.Body).Decode(&got)
 ```
 
-To parse JSON into our data model we create a `Decoder` from `encoding/json` package and then call its `Decode` method. To create a `Decoder` it needs an `io.Reader` to read from which in our case is our response spy's `Body`.
+Чтобы разобрать JSON в нашу модель данных, создаём `Decoder` из пакета `encoding/json` и вызываем его метод `Decode`. Для создания `Decoder` нужен `io.Reader`, из которого он будет читать, — у нас это `Body` нашего шпиона за ответом.
 
-`Decode` takes the address of the thing we are trying to decode into, which is why we declare an empty slice of `Player` the line before.
+`Decode` принимает адрес того, во что мы декодируем, поэтому строкой выше мы объявляем пустой слайс `Player`.
 
-Parsing JSON can fail so `Decode` can return an `error`. There's no point continuing the test if that fails so we check for the error and stop the test with `t.Fatalf` if it happens. Notice that we print the response body along with the error as it's important for someone running the test to see what string cannot be parsed.
+Разбор JSON может не удаться, поэтому `Decode` может вернуть `error`. Если так случилось, продолжать тест нет смысла: проверяем ошибку и останавливаем тест через `t.Fatalf`. Заметьте, что вместе с ошибкой мы выводим тело ответа: тому, кто запускает тест, важно видеть, какую строку не удалось разобрать.
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestLeague/it_returns_200_on_/league
@@ -392,9 +392,9 @@ Parsing JSON can fail so `Decode` can return an `error`. There's no point contin
         server_test.go:107: Unable to parse response from server '' into slice of Player, 'unexpected end of JSON input'
 ```
 
-Our endpoint currently does not return a body so it cannot be parsed into JSON.
+Сейчас наш эндпоинт не возвращает тела, так что разбирать как JSON нечего.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 //server.go
@@ -409,20 +409,20 @@ func (p *PlayerServer) leagueHandler(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-The test now passes.
+Теперь тест проходит.
 
-### Encoding and Decoding
+### Кодирование и декодирование
 
-Notice the lovely symmetry in the standard library.
+Обратите внимание на красивую симметрию в стандартной библиотеке.
 
-- To create an `Encoder` you need an `io.Writer` which is what `http.ResponseWriter` implements.
-- To create a `Decoder` you need an `io.Reader` which the `Body` field of our response spy implements.
+- Чтобы создать `Encoder`, нужен `io.Writer`, а его реализует `http.ResponseWriter`.
+- Чтобы создать `Decoder`, нужен `io.Reader`, а его реализует поле `Body` нашего шпиона за ответом.
 
-Throughout this book, we have used `io.Writer` and this is another demonstration of its prevalence in the standard library and how a lot of libraries easily work with it.
+Мы пользуемся `io.Writer` на протяжении всей книги, и это ещё одно доказательство того, как он распространён в стандартной библиотеке и как легко с ним работают многие библиотеки.
 
-## Refactor
+## Рефакторинг
 
-It would be nice to introduce a separation of concern between our handler and getting the `leagueTable` as we know we're going to not hard-code that very soon.
+Хорошо бы разделить ответственность между обработчиком и получением `leagueTable`: мы ведь знаем, что очень скоро перестанем её хардкодить.
 
 ```go
 //server.go
@@ -438,13 +438,13 @@ func (p *PlayerServer) getLeagueTable() []Player {
 }
 ```
 
-Next, we'll want to extend our test so that we can control exactly what data we want back.
+Дальше расширим тест, чтобы точно управлять тем, какие данные получим в ответ.
 
-## Write the test first
+## Сначала пишем тест
 
-We can update the test to assert that the league table contains some players that we will stub in our store.
+Обновим тест: пусть он проверяет, что таблица лиги содержит игроков, которых мы подложим в заглушку хранилища.
 
-Update `StubPlayerStore` to let it store a league, which is just a slice of `Player`. We'll store our expected data in there.
+Научим `StubPlayerStore` хранить лигу — это просто слайс `Player`. Туда и положим ожидаемые данные.
 
 ```go
 //server_test.go
@@ -455,7 +455,7 @@ type StubPlayerStore struct {
 }
 ```
 
-Next, update our current test by putting some players in the league property of our stub and assert they get returned from our server.
+Теперь обновим текущий тест: положим игроков в поле league нашей заглушки и проверим, что сервер их возвращает.
 
 ```go
 //server_test.go
@@ -493,18 +493,18 @@ func TestLeague(t *testing.T) {
 }
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 ./server_test.go:33:3: too few values in struct initializer
 ./server_test.go:70:3: too few values in struct initializer
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-You'll need to update the other tests as we have a new field in `StubPlayerStore`; set it to nil for the other tests.
+В `StubPlayerStore` появилось новое поле, поэтому придётся обновить остальные тесты — в них поставьте его в nil.
 
-Try running the tests again and you should get
+Снова запустите тесты, и вы должны увидеть
 
 ```
 === RUN   TestLeague/it_returns_the_league_table_as_JSON
@@ -512,9 +512,9 @@ Try running the tests again and you should get
         server_test.go:124: got [{Chris 20}] want [{Cleo 32} {Chris 20} {Tiest 14}]
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We know the data is in our `StubPlayerStore` and we've abstracted that away into an interface `PlayerStore`. We need to update this so anyone passing us in a `PlayerStore` can provide us with the data for leagues.
+Мы знаем, что данные лежат в нашем `StubPlayerStore`, а его мы спрятали за интерфейсом `PlayerStore`. Этот интерфейс нужно обновить, чтобы любой, кто передаёт нам `PlayerStore`, мог отдать и данные для лиги.
 
 ```go
 //server.go
@@ -525,7 +525,7 @@ type PlayerStore interface {
 }
 ```
 
-Now we can update our handler code to call that rather than returning a hard-coded list. Delete our method `getLeagueTable()` and then update `leagueHandler` to call `GetLeague()`.
+Теперь в обработчике можно вызывать этот метод вместо того, чтобы возвращать захардкоженный список. Удалите метод `getLeagueTable()` и поменяйте `leagueHandler`, чтобы он вызывал `GetLeague()`.
 
 ```go
 //server.go
@@ -535,7 +535,7 @@ func (p *PlayerServer) leagueHandler(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Try and run the tests.
+Пробуем запустить тесты.
 
 ```
 # github.com/quii/learn-go-with-tests/json-and-io/v4
@@ -551,9 +551,9 @@ Try and run the tests.
     *StubPlayerStore does not implement PlayerStore (missing GetLeague method)
 ```
 
-The compiler is complaining because `InMemoryPlayerStore` and `StubPlayerStore` do not have the new method we added to our interface.
+Компилятор ругается: у `InMemoryPlayerStore` и `StubPlayerStore` нет метода, который мы добавили в интерфейс.
 
-For `StubPlayerStore` it's pretty easy, just return the `league` field we added earlier.
+Для `StubPlayerStore` это несложно — просто возвращаем поле `league`, которое добавили раньше.
 
 ```go
 //server_test.go
@@ -562,7 +562,7 @@ func (s *StubPlayerStore) GetLeague() []Player {
 }
 ```
 
-Here's a reminder of how `InMemoryStore` is implemented.
+Напомню, как реализован `InMemoryStore`.
 
 ```go
 //in_memory_player_store.go
@@ -571,9 +571,9 @@ type InMemoryPlayerStore struct {
 }
 ```
 
-Whilst it would be pretty straightforward to implement `GetLeague` "properly" by iterating over the map remember we are just trying to _write the minimal amount of code to make the tests pass_.
+Реализовать `GetLeague` «как следует», пройдясь по мапе, было бы несложно. Но помните: мы стараемся _написать минимум кода, чтобы тесты прошли_.
 
-So let's just get the compiler happy for now and live with the uncomfortable feeling of an incomplete implementation in our `InMemoryStore`.
+Так что пока просто порадуем компилятор и смиримся с неприятным ощущением недоделанной реализации в `InMemoryStore`.
 
 ```go
 //in_memory_player_store.go
@@ -582,13 +582,13 @@ func (i *InMemoryPlayerStore) GetLeague() []Player {
 }
 ```
 
-What this is really telling us is that _later_ we're going to want to test this but let's park that for now.
+По сути, это подсказывает нам, что _позже_ это надо будет протестировать. Но пока отложим.
 
-Try and run the tests, the compiler should pass and the tests should be passing!
+Запустите тесты — компиляция должна пройти, а тесты стать зелёными!
 
-## Refactor
+## Рефакторинг
 
-The test code does not convey our intent very well and has a lot of boilerplate we can refactor away.
+Тестовый код плохо передаёт наше намерение, и в нём много шаблонного кода, от которого можно избавиться.
 
 ```go
 //server_test.go
@@ -613,7 +613,7 @@ t.Run("it returns the league table as JSON", func(t *testing.T) {
 })
 ```
 
-Here are the new helpers
+Вот новые хелперы
 
 ```go
 //server_test.go
@@ -641,11 +641,11 @@ func newLeagueRequest() *http.Request {
 }
 ```
 
-One final thing we need to do for our server to work is make sure we return a `content-type` header in the response so machines can recognise we are returning `JSON`.
+Чтобы сервер заработал, осталась последняя мелочь: возвращать в ответе заголовок `content-type`, чтобы машины понимали, что мы отдаём `JSON`.
 
-## Write the test first
+## Сначала пишем тест
 
-Add this assertion to the existing test
+Добавьте эту проверку в существующий тест
 
 ```go
 //server_test.go
@@ -654,7 +654,7 @@ if response.Result().Header.Get("content-type") != "application/json" {
 }
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestLeague/it_returns_the_league_table_as_JSON
@@ -662,9 +662,9 @@ if response.Result().Header.Get("content-type") != "application/json" {
         server_test.go:124: response did not have content-type of application/json, got map[Content-Type:[text/plain; charset=utf-8]]
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Update `leagueHandler`
+Обновим `leagueHandler`
 
 ```go
 //server.go
@@ -674,11 +674,11 @@ func (p *PlayerServer) leagueHandler(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-The test should pass.
+Тест должен пройти.
 
-## Refactor
+## Рефакторинг
 
-Create a constant for "application/json" and use it in `leagueHandler`
+Заведите константу для "application/json" и используйте её в `leagueHandler`
 
 ```go
 //server.go
@@ -690,7 +690,7 @@ func (p *PlayerServer) leagueHandler(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Then add a helper for `assertContentType`.
+Затем добавьте хелпер `assertContentType`.
 
 ```go
 //server_test.go
@@ -702,20 +702,20 @@ func assertContentType(t testing.TB, response *httptest.ResponseRecorder, want s
 }
 ```
 
-Use it in the test.
+И используйте его в тесте.
 
 ```go
 //server_test.go
 assertContentType(t, response, jsonContentType)
 ```
 
-Now that we have sorted out `PlayerServer` for now we can turn our attention to `InMemoryPlayerStore` because right now if we tried to demo this to the product owner `/league` will not work.
+С `PlayerServer` мы пока разобрались, и теперь можно заняться `InMemoryPlayerStore`: если сейчас показать приложение продакт-оунеру, `/league` работать не будет.
 
-The quickest way for us to get some confidence is to add to our integration test, we can hit the new endpoint and check we get back the correct response from `/league`.
+Быстрее всего обрести уверенность можно, дополнив интеграционный тест: обратимся к новому эндпоинту и проверим, что `/league` возвращает правильный ответ.
 
-## Write the test first
+## Сначала пишем тест
 
-We can use `t.Run` to break up this test a bit and we can reuse the helpers from our server tests - again showing the importance of refactoring tests.
+Можно разбить тест на части через `t.Run` и переиспользовать хелперы из тестов сервера. Вот ещё одно подтверждение, что рефакторить тесты важно.
 
 ```go
 //server_integration_test.go
@@ -750,7 +750,7 @@ func TestRecordingWinsAndRetrievingThem(t *testing.T) {
 }
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestRecordingWinsAndRetrievingThem/get_league
@@ -758,9 +758,9 @@ func TestRecordingWinsAndRetrievingThem(t *testing.T) {
         server_integration_test.go:35: got [] want [{Pepper 3}]
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-`InMemoryPlayerStore` is returning `nil` when you call `GetLeague()` so we'll need to fix that.
+`InMemoryPlayerStore` возвращает `nil` при вызове `GetLeague()`, это и надо исправить.
 
 ```go
 //in_memory_player_store.go
@@ -773,16 +773,16 @@ func (i *InMemoryPlayerStore) GetLeague() []Player {
 }
 ```
 
-All we need to do is iterate over the map and convert each key/value to a `Player`.
+Нужно лишь пройтись по мапе и превратить каждую пару «ключ — значение» в `Player`.
 
-The test should now pass.
+Теперь тест должен пройти.
 
-## Wrapping up
+## Подводим итоги
 
-We've continued to safely iterate on our program using TDD, making it support new endpoints in a maintainable way with a router and it can now return JSON for our consumers. In the next chapter, we will cover persisting the data and sorting our league.
+Мы продолжили спокойно развивать программу итерациями по TDD. С помощью роутера она поддерживает новые эндпоинты так, что код остаётся поддерживаемым, и теперь умеет отдавать клиентам JSON. В следующей главе мы займёмся сохранением данных и сортировкой лиги.
 
-What we've covered:
+Что мы разобрали:
 
-- **Routing**. The standard library offers you an easy to use type to do routing. It fully embraces the `http.Handler` interface in that you assign routes to `Handler`s and the router itself is also a `Handler`. It does not have some features you might expect though such as path variables (e.g `/users/{id}`). You can easily parse this information yourself but you might want to consider looking at other routing libraries if it becomes a burden. Most of the popular ones stick to the standard library's philosophy of also implementing `http.Handler`.
-- **Type embedding**. We touched a little on this technique but you can [learn more about it from Effective Go](https://golang.org/doc/effective_go.html#embedding). If there is one thing you should take away from this is that it can be extremely useful but _always thinking about your public API, only expose what's appropriate_.
-- **JSON deserializing and serializing**. The standard library makes it very trivial to serialise and deserialise your data. It is also open to configuration and you can customise how these data transformations work if necessary.
+- **Маршрутизация**. Стандартная библиотека даёт простой в использовании тип для маршрутизации. Он целиком построен на интерфейсе `http.Handler`: вы привязываете маршруты к `Handler`, а сам роутер — тоже `Handler`. Правда, некоторых привычных возможностей в нём нет, например переменных в пути (вроде `/users/{id}`). Такую информацию несложно разобрать самому, но если это начнёт мешать, присмотритесь к другим библиотекам маршрутизации. Большинство популярных следуют философии стандартной библиотеки и тоже реализуют `http.Handler`.
+- **Встраивание типов**. Мы лишь немного затронули эту технику, но [подробнее о ней можно прочитать в Effective Go](https://golang.org/doc/effective_go.html#embedding). Если что и стоит отсюда вынести, так это то, что встраивание бывает чрезвычайно полезным, но _всегда думайте о своём публичном API и открывайте наружу только то, что уместно_.
+- **Сериализация и десериализация JSON**. Со стандартной библиотекой сериализовать и десериализовать данные проще простого. При этом всё можно настроить и при необходимости поменять, как именно преобразуются данные.

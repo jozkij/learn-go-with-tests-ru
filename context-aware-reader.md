@@ -1,40 +1,14 @@
-# Context-aware readers
+# Ридеры с поддержкой контекста
 
-**[You can find all the code here](https://github.com/quii/learn-go-with-tests/tree/main/q-and-a/context-aware-reader)**
+**[Весь код можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/q-and-a/context-aware-reader)**
 
-This chapter demonstrates how to test-drive a context aware `io.Reader` as written by Mat Ryer and David Hernandez in [The Pace Dev Blog](https://pace.dev/blog/2020/02/03/context-aware-ioreader-for-golang-by-mat-ryer).
+В этой главе мы через TDD напишем `io.Reader` с поддержкой контекста — такой, какой описали Мэт Райер и Дэвид Эрнандес в [блоге Pace Dev](https://pace.dev/blog/2020/02/03/context-aware-ioreader-for-golang-by-mat-ryer).
 
-## Context aware reader?
+## Ридер с поддержкой контекста?
 
-First of all, a quick primer on `io.Reader`.
+Для начала — коротко об `io.Reader`.
 
-If you've read other chapters in this book you will have ran into `io.Reader` when we've opened files, encoded JSON and various other common tasks. It's a simple abstraction over reading data from _something_
-
-```go
-type Reader interface {
-	Read(p []byte) (n int, err error)
-}
-```
-
-By using `io.Reader` you can gain a lot of re-use from the standard library, it's a very commonly used abstraction (along with its counterpart `io.Writer`)
-
-### Context aware?
-
-[In a previous chapter](context.md) we discussed how we can use `context` to provide cancellation. This is especially useful if you're performing tasks which may be computationally expensive and you want to be able to stop them.
-
-When you're using an `io.Reader` you have no guarantees over speed, it could take 1 nanosecond or hundreds of hours. You might find it useful to be able to cancel these kind of tasks in your own application and that's what Mat and David wrote about.
-
-They combined two simple abstractions (`context.Context` and `io.Reader`) to solve this problem.
-
-Let's try and TDD some functionality so that we can wrap an `io.Reader` so it can be cancelled.
-
-Testing this poses an interesting challenge. Normally when using an `io.Reader` you're usually supplying it to some other function and you don't really concern yourself with the details; such as `json.NewDecoder` or `io.ReadAll`.
-
-What we want to demonstrate is something like
-
-> Given an `io.Reader` with "ABCDEF", when I send a cancel signal half-way through I when I try to continue to read I get nothing else so all I get is "ABC"
-
-Let's look at the interface again.
+Если вы читали другие главы книги, то уже встречали `io.Reader`, когда мы открывали файлы, кодировали JSON и решали прочие типовые задачи. Это простая абстракция над чтением данных из _чего-нибудь_
 
 ```go
 type Reader interface {
@@ -42,15 +16,41 @@ type Reader interface {
 }
 ```
 
-The `Reader`'s `Read` method will read the contents it has into a `[]byte` that we supply.
+С `io.Reader` можно многое переиспользовать из стандартной библиотеки — это очень популярная абстракция (как и её напарник `io.Writer`)
 
-So rather than reading everything, we could:
+### С поддержкой контекста?
 
- - Supply a fixed-size byte array that doesn't fit all the contents
- - Send a cancel signal
- - Try and read again and this should return an error with 0 bytes read
+[В одной из прошлых глав](context.md) мы обсуждали, как с помощью `context` реализовать отмену. Это особенно полезно, когда вы выполняете задачи, которые могут быть вычислительно дорогими, и хотите иметь возможность их остановить.
 
-For now, let's just write a "happy path" test where there is no cancellation, just so we can get familiar with the problem without having to write any production code yet.
+Когда вы работаете с `io.Reader`, никаких гарантий скорости нет: чтение может занять и наносекунду, и сотни часов. Возможно, в своём приложении вам захочется уметь отменять такие задачи — об этом и писали Мэт и Дэвид.
+
+Чтобы решить эту проблему, они объединили две простые абстракции (`context.Context` и `io.Reader`).
+
+Давайте через TDD напишем функциональность, которая оборачивает `io.Reader` так, чтобы его можно было отменить.
+
+Тестировать это интересно. Обычно `io.Reader` вы просто передаёте в какую-то другую функцию, вроде `json.NewDecoder` или `io.ReadAll`, и в детали особо не вникаете.
+
+Мы же хотим показать примерно следующее
+
+> Дан `io.Reader` с "ABCDEF". Если на полпути я отправлю сигнал отмены, то при попытке читать дальше больше ничего не получу, так что в итоге у меня будет только "ABC"
+
+Ещё раз посмотрим на интерфейс.
+
+```go
+type Reader interface {
+	Read(p []byte) (n int, err error)
+}
+```
+
+Метод `Read` у `Reader` читает своё содержимое в `[]byte`, который мы передаём.
+
+Так что вместо того чтобы читать всё сразу, можно:
+
+ - Передать байтовый массив фиксированного размера, в который всё содержимое не влезет
+ - Отправить сигнал отмены
+ - Попробовать прочитать ещё раз — это должно вернуть ошибку и 0 прочитанных байт
+
+Пока просто напишем тест «счастливого пути», без всякой отмены, — чтобы освоиться с задачей, ещё не написав ни строчки продакшен-кода.
 
 ```go
 func TestContextAwareReader(t *testing.T) {
@@ -84,21 +84,21 @@ func assertBufferHas(t testing.TB, buf []byte, want string) {
 }
 ```
 
-- Make an `io.Reader` from a string with some data
-- A byte array to read into which is smaller than the contents of the reader
-- Call read, check the contents, repeat.
+- Делаем `io.Reader` из строки с данными
+- Берём байтовый массив для чтения, который меньше, чем содержимое ридера
+- Вызываем read, проверяем содержимое, повторяем.
 
-From this we can imagine sending some kind of cancel signal before the second read to change behaviour.
+Теперь легко представить, как перед вторым чтением мы отправляем какой-нибудь сигнал отмены, чтобы изменить поведение.
 
-Now we've seen how it works we'll TDD the rest of the functionality.
+Раз мы увидели, как это работает, остальную функциональность напишем через TDD.
 
-## Write the test first
+## Сначала пишем тест
 
-We want to be able to compose an `io.Reader` with a `context.Context`.
+Мы хотим уметь объединять `io.Reader` с `context.Context`.
 
-With TDD it's best to start with imagining your desired API and write a test for it.
+В TDD лучше всего начинать с того, что представляешь себе желаемый API и пишешь на него тест.
 
-From there let the compiler and failing test output can guide us to a solution
+А дальше пусть компилятор и вывод падающего теста ведут нас к решению
 
 ```go
 t.Run("behaves like a normal reader", func(t *testing.T) {
@@ -122,14 +122,14 @@ t.Run("behaves like a normal reader", func(t *testing.T) {
 })
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 ./cancel_readers_test.go:12:10: undefined: NewCancellableReader
 ```
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-We'll need to define this function and it should return an `io.Reader`
+Нужно объявить эту функцию, и она должна возвращать `io.Reader`
 
 ```go
 func NewCancellableReader(rdr io.Reader) io.Reader {
@@ -137,7 +137,7 @@ func NewCancellableReader(rdr io.Reader) io.Reader {
 }
 ```
 
-If you try and run it
+Если попробовать запустить
 
 ```
 === RUN   TestCancelReaders
@@ -147,11 +147,11 @@ panic: runtime error: invalid memory address or nil pointer dereference [recover
 [signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x10f8fb5]
 ```
 
-As expected
+Как и ожидалось
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-For now, we'll just return the `io.Reader` we pass in
+Пока просто вернём `io.Reader`, который нам передали
 
 ```go
 func NewCancellableReader(rdr io.Reader) io.Reader {
@@ -159,13 +159,13 @@ func NewCancellableReader(rdr io.Reader) io.Reader {
 }
 ```
 
-The test should now pass.
+Теперь тест должен пройти.
 
-I know, I know, this seems silly and pedantic but before charging in to the fancy work it is important that we have _some_ verification that we haven't broken the "normal" behaviour of an `io.Reader` and this test will give us confidence as we move forward.
+Знаю, знаю, выглядит глупо и занудно. Но прежде чем бросаться в интересную работу, важно иметь _хоть какую-то_ проверку, что мы не сломали «обычное» поведение `io.Reader`. Этот тест придаст нам уверенности на следующих шагах.
 
-## Write the test first
+## Сначала пишем тест
 
-Next we need to try and cancel.
+Теперь нужно попробовать отменить чтение.
 
 ```go
 t.Run("stops reading when cancelled", func(t *testing.T) {
@@ -194,12 +194,12 @@ t.Run("stops reading when cancelled", func(t *testing.T) {
 })
 ```
 
-We can more or less copy the first test but now we're:
-- Creating a `context.Context` with cancellation so we can `cancel` after the first read
-- For our code to work we'll need to pass `ctx` to our function
-- We then assert that post-`cancel` nothing was read
+Первый тест можно более-менее скопировать, но теперь мы:
+- Создаём `context.Context` с отменой, чтобы вызвать `cancel` после первого чтения
+- Чтобы код заработал, передаём `ctx` в нашу функцию
+- Затем проверяем, что после `cancel` ничего не прочитано
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 ./cancel_readers_test.go:33:30: too many arguments in call to NewCancellableReader
@@ -207,9 +207,9 @@ We can more or less copy the first test but now we're:
 	want (io.Reader)
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-The compiler is telling us what to do; update our signature to accept a context
+Компилятор подсказывает, что делать: обновим сигнатуру, чтобы она принимала контекст
 
 ```go
 func NewCancellableReader(ctx context.Context, rdr io.Reader) io.Reader {
@@ -217,9 +217,9 @@ func NewCancellableReader(ctx context.Context, rdr io.Reader) io.Reader {
 }
 ```
 
-(You'll need to update the first test to pass in `context.Background` too)
+(В первом тесте теперь тоже нужно передавать `context.Background`)
 
-You should now see a very clear failing test output
+Теперь вы должны увидеть очень понятный вывод падающего теста
 
 ```
 === RUN   TestCancelReaders
@@ -230,11 +230,11 @@ You should now see a very clear failing test output
         cancel_readers_test.go:52: expected 0 bytes to be read after cancellation but 3 were read
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-At this point, it's copy and paste from the original post by Mat and David but we'll still take it slowly and iteratively.
+Дальше, по сути, копипаста из исходной статьи Мэта и Дэвида, но мы всё равно будем двигаться медленно, маленькими итерациями.
 
-We know we need to have a type that encapsulates the `io.Reader` that we read from and the `context.Context` so let's create that and try and return it from our function instead of the original `io.Reader`
+Мы знаем, что нам нужен тип, который инкапсулирует `io.Reader`, из которого мы читаем, и `context.Context`. Создадим его и попробуем возвращать из функции вместо исходного `io.Reader`
 
 ```go
 func NewCancellableReader(ctx context.Context, rdr io.Reader) io.Reader {
@@ -250,14 +250,14 @@ type readerCtx struct {
 }
 ```
 
-As I have stressed many times in this book, go slowly and let the compiler help you
+Как я не раз подчёркивал в этой книге, двигайтесь медленно и позвольте компилятору вам помогать
 
 ```
 ./cancel_readers_test.go:60:3: cannot use &readerCtx literal (type *readerCtx) as type io.Reader in return argument:
 	*readerCtx does not implement io.Reader (missing Read method)
 ```
 
-The abstraction feels right, but it doesn't implement the interface we need (`io.Reader`) so let's add the method.
+Абстракция кажется правильной, но она не реализует нужный нам интерфейс (`io.Reader`), так что добавим метод.
 
 ```go
 func (r *readerCtx) Read(p []byte) (n int, err error) {
@@ -265,9 +265,9 @@ func (r *readerCtx) Read(p []byte) (n int, err error) {
 }
 ```
 
-Run the tests and they should _compile_ but panic. This is still progress.
+Запустите тесты: они должны _скомпилироваться_, но упасть с паникой. И это всё равно прогресс.
 
-Let's make the first test pass by just _delegating_ the call to our underlying `io.Reader`
+Сделаем так, чтобы первый тест прошёл, — просто _делегируем_ вызов нижележащему `io.Reader`
 
 ```go
 func (r readerCtx) Read(p []byte) (n int, err error) {
@@ -275,9 +275,9 @@ func (r readerCtx) Read(p []byte) (n int, err error) {
 }
 ```
 
-At this point we have our happy path test passing again and it feels like we have our stuff abstracted nicely
+Тест счастливого пути снова проходит, и кажется, что абстракции у нас выстроены неплохо
 
-To make our second test pass we need to check the `context.Context` to see if it has been cancelled.
+Чтобы прошёл второй тест, нужно проверить `context.Context`: не отменён ли он.
 
 ```go
 func (r readerCtx) Read(p []byte) (n int, err error) {
@@ -288,13 +288,13 @@ func (r readerCtx) Read(p []byte) (n int, err error) {
 }
 ```
 
-All tests should now pass. You'll notice how we return the error from the `context.Context`. This allows callers of the code to inspect the various reasons cancellation has occurred and this is covered more in the original post.
+Теперь все тесты должны проходить. Заметьте, что мы возвращаем ошибку из `context.Context`. Так вызывающий код может разобраться, по какой причине произошла отмена. Подробнее об этом — в исходной статье.
 
-## Wrapping up
+## Подводим итоги
 
-- Small interfaces are good and are easily composed
-- When you're trying to augment one thing (e.g `io.Reader`) with another you usually want to reach for the [delegation pattern](https://en.wikipedia.org/wiki/Delegation_pattern)
+- Маленькие интерфейсы — это хорошо, и их легко комбинировать
+- Когда вы пытаетесь дополнить одну вещь (например, `io.Reader`) другой, обычно стоит взять [паттерн «делегирование»](https://en.wikipedia.org/wiki/Delegation_pattern)
 
-> In software engineering, the delegation pattern is an object-oriented design pattern that allows object composition to achieve the same code reuse as inheritance.
+> В программной инженерии паттерн «делегирование» — это объектно-ориентированный паттерн проектирования, который позволяет с помощью композиции объектов добиться того же переиспользования кода, что и с помощью наследования.
 
-- An easy way to start this kind of work is to wrap your delegate and write a test that asserts it behaves how the delegate normally does before you start composing other parts to change behaviour. This will help you to keep things working correctly as you code toward your goal
+- Такую работу удобно начинать так: оберните делегата и напишите тест, который проверяет, что обёртка ведёт себя так же, как обычно ведёт себя делегат, — и только потом добавляйте другие части, меняющие поведение. Это поможет сохранить всё в рабочем состоянии, пока вы движетесь к цели

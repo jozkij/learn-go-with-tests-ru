@@ -1,167 +1,167 @@
-# Learn Go with Tests - Scaling Acceptance Tests (and light intro to gRPC)
+# Learn Go with Tests — масштабируем приёмочные тесты (и лёгкое введение в gRPC)
 
-This chapter is a follow-up to [Intro to acceptance tests](https://quii.gitbook.io/learn-go-with-tests/testing-fundamentals/intro-to-acceptance-tests). You can find [the finished code for this chapter on GitHub](https://github.com/quii/go-specs-greet).
+Эта глава — продолжение главы [«Введение в приёмочные тесты»](https://quii.gitbook.io/learn-go-with-tests/testing-fundamentals/intro-to-acceptance-tests). [Готовый код этой главы лежит на GitHub](https://github.com/quii/go-specs-greet).
 
-Acceptance tests are essential, and they directly impact your ability to confidently evolve your system over time, with a reasonable cost of change.
+Приёмочные тесты необходимы. От них напрямую зависит, сможете ли вы уверенно развивать систему со временем и при этом не платить за каждое изменение непомерную цену.
 
-They're also a fantastic tool to help you work with legacy code. When faced with a poor codebase without any tests, please resist the temptation to start refactoring. Instead, write some acceptance tests to give you a safety net to freely change the system's internals without affecting its functional external behaviour. ATs need not be concerned with internal quality, so they're a great fit in these situations.
+А ещё это фантастический инструмент для работы с легаси-кодом. Если перед вами запущенная кодовая база без единого теста, пожалуйста, не поддавайтесь искушению сразу начать рефакторинг. Сначала напишите несколько приёмочных тестов. Они дадут страховочную сетку, и вы сможете свободно менять внутренности системы, не ломая её внешнее функциональное поведение. Приёмочным тестам нет дела до внутреннего качества, поэтому в таких ситуациях они подходят идеально.
 
-After reading this, you'll appreciate that acceptance tests are useful for verification and can also be used in the development process by helping us change our system more deliberately and methodically, reducing wasted effort.
+Прочитав главу, вы оцените, что приёмочные тесты полезны не только для проверки. Их можно использовать и в самом процессе разработки: они помогают менять систему осознанно и методично, без лишней траты сил.
 
-## Prerequisite material
+## Что стоит посмотреть заранее
 
-The inspiration for this chapter is borne of many years of frustration with acceptance tests. Two videos I would recommend you watch are:
+Эта глава родилась из многолетнего раздражения приёмочными тестами. Вот два видео, которые я советую посмотреть:
 
-- Dave Farley - [How to write acceptance tests](https://www.youtube.com/watch?v=JDD5EEJgpHU)
-- Nat Pryce - [E2E functional tests that can run in milliseconds](https://www.youtube.com/watch?v=Fk4rCn4YLLU)
+- Дэйв Фарли — [How to write acceptance tests](https://www.youtube.com/watch?v=JDD5EEJgpHU)
+- Нат Прайс — [E2E functional tests that can run in milliseconds](https://www.youtube.com/watch?v=Fk4rCn4YLLU)
 
-"Growing Object Oriented Software" (GOOS) is such an important book for many software engineers, including myself. The approach it prescribes is the one I coach engineers I work with to follow.
+«Growing Object Oriented Software» (GOOS) — очень важная книга для многих инженеров, в том числе для меня. Подход, который она предлагает, я и сам советую инженерам, с которыми работаю.
 
-- [GOOS](http://www.growing-object-oriented-software.com) - Nat Pryce & Steve Freeman
+- [GOOS](http://www.growing-object-oriented-software.com) — Нат Прайс и Стив Фримен
 
-Finally, [Riya Dattani](https://twitter.com/dattaniriya) and I spoke about this topic in the context of BDD in our talk, [Acceptance tests, BDD and Go](https://www.youtube.com/watch?v=ZMWJCk_0WrY).
+И наконец, мы с [Рией Даттани](https://twitter.com/dattaniriya) говорили на эту тему в контексте BDD в нашем докладе [Acceptance tests, BDD and Go](https://www.youtube.com/watch?v=ZMWJCk_0WrY).
 
-## Recap
+## Коротко о главном
 
-We're talking about "black-box" tests that verify your system behaves as expected from the outside, from a "**business perspective**". The tests do not have access to the innards of the system it tests; they're only concerned with **what** your system does rather than **how**.
+Речь идёт о тестах «чёрного ящика», которые проверяют, что система снаружи ведёт себя так, как от неё ждут, — с «**точки зрения бизнеса**». У таких тестов нет доступа к внутренностям тестируемой системы: их интересует только **что** система делает, а не **как**.
 
-## Anatomy of bad acceptance tests
+## Анатомия плохих приёмочных тестов
 
-Over many years, I've worked for several companies and teams. Each of them recognised the need for acceptance tests; some way to test a system from a user's point of view and to verify it works how it's intended, but almost without exception, the cost of these tests became a real problem for the team.
+За много лет я поработал в нескольких компаниях и командах. Каждая понимала, что приёмочные тесты нужны: нужен какой-то способ проверить систему с точки зрения пользователя и убедиться, что она работает как задумано. Но почти везде без исключения стоимость этих тестов становилась для команды настоящей проблемой.
 
-- Slow to run
-- Brittle
-- Flaky
-- Expensive to maintain, and seem to make changing the software harder than it ought to be
-- Can only run in a particular environment, causing slow and poor feedback loops
+- Медленно выполняются
+- Хрупкие
+- Нестабильные (то падают, то нет)
+- Дорого поддерживать, и из-за них менять софт сложнее, чем должно быть
+- Запускаются только в определённом окружении, отчего обратная связь медленная и скудная
 
-Let's say you intend to write an acceptance test around a website you're building. You decide to use a headless web browser (like [Selenium](https://www.selenium.dev)) to simulate a user clicking buttons on your website to verify it does what it needs to do.
+Допустим, вы хотите написать приёмочный тест для сайта, который делаете. Вы решаете взять headless-браузер (например, [Selenium](https://www.selenium.dev)), чтобы имитировать пользователя, который нажимает кнопки на сайте, и проверять, что сайт делает то, что нужно.
 
-Over time, your website's markup has to change as new features are discovered, and engineers bike-shed over whether something should be an `<article>` or a `<section>` for the billionth time.
+Со временем появляются новые фичи, разметка сайта меняется, а инженеры в миллиардный раз спорят о цвете велосипедного сарая: что здесь должно быть — `<article>` или `<section>`.
 
-Even though your team are only making minor changes to the system, barely noticeable to the actual user, you find yourself wasting lots of time updating your ATs.
+Команда вносит в систему лишь мелкие изменения, которые реальный пользователь едва заметит, а вы тратите уйму времени на обновление приёмочных тестов.
 
-### Tight-coupling
+### Сильная связанность
 
-Think about what prompts acceptance tests to change:
+Подумайте, из-за чего приходится менять приёмочные тесты:
 
-- An external behaviour change. If you want to change what the system does, changing the acceptance test suite seems reasonable, if not desirable.
-- An implementation detail change / refactoring. Ideally, this shouldn't prompt a change, or if it does, a minor one.
+- Изменилось внешнее поведение. Если вы хотите изменить то, что делает система, то поменять набор приёмочных тестов вполне разумно, если не сказать желательно.
+- Изменились детали реализации / рефакторинг. В идеале это не должно требовать изменений в тестах, а если и требует, то мелких.
 
-Too often, though, the latter is the reason acceptance tests have to change. To the point where engineers even become reluctant to change their system because of the perceived effort of updating tests!
+Однако слишком часто приёмочные тесты приходится менять именно по второй причине. Доходит до того, что инженеры вообще не хотят трогать систему, потому что им кажется, что обновлять тесты — слишком много работы!
 
-![Riya and myself talking about separating concerns in our tests](https://i.imgur.com/bbG6z57.png)
+![Мы с Рией рассказываем о разделении ответственности в тестах](https://i.imgur.com/bbG6z57.png)
 
-These problems stem from not applying well-established and practised engineering habits written by the authors mentioned above. **You can't write acceptance tests like unit tests**; they require more thought and different practices.
+Корень этих проблем в том, что не применяются проверенные и отработанные инженерные привычки, которые описали упомянутые выше авторы. **Приёмочные тесты нельзя писать как юнит-тесты**: они требуют больше размышлений и других приёмов.
 
-## Anatomy of good acceptance tests
+## Анатомия хороших приёмочных тестов
 
-If we want acceptance tests that only change when we change behaviour and not implementation detail, it stands to reason that we need to separate those concerns.
+Если мы хотим, чтобы приёмочные тесты менялись только при изменении поведения, а не деталей реализации, логично разделить эти две заботы.
 
-### On types of complexity
+### О видах сложности
 
-As software engineers, we have to deal with two kinds of complexity.
+Нам, инженерам, приходится иметь дело с двумя видами сложности.
 
-- **Accidental complexity** is the complexity we have to deal with because we're working with computers, stuff like networks, disks, APIs, etc.
+- **Случайная сложность** — это сложность, с которой мы сталкиваемся, потому что работаем с компьютерами: сети, диски, API и т. д.
 
-- **Essential complexity** is sometimes referred to as "domain logic". It's the particular rules and truths within your domain.
-  - For example, "if an account owner withdraws more money than is available, they are overdrawn". This statement says nothing about computers; this statement was true before computers were even used in banks!
+- **Существенную сложность** иногда называют «доменной логикой». Это конкретные правила и истины вашей предметной области.
+  - Например: «если владелец счёта снимает больше денег, чем у него есть, он уходит в овердрафт». В этом утверждении нет ни слова о компьютерах — оно было верным ещё до того, как в банках появились компьютеры!
 
-Essential complexity should be expressible to a non-technical person, and it's valuable to have modelled it in our "domain" code, and in our acceptance tests.
+Существенную сложность должно быть можно объяснить человеку, далёкому от техники. И очень ценно, когда она смоделирована в нашем «доменном» коде и в приёмочных тестах.
 
-### Separation of concerns
+### Разделение ответственности
 
-What Dave Farley proposed in the video earlier, and what Riya and I also discussed, is we should have the idea of **specifications**. Specifications describe the behaviour of the system we want without being coupled with accidental complexity or implementation detail.
+Дэйв Фарли в упомянутом видео предлагает — и мы с Рией тоже это обсуждали — ввести понятие **спецификаций**. Спецификации описывают нужное нам поведение системы и не связаны ни со случайной сложностью, ни с деталями реализации.
 
-This idea should feel reasonable to you. In production code, we frequently strive to separate concerns and decouple units of work. Would you not hesitate to introduce an `interface` to allow your `HTTP` handler to decouple it from non-HTTP concerns? Let's take this same line of thinking for our acceptance tests.
+Мысль должна показаться вам разумной. В продакшен-коде мы постоянно стараемся разделять ответственность и развязывать единицы работы. Разве вы не введёте без раздумий `interface`, чтобы отвязать `HTTP`-обработчик от всего, что не касается HTTP? Давайте применим ту же логику к приёмочным тестам.
 
-Dave Farley describes a specific structure.
+Дэйв Фарли описывает конкретную структуру.
 
-![Dave Farley on Acceptance Tests](https://i.imgur.com/nPwpihG.png)
+![Дэйв Фарли о приёмочных тестах](https://i.imgur.com/nPwpihG.png)
 
-At GopherconUK, Riya and I put this in Go terms.
+На GopherconUK мы с Рией переложили это на язык Go.
 
-![Separation of concerns](https://i.imgur.com/qdY4RJe.png)
+![Разделение ответственности](https://i.imgur.com/qdY4RJe.png)
 
-### Testing on steroids
+### Тестирование на стероидах
 
-Decoupling how the specification is executed allows us to reuse it in different scenarios. We can:
+Если отделить то, как выполняется спецификация, от самой спецификации, её можно переиспользовать в разных сценариях. Например:
 
-#### Make our drivers configurable
+#### Сделать драйверы настраиваемыми
 
-This means you can run your ATs locally, in your staging and (ideally) production environments.
-- Too many teams engineer their systems such that acceptance tests are impossible to run locally. This introduces an intolerably slow feedback loop. Wouldn't you rather be confident your ATs will pass _before_ integrating your code? If the tests start breaking, is it acceptable that you'd be unable to reproduce the failure locally and instead, have to commit changes and cross your fingers that it'll pass 20 minutes later in a different environment?
-- Remember, just because your tests pass in staging doesn't mean your system will work. Dev/Prod parity is, at best, a white lie. [I test in prod](https://increment.com/testing/i-test-in-production/).
-- There are always differences between the environments that can affect the *behaviour* of your system. A CDN could have some cache headers incorrectly set; a downstream service you depend on may behave differently; a configuration value may be incorrect. But wouldn't it be nice if you could run your specifications in prod to catch these problems quickly?
+Тогда приёмочные тесты можно запускать локально, на стейджинге и (в идеале) в продакшене.
+- Слишком многие команды строят системы так, что приёмочные тесты невозможно запустить локально. Из-за этого цикл обратной связи становится невыносимо медленным. Разве вам не хочется быть уверенным, что приёмочные тесты пройдут, _ещё до_ того, как вы вольёте свой код? Если тесты начинают падать, нормально ли, что вы не можете воспроизвести падение локально, а вместо этого коммитите изменения и скрещиваете пальцы в надежде, что через 20 минут в другом окружении всё пройдёт?
+- Помните: то, что тесты прошли на стейджинге, ещё не значит, что система будет работать. Равенство dev- и prod-окружений — это в лучшем случае невинная ложь. [Я тестирую в продакшене](https://increment.com/testing/i-test-in-production/).
+- Между окружениями всегда есть различия, которые могут повлиять на *поведение* системы. В CDN могут быть неправильно выставлены заголовки кеширования; сервис, от которого вы зависите, может вести себя по-другому; какое-то значение в конфигурации может быть неверным. Разве не здорово было бы запускать спецификации в продакшене и быстро ловить такие проблемы?
 
-#### Plug in _different_ drivers to test other parts of your system
+#### Подключать _другие_ драйверы, чтобы тестировать другие части системы
 
-This flexibility allows us to test behaviours at different abstraction and architectural layers, which allows us to have more focused tests beyond black-box tests.
-- For instance, you may have a web page with an API behind it. Why not use the same specification to test both? You can use a headless web browser for the web page, and HTTP calls for the API.
-- Taking this idea further, ideally, we want the **code to model essential complexity** (as "domain" code) so we should also be able to use our specifications for unit tests. This will give swift feedback that the essential complexity in our system is modelled and behaves correctly.
+Такая гибкость позволяет тестировать поведение на разных уровнях абстракции и архитектуры, и у нас появляются более сфокусированные тесты, чем тесты «чёрного ящика».
+- Например, у вас может быть веб-страница, а за ней API. Почему бы не тестировать и то и другое одной спецификацией? Для страницы можно использовать headless-браузер, а для API — HTTP-запросы.
+- Если развить эту мысль, в идеале мы хотим, чтобы **код моделировал существенную сложность** (в виде «доменного» кода). Тогда наши спецификации можно использовать и для юнит-тестов. Это даст быструю обратную связь о том, что существенная сложность в системе смоделирована и ведёт себя правильно.
 
 
-### Acceptance tests changing for the right reasons
+### Приёмочные тесты меняются по правильным причинам
 
-With this approach, the only reason for your specifications to change is if the behaviour of the system changes, which is reasonable.
+При таком подходе спецификации меняются, только когда меняется поведение системы, — и это разумно.
 
-- If your HTTP API has to change, you have one obvious place to update it, the driver.
-- If your markup changes, again, update the specific driver.
+- Если нужно изменить HTTP API, есть одно очевидное место для правок — драйвер.
+- Если меняется разметка, опять же обновляем конкретный драйвер.
 
-As your system grows, you'll find yourself reusing drivers for multiple tests, which again means if implementation detail changes, you only have to update one, usually obvious place.
+По мере роста системы вы начнёте переиспользовать драйверы в нескольких тестах. А значит, когда меняются детали реализации, обновлять придётся одно, обычно очевидное, место.
 
-When done right, this approach gives us flexibility in our implementation detail and stability in our specifications. Importantly, it provides a simple and obvious structure for managing change, which becomes essential as a system and its team grows.
+Если всё сделано правильно, такой подход даёт гибкость в деталях реализации и стабильность в спецификациях. И что важно, он задаёт простую и понятную структуру для управления изменениями, а без неё не обойтись, когда растут система и команда.
 
-### Acceptance tests as a method for software development
+### Приёмочные тесты как метод разработки софта
 
-In our talk, Riya and I discussed acceptance tests and their relation to BDD. We talked about how starting your work by trying to _understand the problem you're trying to solve_ and expressing it as a specification helps focus your intent and is a great way to start your work.
+В нашем докладе мы с Рией говорили о приёмочных тестах и их связи с BDD. О том, что начинать работу стоит с попытки _понять задачу, которую вы решаете_, и выразить её в виде спецификации. Это помогает сфокусироваться и отлично задаёт старт.
 
-I was first introduced to this way of working in GOOS. A while ago, I summarised the ideas on my blog. Here is an extract from my post [Why TDD](https://quii.dev/The_Why_of_TDD)
+Впервые я познакомился с таким способом работы в GOOS. Некоторое время назад я пересказал эти идеи у себя в блоге. Вот отрывок из моего поста [Why TDD](https://quii.dev/The_Why_of_TDD)
 
 ---
 
-TDD is focused on letting you design for the behaviour you precisely need, iteratively. When starting a new area, you must identify a key, necessary behaviour and aggressively cut scope.
+TDD позволяет итеративно проектировать ровно то поведение, которое вам нужно. Берясь за новую область, нужно выделить ключевое, необходимое поведение и безжалостно урезать объём работ.
 
-Follow a "top-down" approach, starting with an acceptance test (AT) that exercises the behaviour from the outside. This will act as a north-star for your efforts. All you should be focused on is making that test pass. This test will likely be failing for a while whilst you develop enough code to make it pass.
+Двигайтесь «сверху вниз»: начните с приёмочного теста, который проверяет поведение снаружи. Он станет путеводной звездой для ваших усилий. Всё, на чём нужно сосредоточиться, — чтобы этот тест прошёл. Скорее всего, какое-то время он будет падать, пока вы пишете достаточно кода, чтобы он прошёл.
 
 ![](https://i.imgur.com/pxTaYu4.png)
 
-Once your AT is set up, you can break into the TDD process to drive out enough units to make the AT pass. The trick is to not worry too much about design at this point; get enough code to make the AT pass because you're still learning and exploring the problem.
+Когда приёмочный тест готов, можно переходить к процессу TDD и выращивать юниты, пока приёмочный тест не пройдёт. Хитрость в том, чтобы на этом этапе не слишком переживать о дизайне: напишите столько кода, чтобы приёмочный тест прошёл, — вы ещё только изучаете и исследуете задачу.
 
-Taking this first step is often more extensive than you think, setting up web servers, routing, configuration, etc., which is why keeping the scope of the work small is essential. We want to make that first positive step on our blank canvas and have it backed by a passing AT so we can continue to iterate quickly and safely.
+Этот первый шаг часто оказывается объёмнее, чем кажется: настроить веб-серверы, маршрутизацию, конфигурацию и т. д. Поэтому так важно держать объём работы маленьким. Мы хотим сделать первый уверенный шаг на чистом холсте и подкрепить его проходящим приёмочным тестом, чтобы дальше итерировать быстро и безопасно.
 
 ![](https://i.imgur.com/t5y5opw.png)
 
-As you develop, listen to your tests, and they should give you signals to help you push your design in a better direction but, again, anchored to the behaviour rather than our imagination.
+По ходу разработки слушайте свои тесты. Они будут подавать сигналы, которые помогут направить дизайн в лучшую сторону, — но опять же с опорой на поведение, а не на наше воображение.
 
-Typically, your first "unit" that does the hard work to make the AT pass will grow too big to be comfortable, even for this small amount of behaviour. This is when you can start thinking about how to break the problem down and introduce new collaborators.
+Обычно первый «юнит», который делает всю тяжёлую работу ради прохождения приёмочного теста, разрастается до неприличных размеров даже для такого маленького кусочка поведения. Вот тогда и можно начинать думать, как разбить задачу на части и ввести новые взаимодействующие компоненты (collaborators).
 
 ![](https://i.imgur.com/UYqd7Cq.png)
 
-This is where test doubles (e.g. fakes, mocks) are handy because most of the complexity that lives internally within software doesn't usually reside in implementation detail but "between" the units and how they interact.
+Тут пригодятся тестовые дублёры (например, фейки и моки): большая часть сложности внутри софта обычно кроется не в деталях реализации, а «между» юнитами — в том, как они взаимодействуют.
 
-#### The perils of bottom-up
+#### Опасности подхода «снизу вверх»
 
-This is a "top-down" approach rather than a "bottom-up". Bottom-up has its uses, but it carries an element of risk. By building "services" and code without it being integrated into your application quickly and without verifying a high-level test, **you risk wasting lots of effort on unvalidated ideas**.
+Это подход «сверху вниз», а не «снизу вверх». У подхода «снизу вверх» есть своё применение, но он несёт определённый риск. Если строить «сервисы» и код, не встраивая их быстро в приложение и не проверяя высокоуровневым тестом, **вы рискуете потратить уйму сил на непроверенные идеи**.
 
-This is a crucial property of the acceptance-test-driven approach, using tests to get real validation of our code.
+В этом ключевое свойство подхода, основанного на приёмочных тестах: тесты дают нам реальную проверку кода.
 
-Too many times, I've encountered engineers who have made a chunk of code, in isolation, bottom-up, they think is going to solve a job, but it:
+Слишком часто я встречал инженеров, которые написали кусок кода изолированно, снизу вверх, и думали, что он решит задачу, а он:
 
-- Doesn't work how we want to
-- Does stuff we don't need
-- Doesn't integrate easily
-- Requires a ton of re-writing anyway
+- Работает не так, как нам нужно
+- Делает то, что нам не нужно
+- С трудом встраивается в систему
+- Всё равно требует кучи переписывания
 
-This is waste.
+Это пустая трата сил.
 
-## Enough talk, time to code
+## Хватит разговоров, пора писать код
 
-Unlike other chapters, you'll need [Docker](https://www.docker.com) installed because we'll be running our applications in containers. It's assumed at this point in the book you're comfortable writing Go code, importing from different packages, etc.
+В отличие от других глав, здесь вам понадобится установленный [Docker](https://www.docker.com): мы будем запускать приложения в контейнерах. Предполагается, что к этому моменту вы уже уверенно пишете на Go, импортируете пакеты и т. д.
 
-Create a new project with `go mod init github.com/quii/go-specs-greet` (you can put whatever you like here but if you change the path you will need to change all internal imports to match)
+Создайте новый проект командой `go mod init github.com/quii/go-specs-greet` (путь можно указать любой, но если вы его поменяете, придётся поправить под него все внутренние импорты)
 
-Make a folder `specifications` to hold our specifications, and add a file `greet.go`
+Создайте папку `specifications` для наших спецификаций и добавьте в неё файл `greet.go`
 
 ```go
 package specifications
@@ -183,37 +183,37 @@ func GreetSpecification(t testing.TB, greeter Greeter) {
 }
 ```
 
-My IDE (Goland) takes care of the fuss of adding dependencies for me, but if you need to do it manually, you'd do
+Моя IDE (Goland) сама берёт на себя возню с добавлением зависимостей, но если нужно сделать это вручную, выполните
 
 `go get github.com/alecthomas/assert/v2`
 
-Given Farley's acceptance test design (Specification->DSL->Driver->System), we now have a decoupled specification from implementation. It doesn't know or care about _how_ we `Greet`; it's just concerned with the essential complexity of our domain. Admittedly this complexity isn't much right now, but we'll expand upon the spec to add more functionality as we further iterate. It's always important to start small!
+Если следовать устройству приёмочных тестов по Фарли (Спецификация->DSL->Драйвер->Система), то теперь спецификация отвязана от реализации. Она не знает и не хочет знать, _как_ мы делаем `Greet`; её интересует только существенная сложность нашей предметной области. Признаю, сложности здесь пока немного, но по мере итераций мы будем расширять спецификацию и добавлять функциональность. Начинать с малого всегда важно!
 
-You could view the interface as our first step of a DSL; as the project grows, you may find the need to abstract differently, but for now, this is fine.
+Интерфейс можно считать первым шагом к DSL. Когда проект вырастет, возможно, понадобятся другие абстракции, но пока и так хорошо.
 
-At this point, this level of ceremony to decouple our specification from implementation might make some people accuse us of "overly abstracting". **I promise you that acceptance tests that are too coupled to implementation become a real burden on engineering teams**. I am confident that most acceptance tests out in the wild are expensive to maintain due to this inappropriate coupling; rather than the reverse of being overly abstract.
+На этом этапе некоторые могут обвинить нас в «излишнем абстрагировании» за все эти церемонии ради отделения спецификации от реализации. **Обещаю: приёмочные тесты, слишком сильно связанные с реализацией, становятся для инженерных команд настоящим бременем**. Я уверен, что большинство приёмочных тестов в дикой природе дорого поддерживать именно из-за такой неуместной связанности, а вовсе не из-за чрезмерной абстрактности.
 
-We can use this specification to verify any "system" that can `Greet`.
+Этой спецификацией можно проверить любую «систему», которая умеет `Greet`.
 
-### First system: HTTP API
+### Первая система: HTTP API
 
-We require to provide a "greeter service" over HTTP. So we'll need to create:
+Нам нужно предоставить «сервис приветствий» по HTTP. Для этого понадобится:
 
-1. A **driver**. In this case, one works with an HTTP system by using an **HTTP client**. This code will know how to work with our API. Drivers translate DSLs into system-specific calls; in our case, the driver will implement the interface specifications define.
-2. An **HTTP server** with a greet API
-3. A **test**, which is responsible for managing the life-cycle of spinning up the server and then plugging the driver into the specification to run it as a test
+1. **Драйвер**. В нашем случае с HTTP-системой работают через **HTTP-клиент**. Этот код будет знать, как работать с нашим API. Драйверы переводят DSL в вызовы конкретной системы; у нас драйвер будет реализовывать интерфейс, который задают спецификации.
+2. **HTTP-сервер** с API приветствий
+3. **Тест**, который отвечает за жизненный цикл: поднимает сервер, а потом подключает драйвер к спецификации и запускает её как тест
 
-## Write the test first
+## Сначала пишем тест
 
-The initial process for creating a black-box test that compiles and runs your program, executes the test and then cleans everything up can be quite labour intensive. That's why it's preferable to do it at the start of your project with minimal functionality. I typically start all my projects with a "hello world" server implementation, with all of my tests set up and ready for me to build the actual functionality quickly.
+Поначалу создать тест «чёрного ящика», который компилирует и запускает программу, выполняет тест и потом за собой всё убирает, бывает довольно трудоёмко. Поэтому лучше сделать это в самом начале проекта, когда функциональности минимум. Я обычно начинаю любой проект с сервера в духе «hello world», у которого уже настроены все тесты, — и дальше можно быстро строить реальную функциональность.
 
-The mental model of "specifications", "drivers", and "acceptance tests" can take a little time to get used to, so follow carefully. It can be helpful to "work backwards" by trying to call the specification first.
+К мысленной модели «спецификаций», «драйверов» и «приёмочных тестов» нужно немного привыкнуть, так что следите внимательно. Иногда помогает «идти от конца»: сначала попробовать вызвать спецификацию.
 
-Create some structure to house the program we intend to ship.
+Создайте структуру каталогов для программы, которую мы собираемся выпускать.
 
 `mkdir -p cmd/httpserver`
 
-Inside the new folder, create a new file `greeter_server_test.go`, and add the following.
+В новой папке создайте файл `greeter_server_test.go` и добавьте в него следующее.
 
 ```go
 package main_test
@@ -229,9 +229,9 @@ func TestGreeterServer(t *testing.T) {
 }
 ```
 
-We wish to run our specification in a Go test. We already have access to a `*testing.T`, so that's the first argument, but what about the second?
+Мы хотим запускать нашу спецификацию в Go-тесте. `*testing.T` у нас уже есть — это первый аргумент. А что со вторым?
 
-`specifications.Greeter` is an interface, which we will implement with a `Driver` by changing the new TestGreeterServer code to the following:
+`specifications.Greeter` — это интерфейс, и мы реализуем его с помощью `Driver`, изменив новый код TestGreeterServer вот так:
 
 ```go
 import (
@@ -244,21 +244,21 @@ func TestGreeterServer(t *testing.T) {
 }
 ```
 
-It would be favourable for our `Driver` to be configurable to run it against different environments, including locally, so we have added a `BaseURL` field.
+Хорошо бы сделать `Driver` настраиваемым, чтобы запускать его в разных окружениях, в том числе локально, поэтому мы добавили поле `BaseURL`.
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 ./greeter_server_test.go:46:12: undefined: go_specs_greet.Driver
 ```
 
-We're still practising TDD here! It's a big first step we have to make; we need to make a few files and write maybe more code than we're typically used to, but when you're first starting, this is often the case. It's so important we try to remember the red step's rules.
+Мы всё ещё практикуем TDD! Первый шаг большой: нужно создать несколько файлов и написать, возможно, больше кода, чем мы привыкли. Но в самом начале так часто бывает. Очень важно помнить правила красного этапа.
 
-> Commit as many sins as necessary to get the test passing
+> Совершайте сколько угодно грехов, лишь бы тест прошёл
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Hold your nose; remember, we can refactor when the test has passed. Here's the code for the driver in `driver.go` which we will place in the project root:
+Зажмите нос и помните: отрефакторить можно, когда тест пройдёт. Вот код драйвера в файле `driver.go`, который мы положим в корень проекта:
 
 ```go
 package go_specs_greet
@@ -287,28 +287,28 @@ func (d Driver) Greet() (string, error) {
 ```
 
 
-Notes:
+Примечания:
 
-- You could argue that I should be writing tests to drive out the various `if err != nil`, but in my experience, so long as you're not doing anything with the `err`, tests that say "you return the error you get" are relatively low value.
-- **You shouldn't use the default HTTP client**. Later we'll pass in an HTTP client to configure it with timeouts etc., but for now, we're just trying to get ourselves to a passing test.
--  In our `greeter_server_test.go` we called the Driver function from `go_specs_greet` package which we have now created, don't forget to add `github.com/quii/go-specs-greet` to its imports.
-Try and rerun the tests; they should now compile but not pass.
+- Можно возразить, что мне стоило бы написать тесты, которые выведут разные `if err != nil`. Но, по моему опыту, пока вы ничего не делаете с `err`, тесты в духе «верни ту ошибку, которую получил» приносят мало пользы.
+- **Не стоит использовать HTTP-клиент по умолчанию**. Позже мы будем передавать HTTP-клиент, чтобы настроить ему таймауты и прочее, а пока просто пытаемся добиться проходящего теста.
+-  В `greeter_server_test.go` мы вызывали функцию Driver из пакета `go_specs_greet`, который только что создали, — не забудьте добавить `github.com/quii/go-specs-greet` в импорты.
+Попробуйте снова запустить тесты: теперь они должны компилироваться, но не проходить.
 
 ```
 Get "http://localhost:8080/greet": dial tcp [::1]:8080: connect: connection refused
 ```
 
-We have a `Driver`, but we have not started our application yet, so it cannot do an HTTP request. We need our acceptance test to coordinate building, running and finally killing our system for the test to run.
+`Driver` у нас есть, но само приложение мы ещё не запустили, поэтому HTTP-запрос сделать не получится. Нужно, чтобы приёмочный тест сам собирал, запускал и в конце останавливал систему.
 
-### Running our application
+### Запускаем приложение
 
-It's common for teams to build Docker images of their systems to deploy, so for our test we'll do the same
+Команды часто собирают Docker-образы своих систем для деплоя, так что в тесте мы сделаем то же самое
 
-To help us use Docker in our tests, we will use [Testcontainers](https://golang.testcontainers.org). Testcontainers gives us a programmatic way to build Docker images and manage container life-cycles.
+Чтобы работать с Docker из тестов, возьмём [Testcontainers](https://golang.testcontainers.org). Testcontainers позволяет программно собирать Docker-образы и управлять жизненным циклом контейнеров.
 
 `go get github.com/testcontainers/testcontainers-go`
 
-Now you can edit `cmd/httpserver/greeter_server_test.go` to read as follows:
+Теперь отредактируйте `cmd/httpserver/greeter_server_test.go`, чтобы он выглядел так:
 
 ```go
 package main_test
@@ -351,7 +351,7 @@ func TestGreeterServer(t *testing.T) {
 }
 ```
 
-Try and run the test.
+Попробуйте запустить тест.
 
 ```
 === RUN   TestGreeterHandler
@@ -363,7 +363,7 @@ Try and run the test.
 --- FAIL: TestGreeterHandler (0.59s)
 ```
 
-We need to create a Dockerfile for our program. Inside our `httpserver` folder, create a `Dockerfile` and add the following.
+Нам нужен Dockerfile для программы. В папке `httpserver` создайте `Dockerfile` и добавьте в него следующее.
 
 ```dockerfile
 # Make sure to specify the same Go version as the one in the go.mod file.
@@ -384,13 +384,13 @@ EXPOSE 8080
 CMD [ "./svr" ]
 ```
 
-Don't worry too much about the details here; it can be refined and optimised, but for this example, it'll suffice. The advantage of our approach here is we can later improve our Dockerfile and have a test to prove it works as we intend it to. This is a real strength of having black-box tests!
+Не вникайте сильно в детали: его можно доработать и оптимизировать, но для нашего примера хватит. Плюс нашего подхода в том, что позже можно улучшить Dockerfile, и тест подтвердит, что всё работает как задумано. В этом настоящая сила тестов «чёрного ящика»!
 
-Try and rerun the test; it should complain about not being able to build the image. Of course, that's because we haven't written a program to build yet!
+Снова запустите тест — он должен пожаловаться, что не может собрать образ. Ну конечно: мы же ещё не написали программу, которую можно собрать!
 
-For the test to fully execute, we'll need to create a program that listens on `8080`, but **that's all**. Stick to the TDD discipline, don't write the production code that would make the test pass until we've verified the test fails as we'd expect.
+Чтобы тест выполнился полностью, нужна программа, которая слушает порт `8080`, — **и только**. Соблюдайте дисциплину TDD: не пишите продакшен-код, с которым тест пройдёт, пока не убедились, что тест падает так, как мы ожидаем.
 
-Create a `main.go` inside our `httpserver` folder with the following
+Создайте в папке `httpserver` файл `main.go` со следующим содержимым
 
 ```go
 package main
@@ -409,7 +409,7 @@ func main() {
 }
 ```
 
-Try to run the test again, and it should fail with the following.
+Запустите тест ещё раз — он должен упасть вот так.
 
 ```
     greet.go:16: Expected values to be equal:
@@ -418,9 +418,9 @@ Try to run the test again, and it should fail with the following.
 --- FAIL: TestGreeterHandler (2.09s)
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Update the handler to behave how our specification wants it to
+Обновите обработчик, чтобы он вёл себя так, как требует спецификация
 
 ```go
 import (
@@ -439,9 +439,9 @@ func main() {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-Whilst this technically isn't a refactor, we shouldn't rely on the default HTTP client, so let's change our Driver, so we can supply one, which our test will give.
+Строго говоря, это не рефакторинг, но полагаться на HTTP-клиент по умолчанию не стоит. Давайте изменим Driver так, чтобы клиент можно было передать снаружи, — его будет передавать наш тест.
 
 ```go
 import (
@@ -468,7 +468,7 @@ func (d Driver) Greet() (string, error) {
 }
 ```
 
-In our test in `cmd/httpserver/greeter_server_test.go`, update the creation of the driver to pass in a client.
+В тесте `cmd/httpserver/greeter_server_test.go` поправьте создание драйвера, чтобы передавать в него клиент.
 
 ```go
 client := http.Client{
@@ -479,9 +479,9 @@ driver := go_specs_greet.Driver{BaseURL: "http://localhost:8080", Client: &clien
 specifications.GreetSpecification(t, driver)
 ```
 
-It's good practice to keep `main.go` as simple as possible; it should only be concerned with piecing together the building blocks you make into an application.
+Хорошая практика — держать `main.go` как можно проще: его дело только собрать из ваших строительных блоков приложение.
 
-Create a file in the project root called `handler.go` and move our code into there.
+Создайте в корне проекта файл `handler.go` и перенесите туда наш код.
 
 ```go
 package go_specs_greet
@@ -496,7 +496,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Update `main.go` to import and use the handler instead.
+Обновите `main.go`, чтобы он импортировал и использовал обработчик.
 
 ```go
 package main
@@ -513,17 +513,17 @@ func main() {
 }
 ```
 
-## Reflect
+## Оглянемся назад
 
-The first step felt like an effort. We've made several `go` files to create and test an HTTP handler that returns a hard-coded string. This "iteration 0" ceremony and setup will serve us well for further iterations.
+Первый шаг дался непросто. Мы создали несколько `go`-файлов, чтобы написать и протестировать HTTP-обработчик, который возвращает захардкоженную строку. Но эти церемонии и настройка «итерации 0» сослужат нам хорошую службу в следующих итерациях.
 
-Changing functionality should be simple and controlled by driving it through the specification and dealing with whatever changes it forces us to make. Now the `DockerFile` and `testcontainers` are set up for our acceptance test; we shouldn't have to change these files unless the way we construct our application changes.
+Менять функциональность теперь должно быть просто и под контролем: мы ведём изменения через спецификацию и разбираемся с тем, что она заставляет нас поменять. `DockerFile` и `testcontainers` для приёмочного теста уже настроены, и трогать эти файлы не придётся, пока не изменится способ сборки приложения.
 
-We'll see this with our following requirement, greet a particular person.
+Убедимся в этом на следующем требовании: приветствовать конкретного человека.
 
-## Write the test first
+## Сначала пишем тест
 
-Edit our specification
+Отредактируйте спецификацию
 
 ```go
 package specifications
@@ -545,9 +545,9 @@ func GreetSpecification(t testing.TB, greeter Greeter) {
 }
 ```
 
-To allow us to greet specific people, we need to change the interface to our system to accept a `name` parameter.
+Чтобы приветствовать конкретных людей, нужно изменить интерфейс системы: пусть он принимает параметр `name`.
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 ./greeter_server_test.go:48:39: cannot use driver (variable of type go_specs_greet.Driver) as type specifications.Greeter in argument to specifications.GreetSpecification:
@@ -556,11 +556,11 @@ To allow us to greet specific people, we need to change the interface to our sys
 		want Greet(name string) (string, error)
 ```
 
-The change in the specification has meant our driver needs to be updated.
+Из-за изменения спецификации драйвер нужно обновить.
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Update the driver so that it specifies a `name` query value in the request to ask for a particular `name` to be greeted.
+Обновите драйвер, чтобы он передавал в запросе query-параметр `name`: так сервер узнает, какой именно `name` приветствовать.
 
 ```go
 import "io"
@@ -579,7 +579,7 @@ func (d Driver) Greet(name string) (string, error) {
 }
 ```
 
-The test should now run, and fail.
+Теперь тест должен запуститься и упасть.
 
 ```
     greet.go:16: Expected values to be equal:
@@ -590,9 +590,9 @@ The test should now run, and fail.
 --- FAIL: TestGreeterHandler (1.92s)
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Extract the `name` from the request and greet.
+Достаньте `name` из запроса и поприветствуйте.
 
 ```go
 import (
@@ -605,15 +605,15 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-The test should now pass.
+Теперь тест должен пройти.
 
-## Refactor
+## Рефакторинг
 
-In [HTTP Handlers Revisited,](https://github.com/quii/learn-go-with-tests/blob/main/http-handlers-revisited.md) we discussed how important it is for HTTP handlers should only be responsible for handling HTTP concerns; any "domain logic" should live outside of the handler. This allows us to develop domain logic in isolation from HTTP, making it simpler to test and understand.
+В главе [«Снова об HTTP-обработчиках»](https://github.com/quii/learn-go-with-tests/blob/main/http-handlers-revisited.md) мы говорили, как важно, чтобы HTTP-обработчики отвечали только за HTTP, а вся «доменная логика» жила за их пределами. Тогда доменную логику можно развивать в отрыве от HTTP, и её проще тестировать и понимать.
 
-Let's pull apart these concerns.
+Давайте разделим эти обязанности.
 
-Update our handler in `./handler.go` as follows:
+Обновите обработчик в `./handler.go` вот так:
 
 ```go
 func Handler(w http.ResponseWriter, r *http.Request) {
@@ -622,7 +622,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Create new file `./greet.go`:
+Создайте новый файл `./greet.go`:
 ```go
 package go_specs_greet
 
@@ -633,13 +633,13 @@ func Greet(name string) string {
 }
 ```
 
-## A slight diversion in to the "adapter" design pattern
+## Небольшое отступление: паттерн проектирования «адаптер»
 
-Now that we've separated our domain logic of greeting people into a separate function, we are now free to write unit tests for our greet function. This is undoubtedly a lot simpler than testing it through a specification that goes through a driver that hits a web server, to get a string!
+Мы вынесли доменную логику приветствия в отдельную функцию, и теперь для неё можно писать юнит-тесты. Это несомненно куда проще, чем тестировать её через спецификацию, которая через драйвер стучится в веб-сервер, — и всё ради строки!
 
-Wouldn't it be nice if we could reuse our specification here too? After all, the specification's point is decoupled from implementation details. If the specification captures our **essential complexity** and our "domain" code is supposed to model it, we should be able to use them together.
+Вот бы и здесь переиспользовать нашу спецификацию! В конце концов, весь смысл спецификации в том, что она отвязана от деталей реализации. Если спецификация отражает нашу **существенную сложность**, а «доменный» код должен её моделировать, то их должно быть можно использовать вместе.
 
-Let's give it a go by creating  `./greet_test.go` as follows:
+Давайте попробуем и создадим `./greet_test.go`:
 
 ```go
 package go_specs_greet_test
@@ -657,22 +657,22 @@ func TestGreet(t *testing.T) {
 
 ```
 
-This would be nice, but it doesn't work
+Было бы здорово, но так не работает
 
 ```
 ./greet_test.go:11:39: cannot use go_specs_greet.Greet (value of type func(name string) string) as type specifications.Greeter in argument to specifications.GreetSpecification:
 	func(name string) string does not implement specifications.Greeter (missing Greet method)
 ```
 
-Our specification wants something that has a method `Greet()` not a function.
+Спецификации нужно что-то с методом `Greet()`, а не функция.
 
-The compilation error is frustrating; we have a thing that we "know" is a `Greeter`, but it's not quite in the right **shape** for the compiler to let us use it. This is what the **adapter** pattern caters for.
+Ошибка компиляции раздражает: у нас есть штука, про которую мы «знаем», что это `Greeter`, но у неё не совсем та **форма**, чтобы компилятор разрешил её использовать. Как раз для этого и существует паттерн **адаптер**.
 
-> In [software engineering](https://en.wikipedia.org/wiki/Software_engineering), the **adapter pattern** is a [software design pattern](https://en.wikipedia.org/wiki/Software_design_pattern) (also known as [wrapper](https://en.wikipedia.org/wiki/Wrapper_function), an alternative naming shared with the [decorator pattern](https://en.wikipedia.org/wiki/Decorator_pattern)) that allows the [interface](https://en.wikipedia.org/wiki/Interface_(computer_science)) of an existing [class](https://en.wikipedia.org/wiki/Class_(computer_science)) to be used as another interface.[[1\]](https://en.wikipedia.org/wiki/Adapter_pattern#cite_note-HeadFirst-1) It is often used to make existing classes work with others without modifying their [source code](https://en.wikipedia.org/wiki/Source_code).
+> В [программной инженерии](https://en.wikipedia.org/wiki/Software_engineering) **паттерн «адаптер»** — это [шаблон проектирования](https://en.wikipedia.org/wiki/Software_design_pattern) (также известный как [обёртка](https://en.wikipedia.org/wiki/Wrapper_function), — это название он делит с [паттерном «декоратор»](https://en.wikipedia.org/wiki/Decorator_pattern)), который позволяет использовать [интерфейс](https://en.wikipedia.org/wiki/Interface_(computer_science)) существующего [класса](https://en.wikipedia.org/wiki/Class_(computer_science)) как другой интерфейс.[[1\]](https://en.wikipedia.org/wiki/Adapter_pattern#cite_note-HeadFirst-1) Его часто применяют, чтобы существующие классы могли работать с другими без изменения их [исходного кода](https://en.wikipedia.org/wiki/Source_code).
 
-A lot of fancy words for something relatively simple, which is often the case with design patterns, which is why people tend to roll their eyes at them. The value of design patterns is not specific implementations but a language to describe specific solutions to common problems engineers face. If you have a team that has a shared vocabulary, it reduces the friction in communication.
+Много умных слов для довольно простой вещи — с паттернами проектирования так часто бывает, поэтому люди и закатывают глаза, когда о них слышат. Ценность паттернов не в конкретных реализациях, а в языке, на котором можно описывать типовые решения типовых инженерных проблем. Если у команды общий словарь, общаться становится проще.
 
-Add this code in `./specifications/adapters.go`
+Добавьте этот код в `./specifications/adapters.go`
 
 ```go
 type GreetAdapter func(name string) string
@@ -682,7 +682,7 @@ func (g GreetAdapter) Greet(name string) (string, error) {
 }
 ```
 
-We can now use our adapter in our test to plug our `Greet` function into the specification.
+Теперь в тесте можно с помощью адаптера подключить функцию `Greet` к спецификации.
 
 ```go
 package go_specs_greet_test
@@ -702,21 +702,21 @@ func TestGreet(t *testing.T) {
 }
 ```
 
-The adapter pattern is handy when you have a type that exhibits the behaviour that an interface wants, but isn't in the right shape.
+Паттерн «адаптер» удобен, когда у вас есть тип, который ведёт себя так, как хочет интерфейс, но имеет не ту форму.
 
-## Reflect
+## Оглянемся назад
 
-The behaviour change felt simple, right? OK, maybe it was simply due to the nature of the problem, but this method of work gives you discipline and a simple, repeatable way of changing your system from top to bottom:
+Изменить поведение оказалось просто, правда? Ладно, может, дело просто в характере задачи. Но такой способ работы даёт дисциплину и простой, воспроизводимый порядок изменения системы сверху донизу:
 
-- Analyse your problem and identify a slight improvement to your system that pushes you in the right direction
-- Capture the new essential complexity in a specification
-- Follow the compilation errors until the AT runs
-- Update your implementation to make the system behave according to the specification
-- Refactor
+- Проанализируйте задачу и найдите небольшое улучшение системы, которое двигает вас в правильном направлении
+- Зафиксируйте новую существенную сложность в спецификации
+- Идите по ошибкам компиляции, пока приёмочный тест не запустится
+- Обновите реализацию, чтобы система вела себя согласно спецификации
+- Рефакторинг
 
-After the pain of the first iteration, we didn't have to edit our acceptance test code because we have the separation of specifications, drivers and implementation. Changing our specification required us to update our driver and finally our implementation, but the boilerplate code around _how_ to spin up the system as a container was unaffected.
+После мучений первой итерации нам не пришлось править код приёмочного теста, потому что спецификации, драйверы и реализация у нас разделены. Изменение спецификации потребовало обновить драйвер и, наконец, реализацию, но шаблонный код о том, _как_ поднять систему в контейнере, остался нетронутым.
 
-Even with the overhead of building a docker image for our application and spinning up the container, the feedback loop for testing our **entire** application is very tight:
+Даже с накладными расходами на сборку Docker-образа и запуск контейнера цикл обратной связи при тестировании **всего** приложения очень короткий:
 
 ```
 quii@Chriss-MacBook-Pro go-specs-greet % go test ./...
@@ -725,23 +725,23 @@ ok  	github.com/quii/go-specs-greet/cmd/httpserver	2.221s
 ?   	github.com/quii/go-specs-greet/specifications	[no test files]
 ```
 
-Now, imagine your CTO has now decided that gRPC is _the future_. She wants you to expose this same functionality over a gRPC server whilst maintaining the existing HTTP server.
+А теперь представьте, что ваш технический директор решила, что gRPC — это _будущее_. Она хочет, чтобы ту же функциональность предоставлял gRPC-сервер, а существующий HTTP-сервер при этом продолжал работать.
 
-This is an example of **accidental complexity**. Remember, accidental complexity is the complexity we have to deal with because we're working with computers, stuff like networks, disks, APIs, etc. **The essential complexity has not changed**, so we shouldn't have to change our specifications.
+Это пример **случайной сложности**. Напомню: случайная сложность — это сложность, с которой мы сталкиваемся, потому что работаем с компьютерами: сети, диски, API и т. д. **Существенная сложность не изменилась**, поэтому менять спецификации не нужно.
 
-Many repository structures and design patterns are mainly dealing with separating types of complexity. For instance, "ports and adapters" ask that you separate your domain code from anything to do with accidental complexity; that code lives in an "adapters" folder.
+Многие структуры репозиториев и паттерны проектирования в основном и занимаются тем, что разделяют виды сложности. Например, «порты и адаптеры» требуют отделять доменный код от всего, что связано со случайной сложностью; такой код живёт в папке «adapters».
 
-### Making the change easy
+### Упрощаем изменение
 
-Sometimes, it makes sense to do some refactoring _before_ making a change.
+Иногда имеет смысл сделать небольшой рефакторинг _до_ того, как вносить изменение.
 
-> First make the change easy, then make the easy change
+> Сначала сделайте изменение простым, потом сделайте простое изменение
 
-~Kent Beck
+~Кент Бек
 
-For that reason, let's move our `http` code - `driver.go` and `handler.go` - into a package called `httpserver` within an `adapters` folder and change their package names to `httpserver`.
+Поэтому давайте перенесём `http`-код — `driver.go` и `handler.go` — в пакет `httpserver` внутри папки `adapters` и поменяем имя их пакета на `httpserver`.
 
-You'll now need to import the root package into `handler.go` to refer to the Greet method...
+Теперь в `handler.go` нужно импортировать корневой пакет, чтобы обратиться к методу Greet...
 
 ```go
 package httpserver
@@ -760,7 +760,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 ```
 
-import your httpserver adapter into main.go:
+импортируйте адаптер httpserver в main.go:
 
 ```go
 package main
@@ -777,29 +777,29 @@ func main() {
 }
 ```
 
-and update the import and reference to `Driver` in greeter_server_test.go:
+и обновите импорт и обращение к `Driver` в greeter_server_test.go:
 
 ```go
 driver := httpserver.Driver{BaseURL: "http://localhost:8080", Client: &client}
 ```
 
-Finally, it's helpful to gather our domain level code in to its own folder too. Don't be lazy and have a `domain` folder in your projects with hundreds of unrelated types and functions. Make an effort to think about your domain and group ideas that belong together, together. This will make your project easier to understand and will improve the quality of your imports.
+Наконец, доменный код тоже полезно собрать в отдельную папку. Не ленитесь и не заводите в проектах папку `domain` с сотнями несвязанных типов и функций. Постарайтесь подумать о предметной области и сгруппировать вместе то, что связано по смыслу. Так проект будет проще понять, а импорты станут качественнее.
 
-Rather than seeing
+Вместо
 
 ```go
 domain.Greet
 ```
 
-Which is just a bit weird, instead favour
+что выглядит немного странно, лучше писать
 
 ```go
 interactions.Greet
 ```
 
-Create a `domain` folder to house all your domain code, and within it, an `interactions` folder. Depending on your tooling, you may have to update some imports and code.
+Создайте папку `domain` для всего доменного кода, а внутри неё — папку `interactions`. В зависимости от ваших инструментов, возможно, придётся поправить какие-то импорты и код.
 
-Our project tree should now look like this:
+Теперь дерево проекта должно выглядеть так:
 
 ```
 quii@Chriss-MacBook-Pro go-specs-greet % tree
@@ -827,18 +827,18 @@ quii@Chriss-MacBook-Pro go-specs-greet % tree
 
 ```
 
-Our domain code, **essential complexity**, lives at the root of our go module, and code that will allow us to use them in "the real world" are organised into **adapters**. The `cmd` folder is where we can compose these logical groupings into practical applications, which have black-box tests to verify it all works. Nice!
+Доменный код — **существенная сложность** — живёт в корне Go-модуля, а код, который позволяет использовать его в «реальном мире», организован в **адаптеры**. В папке `cmd` мы собираем эти логические группы в реальные приложения, у которых есть тесты «чёрного ящика», проверяющие, что всё работает. Красота!
 
-Finally, we can do a _tiny_ bit of tidying up our acceptance test. If you consider the high-level steps of our acceptance test:
+Напоследок можно _чуть-чуть_ прибраться в приёмочном тесте. Если посмотреть на его высокоуровневые шаги:
 
-- Build a docker image
-- Wait for it to be listening on _some_ port
-- Create a driver that understands how to translate the DSL into system specific calls
-- Plug in the driver into the specification
+- Собрать Docker-образ
+- Дождаться, пока он начнёт слушать _какой-то_ порт
+- Создать драйвер, который умеет переводить DSL в вызовы конкретной системы
+- Подключить драйвер к спецификации
 
-... you'll realise we have the same requirements for an acceptance test for the gRPC server!
+...станет ясно, что для приёмочного теста gRPC-сервера требования те же самые!
 
-The `adapters` folder seems a good place as any, so inside a file called `docker.go`, encapsulate the first two steps in a function that we'll reuse next.
+Папка `adapters` подходит для этого не хуже других, так что создайте в ней файл `docker.go` и заключите первые два шага в функцию, которую мы скоро переиспользуем.
 
 ```go
 package adapters
@@ -882,7 +882,7 @@ func StartDockerServer(
 }
 ```
 
-This gives us an opportunity to clean up our acceptance test a little
+Так мы можем немного почистить приёмочный тест
 
 ```go
 func TestGreeterServer(t *testing.T) {
@@ -900,17 +900,17 @@ func TestGreeterServer(t *testing.T) {
 }
 ```
 
-This should make writing the _next_ test simpler.
+С этим писать _следующий_ тест будет проще.
 
-## Write the test first
+## Сначала пишем тест
 
-This new functionality can be accomplished by creating a new `adapter` to interact with our domain code. For that reason we:
+Новую функциональность можно реализовать, создав новый `adapter` для взаимодействия с доменным кодом. Поэтому мы:
 
-- Shouldn't have to change the specification;
-- Should be able to reuse the specification;
-- Should be able to reuse the domain code.
+- Не должны менять спецификацию;
+- Должны суметь переиспользовать спецификацию;
+- Должны суметь переиспользовать доменный код.
 
-Create a new folder `grpcserver` inside `cmd` to house our new program and the corresponding acceptance test. Inside `cmd/grpc_server/greeter_server_test.go`, add an acceptance test, which looks very similar to our HTTP server test, not by coincidence but by design.
+Создайте в `cmd` новую папку `grpcserver` для новой программы и её приёмочного теста. В `cmd/grpc_server/greeter_server_test.go` добавьте приёмочный тест. Он очень похож на тест HTTP-сервера — и это не совпадение, а замысел.
 
 ```go
 package main_test
@@ -936,22 +936,22 @@ func TestGreeterServer(t *testing.T) {
 }
 ```
 
-The only differences are:
+Отличия только такие:
 
-- We use a different docker file, because we're building a different program
-- This means we'll need a new `Driver`, that'll use `gRPC` to interact with our new program
+- Мы используем другой Dockerfile, потому что собираем другую программу
+- А значит, нам нужен новый `Driver`, который будет общаться с новой программой по `gRPC`
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 ./greeter_server_test.go:26:12: undefined: grpcserver
 ```
 
-We haven't created a `Driver` yet, so it won't compile.
+`Driver` мы ещё не создали, поэтому код не скомпилируется.
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Create a `grpcserver` folder inside `adapters` and inside it create `driver.go`
+Создайте в `adapters` папку `grpcserver`, а в ней — `driver.go`
 
 ```go
 package grpcserver
@@ -965,9 +965,9 @@ func (d Driver) Greet(name string) (string, error) {
 }
 ```
 
-If you run again, it should now _compile_ but not pass because we haven't created a Dockerfile and corresponding program to run.
+Если запустить снова, тест должен _скомпилироваться_, но не пройти: мы ещё не создали Dockerfile и программу, которую он запускает.
 
-Create a new `Dockerfile` inside `cmd/grpcserver`.
+Создайте новый `Dockerfile` в `cmd/grpcserver`.
 
 ```dockerfile
 # Make sure to specify the same Go version as the one in the go.mod file.
@@ -987,7 +987,7 @@ EXPOSE 50051
 CMD [ "./svr" ]
 ```
 
-And a `main.go`
+И `main.go`
 
 ```go
 package main
@@ -999,19 +999,19 @@ func main() {
 }
 ```
 
-You should find now that the test fails because our server is not listening on the port. Now is the time to start building our client and server with gRPC.
+Теперь тест должен падать, потому что сервер не слушает порт. Самое время браться за клиент и сервер на gRPC.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ### gRPC
 
-If you're unfamiliar with gRPC, I'd start by looking at the [gRPC website](https://grpc.io). Still, for this chapter, it's just another kind of adapter into our system, a way for other systems to call (**r**emote **p**rocedure **c**all) our excellent domain code.
+Если вы не знакомы с gRPC, начните с [сайта gRPC](https://grpc.io). Впрочем, для этой главы это просто ещё один вид адаптера к нашей системе — способ, которым другие системы могут вызывать (**r**emote **p**rocedure **c**all, удалённый вызов процедур) наш замечательный доменный код.
 
-The twist is you define a "service definition" using Protocol Buffers. You then generate server and client code from the definition. This not only works for Go but for most mainstream languages too. This means you can share a definition with other teams in your company who may not even write Go and can still do service-to-service communication smoothly.
+Фишка в том, что вы описываете «определение сервиса» с помощью Protocol Buffers. Затем по этому определению генерируется код сервера и клиента. Работает это не только для Go, но и для большинства популярных языков. Значит, определением можно поделиться с другими командами в компании, которые, может, вообще не пишут на Go, — и сервисы всё равно будут спокойно общаться друг с другом.
 
-If you haven't used gRPC before, you'll need to install a **Protocol buffer compiler** and some **Go plugins**. [The gRPC website has clear instructions on how to do this](https://grpc.io/docs/languages/go/quickstart/).
+Если вы раньше не пользовались gRPC, нужно установить **компилятор Protocol Buffers** и несколько **Go-плагинов**. [На сайте gRPC есть понятная инструкция, как это сделать](https://grpc.io/docs/languages/go/quickstart/).
 
-Inside the same folder as our new driver, add a `greet.proto` file with the following
+В той же папке, где лежит новый драйвер, создайте файл `greet.proto` со следующим содержимым
 
 ```protobuf
 syntax = "proto3";
@@ -1033,9 +1033,9 @@ message GreetReply {
 }
 ```
 
-To understand this definition, you don't need to be an expert in Protocol Buffers. We define a service with a Greet method and then describe the incoming and outgoing message types.
+Чтобы понять это определение, не нужно быть экспертом в Protocol Buffers. Мы описываем сервис с методом Greet, а затем типы входящего и исходящего сообщений.
 
-Inside `adapters/grpcserver` run the following to generate the client and server code
+Внутри `adapters/grpcserver` выполните следующую команду, чтобы сгенерировать код клиента и сервера
 
 ```
 protoc --go_out=. --go_opt=paths=source_relative \
@@ -1043,7 +1043,7 @@ protoc --go_out=. --go_opt=paths=source_relative \
     greet.proto
 ```
 
-If it worked, we would have some code generated for us to use. Let's start by using the generated client code inside our `Driver`.
+Если всё получилось, у нас появится сгенерированный код, которым можно пользоваться. Начнём со сгенерированного клиента внутри нашего `Driver`.
 
 ```go
 package grpcserver
@@ -1079,7 +1079,7 @@ func (d Driver) Greet(name string) (string, error) {
 }
 ```
 
-Now that we have a client, we need to update our `main.go` to create a server. Remember, at this point; we're just trying to get our test to pass and not worrying about code quality.
+Клиент есть, теперь нужно обновить `main.go`, чтобы создать сервер. Помните: на этом этапе мы просто пытаемся добиться прохождения теста и не переживаем о качестве кода.
 
 ```go
 package main
@@ -1115,7 +1115,7 @@ func (g GreetServer) Greet(ctx context.Context, request *grpcserver.GreetRequest
 }
 ```
 
-To create our gRPC server, we have to implement the interface it generated for us
+Чтобы создать gRPC-сервер, нужно реализовать сгенерированный для нас интерфейс
 
 ```go
 // GreeterServer is the server API for Greeter service.
@@ -1127,13 +1127,13 @@ type GreeterServer interface {
 }
 ```
 
-Our `main` function:
+Наша функция `main`:
 
-- Listens on a port
-- Creates a `GreetServer` that implements the interface, and then registers it with `grpcServer.RegisterGreeterServer`, along with a `grpc.Server`.
-- Uses the server with the listener
+- Слушает порт
+- Создаёт `GreetServer`, который реализует интерфейс, и регистрирует его через `grpcServer.RegisterGreeterServer` вместе с `grpc.Server`.
+- Запускает сервер на этом listener'е
 
-It wouldn't be a massive extra effort to call our domain code inside `greetServer.Greet` rather than hard-coding `fix-me` in the message, but I'd like to run our acceptance test first to see if everything is working on a transport level and verify the failing test output.
+Вызвать доменный код внутри `greetServer.Greet` вместо захардкоженного `fix-me` в сообщении было бы несложно. Но сначала я хочу запустить приёмочный тест, чтобы убедиться, что на транспортном уровне всё работает, и посмотреть на вывод падающего теста.
 
 ```
 greet.go:16: Expected values to be equal:
@@ -1143,9 +1143,9 @@ greet.go:16: Expected values to be equal:
 \ No newline at end of file
 ```
 
-Nice! We can see our driver is able to connect to our gRPC server in the test.
+Отлично! Видно, что в тесте драйвер может подключиться к gRPC-серверу.
 
-Now, call our domain code inside our `GreetServer`
+Теперь вызовем доменный код внутри `GreetServer`
 
 ```go
 type GreetServer struct {
@@ -1157,19 +1157,19 @@ func (g GreetServer) Greet(ctx context.Context, request *grpcserver.GreetRequest
 }
 ```
 
-Finally, it passes! We have an acceptance test that proves our gRPC greet server behaves how we'd like.
+Наконец-то тест проходит! У нас есть приёмочный тест, который доказывает, что gRPC-сервер приветствий ведёт себя так, как мы хотим.
 
-## Refactor
+## Рефакторинг
 
-We committed several sins to get the test passing, but now they're passing, we have the safety net to refactor.
+Ради прохождения теста мы совершили несколько грехов, но теперь тесты проходят, и у нас есть страховочная сетка для рефакторинга.
 
-### Simplify main
+### Упрощаем main
 
-As before, we don't want `main` to have too much code inside it. We can move our new `GreetServer` into `adapters/grpcserver` as that's where it should live. In terms of cohesion, if we change the service definition, we want the "blast-radius" of change to be confined to that area of our code.
+Как и раньше, мы не хотим, чтобы в `main` было слишком много кода. Новый `GreetServer` можно перенести в `adapters/grpcserver` — ему место именно там. С точки зрения связности: если мы меняем определение сервиса, хочется, чтобы «радиус поражения» изменения ограничивался этой частью кода.
 
-### Don't redial in our driver every time
+### Не подключаемся в драйвере заново каждый раз
 
-We only have one test, but if we expand our specification (we will), it doesn't make sense for the Driver to redial for every RPC call.
+Тест у нас пока один, но когда мы расширим спецификацию (а мы расширим), заново устанавливать соединение в драйвере на каждый RPC-вызов будет бессмысленно.
 
 ```go
 package grpcserver
@@ -1216,9 +1216,9 @@ func (d *Driver) getClient() (GreeterClient, error) {
 }
 ```
 
-Here we're showing how we can use [`sync.Once`](https://pkg.go.dev/sync#Once) to ensure our `Driver` only attempts to create a connection to our server once.
+Здесь мы показываем, как с помощью [`sync.Once`](https://pkg.go.dev/sync#Once) гарантировать, что `Driver` попытается подключиться к серверу только один раз.
 
-Let's take a look at the current state of our project structure before moving on.
+Прежде чем двигаться дальше, посмотрим, как сейчас выглядит структура проекта.
 
 ```
 quii@Chriss-MacBook-Pro go-specs-greet % tree
@@ -1255,15 +1255,15 @@ quii@Chriss-MacBook-Pro go-specs-greet % tree
     └── greet.go
 ```
 
-- `adapters` have cohesive units of functionality grouped together
-- `cmd` holds our applications and corresponding acceptance tests
-- Our code is totally decoupled from any accidental complexity
+- В `adapters` сгруппированы связные единицы функциональности
+- В `cmd` лежат приложения и их приёмочные тесты
+- Наш код полностью отвязан от случайной сложности
 
-### Consolidating `Dockerfile`
+### Объединяем `Dockerfile`
 
-You've probably noticed the two `Dockerfiles` are almost identical beyond the path to the binary we wish to build.
+Вы, наверное, заметили, что два `Dockerfiles` почти одинаковые — отличается только путь к бинарнику, который мы собираем.
 
-`Dockerfiles` can accept arguments to let us reuse them in different contexts, which sounds perfect. We can delete our 2 Dockerfiles and instead have one at the root of the project with the following
+`Dockerfiles` умеют принимать аргументы, чтобы их можно было переиспользовать в разных контекстах, — звучит как раз то, что надо. Можно удалить оба Dockerfile и вместо них положить один в корень проекта со следующим содержимым
 
 ```dockerfile
 # Make sure to specify the same Go version as the one in the go.mod file.
@@ -1284,7 +1284,7 @@ RUN go build -o svr cmd/${bin_to_build}/main.go
 CMD [ "./svr" ]
 ```
 
-We'll have to update our `StartDockerServer` function to pass in the argument when we build the images
+Придётся обновить функцию `StartDockerServer`, чтобы она передавала аргумент при сборке образов
 
 ```go
 func StartDockerServer(
@@ -1317,7 +1317,7 @@ func StartDockerServer(
 }
 ```
 
-And finally, update our tests to pass in the image to build (do this for the other test and change `grpcserver` to `httpserver`).
+И наконец, обновите тесты, чтобы они передавали образ для сборки (сделайте это и для второго теста, заменив `grpcserver` на `httpserver`).
 
 ```go
 func TestGreeterServer(t *testing.T) {
@@ -1331,25 +1331,25 @@ func TestGreeterServer(t *testing.T) {
 }
 ```
 
-### Separating different kinds of tests
+### Разделяем разные виды тестов
 
-Acceptance tests are great in that they test the whole system works from a pure user-facing, behavioural POV, but they do have their downsides compared to unit tests:
+Приёмочные тесты хороши тем, что проверяют работу всей системы с чисто пользовательской, поведенческой точки зрения. Но по сравнению с юнит-тестами у них есть недостатки:
 
-- Slower
-- Quality of feedback is often not as focused as a unit test
-- Doesn't help you with internal quality, or design
+- Они медленнее
+- Обратная связь часто не такая точная, как у юнит-теста
+- Они не помогают с внутренним качеством и дизайном
 
-[The Test Pyramid](https://martinfowler.com/articles/practical-test-pyramid.html) guides us on the kind of mix we want for our test suite, you should read Fowler's post for more detail, but the very simplistic summary for this post is "lots of unit tests and a few acceptance tests".
+[Пирамида тестирования](https://martinfowler.com/articles/practical-test-pyramid.html) подсказывает, какое сочетание тестов нам нужно. Подробности — в посте Фаулера, а для нашей главы хватит совсем упрощённого вывода: «много юнит-тестов и немного приёмочных».
 
-For that reason, as a project grows you often may be in situations where the acceptance tests can take a few minutes to run. To offer a friendly developer experience for people checking out your project, you can enable developers to run the different kinds of tests separately.
+Поэтому по мере роста проекта приёмочные тесты могут выполняться уже несколько минут. Чтобы тем, кто склонирует ваш проект, было удобно работать, дайте разработчикам возможность запускать разные виды тестов по отдельности.
 
-It's preferable that running `go test ./...` should be runnable with no further set up from an engineer, beyond say a few key dependencies such as the Go compiler (obviously) and perhaps Docker.
+Хорошо бы, чтобы `go test ./...` запускался без всякой дополнительной настройки — разве что нужны несколько ключевых зависимостей вроде компилятора Go (очевидно) и, может быть, Docker.
 
-Go provides a mechanism for engineers to run only "short" tests with the [short flag](https://pkg.go.dev/testing#Short)
+В Go есть механизм, чтобы запускать только «короткие» тесты, — [флаг short](https://pkg.go.dev/testing#Short)
 
 `go test -short ./...`
 
-We can add to our acceptance tests to see if the user wants to run our acceptance tests by inspecting the value of the flag
+В приёмочные тесты можно добавить проверку значения этого флага, чтобы понять, хочет ли пользователь их запускать
 
 ```go
 if testing.Short() {
@@ -1357,7 +1357,7 @@ if testing.Short() {
 }
 ```
 
-I made a `Makefile` to show this usage
+Чтобы показать, как этим пользоваться, я сделал `Makefile`
 
 ```makefile
 build:
@@ -1368,26 +1368,26 @@ unit-tests:
 	go test -short ./...
 ```
 
-### When should I write acceptance tests?
+### Когда писать приёмочные тесты?
 
-The best practice is to favour having lots of fast running unit tests and a few acceptance tests, but how do you decide when you should write an acceptance test, vs unit tests?
+Лучшая практика — много быстрых юнит-тестов и немного приёмочных. Но как решить, когда писать приёмочный тест, а когда юнит-тесты?
 
-It's difficult to give a concrete rule, but the questions I typically ask myself are:
+Дать чёткое правило трудно, но обычно я задаю себе такие вопросы:
 
-- Is this an edge case? I'd prefer to unit test those
-- Is this something that the non-computer people talk about a lot? I would prefer to have a lot of confidence the key thing "really" works, so I'd add an acceptance test
-- Am I describing a user journey, rather than a specific function? Acceptance test
-- Would unit tests give me enough confidence? Sometimes you're taking an existing journey that already has an acceptance test, but you're adding other functionality to deal with different scenarios due to different inputs. In this case, adding another acceptance test adds a cost but brings little value, so I'd prefer some unit tests.
+- Это граничный случай? Такое я предпочитаю покрывать юнит-тестами
+- Об этом много говорят люди, далёкие от компьютеров? Тогда я хочу быть очень уверен, что ключевая вещь «действительно» работает, и добавлю приёмочный тест
+- Я описываю путь пользователя, а не конкретную функцию? Приёмочный тест
+- Хватит ли мне уверенности от юнит-тестов? Иногда вы берёте существующий сценарий, у которого уже есть приёмочный тест, и добавляете функциональность для других сценариев, связанных с другими входными данными. Тогда ещё один приёмочный тест добавит затрат, но мало пользы, так что я бы предпочёл несколько юнит-тестов.
 
-## Iterating on our work
+## Развиваем нашу работу
 
-With all this effort, you'd hope extending our system will now be simple. Making a system that is simple to work on, is not necessarily easy, but it's worth the time, and is substantially easier to do when you start a project.
+После всех этих усилий хочется надеяться, что расширять систему теперь будет просто. Сделать систему, с которой просто работать, не обязательно легко, но оно того стоит, и сделать это гораздо проще в самом начале проекта.
 
-Let's extend our API to include a "curse" functionality.
+Давайте расширим API функцией «проклятия» (curse).
 
-## Write the test first
+## Сначала пишем тест
 
-This is brand-new behaviour, so we should start with an acceptance test. In our specification file, add the following
+Это совершенно новое поведение, поэтому начинаем с приёмочного теста. Добавьте в файл спецификации следующее
 
 ```go
 type MeanGreeter interface {
@@ -1401,7 +1401,7 @@ func CurseSpecification(t *testing.T, meany MeanGreeter) {
 }
 ```
 
-Pick one of our acceptance tests and try to use the specification
+Выберите один из приёмочных тестов и попробуйте использовать в нём спецификацию
 
 ```go
 func TestGreeterServer(t *testing.T) {
@@ -1420,7 +1420,7 @@ func TestGreeterServer(t *testing.T) {
 }
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 # github.com/quii/go-specs-greet/cmd/grpcserver_test [github.com/quii/go-specs-greet/cmd/grpcserver.test]
@@ -1428,11 +1428,11 @@ func TestGreeterServer(t *testing.T) {
 	*grpcserver.Driver does not implement specifications.MeanGreeter (missing Curse method)
 ```
 
-Our `Driver` doesn't support `Curse` yet.
+Наш `Driver` пока не поддерживает `Curse`.
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Remember we're just trying to get the test to run, so add the method to `Driver`
+Помните, мы просто пытаемся заставить тест запуститься, так что добавьте метод в `Driver`
 
 ```go
 func (d *Driver) Curse(name string) (string, error) {
@@ -1440,7 +1440,7 @@ func (d *Driver) Curse(name string) (string, error) {
 }
 ```
 
-If you try again, the test should compile, run, and fail
+Если попробовать снова, тест должен скомпилироваться, запуститься и упасть
 
 ```
 greet.go:26: Expected values to be equal:
@@ -1448,9 +1448,9 @@ greet.go:26: Expected values to be equal:
 \ No newline at end of file
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We'll need to update our protocol buffer specification have a `Curse` method on it, and then regenerate our code.
+Нужно добавить в спецификацию protocol buffer метод `Curse` и перегенерировать код.
 
 ```protobuf
 service Greeter {
@@ -1459,9 +1459,9 @@ service Greeter {
 }
 ```
 
-You could argue that reusing the types `GreetRequest` and `GreetReply` is inappropriate coupling, but we can deal with that in the refactoring stage. As I keep stressing, we're just trying to get the test passing, so we verify the software works, _then_ we can make it nice.
+Можно возразить, что переиспользовать типы `GreetRequest` и `GreetReply` — неуместная связанность, но с этим можно разобраться на этапе рефакторинга. Я не устаю повторять: мы просто пытаемся добиться прохождения теста, чтобы убедиться, что софт работает, а _потом_ уже можно навести красоту.
 
-Re-generate our code with (inside `adapters/grpcserver`).
+Перегенерируйте код (внутри `adapters/grpcserver`).
 
 ```
 protoc --go_out=. --go_opt=paths=source_relative \
@@ -1469,9 +1469,9 @@ protoc --go_out=. --go_opt=paths=source_relative \
     greet.proto
 ```
 
-### Update driver
+### Обновляем драйвер
 
-Now the client code has been updated, we can now call `Curse` in our `Driver`
+Клиентский код обновился, и теперь в `Driver` можно вызвать `Curse`
 
 ```go
 func (d *Driver) Curse(name string) (string, error) {
@@ -1491,9 +1491,9 @@ func (d *Driver) Curse(name string) (string, error) {
 }
 ```
 
-### Update server
+### Обновляем сервер
 
-Finally, we need to add the `Curse` method to our `Server`
+Наконец, нужно добавить метод `Curse` в наш `Server`
 
 ```go
 package grpcserver
@@ -1518,58 +1518,58 @@ func (g GreetServer) Greet(ctx context.Context, request *GreetRequest) (*GreetRe
 }
 ```
 
-The tests should now pass.
+Теперь тесты должны пройти.
 
-## Refactor
+## Рефакторинг
 
-Try doing this yourself.
+Попробуйте сделать это сами.
 
-- Extract the `Curse` "domain logic", away from the grpc server, as we did for `Greet`. Use the specification as a unit test against your domain logic
-- Have different types in the protobuf to ensure the message types for `Greet` and `Curse` are decoupled.
+- Вынесите «доменную логику» `Curse` из gRPC-сервера, как мы сделали для `Greet`. Используйте спецификацию как юнит-тест для доменной логики
+- Заведите в protobuf разные типы, чтобы типы сообщений для `Greet` и `Curse` не были связаны.
 
-## Implementing `Curse` for the HTTP server
+## Реализуем `Curse` для HTTP-сервера
 
-Again, an exercise for you, the reader. We have our domain-level specification and our domain-level logic neatly separated. If you've followed this chapter, this should be very straightforward.
+И снова упражнение для вас, читатель. Доменная спецификация и доменная логика у нас аккуратно разделены. Если вы шли по главе, всё должно быть очень просто.
 
-- Add the specification to the existing acceptance test for the HTTP server
-- Update your `Driver`
-- Add the new endpoint to the server, and reuse the domain code to implement the functionality. You may wish to use `http.NewServeMux` to handle the routeing to the separate endpoints.
+- Добавьте спецификацию в существующий приёмочный тест HTTP-сервера
+- Обновите свой `Driver`
+- Добавьте на сервер новый эндпоинт и переиспользуйте доменный код для реализации функциональности. Для маршрутизации по разным эндпоинтам можно использовать `http.NewServeMux`.
 
-Remember to work in small steps, commit and run your tests frequently. If you get really stuck [you can find my implementation on GitHub](https://github.com/quii/go-specs-greet).
+Не забывайте работать маленькими шагами, почаще коммитить и запускать тесты. Если совсем застрянете, [мою реализацию можно найти на GitHub](https://github.com/quii/go-specs-greet).
 
-## Enhance both systems by updating the domain logic with a unit test
+## Улучшаем обе системы, обновив доменную логику через юнит-тест
 
-As mentioned, not every change to a system should be driven via an acceptance test. Permutations of business rules and edge cases should be simple to drive via a unit test if you have separated concerns well.
+Как уже говорилось, не каждое изменение системы нужно вести через приёмочный тест. Если ответственность хорошо разделена, перестановки бизнес-правил и граничные случаи легко вести через юнит-тесты.
 
-Add a unit test to our `Greet` function to default the `name` to `World` if it is empty. You should see how simple this is, and then the business rules are reflected in both applications for "free".
+Добавьте в функцию `Greet` юнит-тест на то, что при пустом `name` по умолчанию используется `World`. Вы увидите, как это просто, — и бизнес-правила «бесплатно» отразятся в обоих приложениях.
 
-## Wrapping up
+## Подводим итоги
 
-Building systems with a reasonable cost of change requires you to have ATs engineered to help you, not become a maintenance burden. They can be used as a means of guiding, or as a GOOS says, "growing" your software methodically.
+Чтобы строить системы, которые можно менять за разумную цену, нужны приёмочные тесты, которые помогают вам, а не превращаются в обузу при поддержке. Их можно использовать, чтобы направлять разработку, или, как говорится в GOOS, методично «выращивать» софт.
 
-Hopefully, with this example, you can see our application's predictable, structured workflow for driving change and how you could use it for your work.
+Надеюсь, на этом примере видно, какой предсказуемый, структурированный рабочий процесс внесения изменений сложился в нашем приложении и как его можно применить в вашей работе.
 
-You can imagine talking to a stakeholder who wants to extend the system you work on in some way. Capture it in a domain-centric, implementation-agnostic way in a specification, and use it as a north star towards your efforts. Riya and I describe leveraging BDD techniques like "Example Mapping" [in our GopherconUK talk](https://www.youtube.com/watch?v=ZMWJCk_0WrY) to help you understand the essential complexity more deeply and allow you to write more detailed and meaningful specifications.
+Представьте, что вы разговариваете с заказчиком, который хочет как-то расширить систему, над которой вы работаете. Зафиксируйте это в спецификации — на языке предметной области и без привязки к реализации — и сделайте её путеводной звездой для своих усилий. Мы с Рией рассказываем [в нашем докладе на GopherconUK](https://www.youtube.com/watch?v=ZMWJCk_0WrY), как приёмы BDD вроде «Example Mapping» помогают глубже понять существенную сложность и писать более подробные и осмысленные спецификации.
 
-Separating essential and accidental complexity concerns will make your work less ad-hoc and more structured and deliberate; this ensures the resiliency of your acceptance tests and helps them become less of a maintenance burden.
+Если разделять существенную и случайную сложность, работа станет менее стихийной, более структурированной и осознанной. Это делает приёмочные тесты устойчивыми и снижает затраты на их поддержку.
 
-Dave Farley gives an excellent tip:
+Дэйв Фарли даёт отличный совет:
 
-> Imagine the least technical person that you can think of, who understands the problem-domain, reading your Acceptance Tests. The tests should make sense to that person.
+> Представьте, что ваши приёмочные тесты читает самый далёкий от техники человек, какого вы только можете вообразить, но который понимает предметную область. Тесты должны быть ему понятны.
 
-Specifications should then double up as documentation. They should specify clearly how a system should behave. This idea is the principle around tools like [Cucumber](https://cucumber.io), which offers you a DSL for capturing behaviours as code, and then you convert that DSL into system calls, just like we did here.
+Спецификации заодно служат документацией. Они должны чётко описывать, как система должна себя вести. На этой идее построены инструменты вроде [Cucumber](https://cucumber.io): он даёт DSL, чтобы описывать поведение в виде кода, а потом вы переводите этот DSL в вызовы системы — ровно как мы сделали здесь.
 
-### What has been covered
+### Что мы разобрали
 
-- Writing abstract specifications allows you to express the essential complexity of the problem you're solving and remove accidental complexity. This will enable you to reuse the specifications in different contexts.
-- How to use [Testcontainers](https://golang.testcontainers.org) to manage the life-cycle of your system for ATs. This allows you to thoroughly test the image you intend to ship on your computer, giving you fast feedback and confidence.
-- A brief intro into containerising your application with Docker
+- Абстрактные спецификации позволяют выразить существенную сложность решаемой задачи и избавиться от случайной. Благодаря этому спецификации можно переиспользовать в разных контекстах.
+- Как с помощью [Testcontainers](https://golang.testcontainers.org) управлять жизненным циклом системы в приёмочных тестах. Так можно основательно протестировать на своём компьютере тот самый образ, который вы собираетесь выпускать, — и получить быструю обратную связь и уверенность.
+- Краткое введение в контейнеризацию приложения с Docker
 - gRPC
-- Rather than chasing canned folder structures, you can use your development approach to naturally drive out the structure of your application, based on your own needs
+- Вместо того чтобы гнаться за готовыми шаблонами структуры папок, можно позволить подходу к разработке естественным образом сформировать структуру приложения под ваши собственные нужды
 
-### Further material
+### Что почитать
 
-- In this example, our "DSL" is not much of a DSL; we just used interfaces to decouple our specification from the real world and allow us to express domain logic cleanly. As your system grows, this level of abstraction might become clumsy and unclear. [Read into the "Screenplay Pattern"](https://cucumber.io/blog/bdd/understanding-screenplay-part-1/) if you want to find more ideas as to how to structure your specifications.
-- For emphasis, [Growing Object-Oriented Software, Guided by Tests,](http://www.growing-object-oriented-software.com) is a classic. It demonstrates applying this "London style", "top-down" approach to writing software. Anyone who has enjoyed Learn Go with Tests should get much value from reading GOOS.
-- [In the example code repository](https://github.com/quii/go-specs-greet), there's more code and ideas I haven't written about here, such as multi-stage docker build, you may wish to check this out.
-  - In particular, *for fun*, I made a **third program**, a website with some HTML forms to `Greet` and `Curse`. The `Driver` leverages the excellent-looking [https://github.com/go-rod/rod](https://github.com/go-rod/rod) module, which allows it to work with the website with a browser, just like a user would. Looking at the git history, you can see how I started not using any templating tools "just to make it work" Then, once I passed my acceptance test, I had the freedom to do so without fear of breaking things. -->
+- В этом примере наш «DSL» — не такой уж и DSL: мы просто использовали интерфейсы, чтобы отвязать спецификацию от реального мира и чисто выразить доменную логику. По мере роста системы такой уровень абстракции может стать неуклюжим и неочевидным. [Почитайте про паттерн «Screenplay»](https://cucumber.io/blog/bdd/understanding-screenplay-part-1/), если хотите найти больше идей о том, как структурировать спецификации.
+- Ещё раз подчеркну: [Growing Object-Oriented Software, Guided by Tests,](http://www.growing-object-oriented-software.com) — это классика. Книга показывает, как писать софт в этом «лондонском стиле», «сверху вниз». Всем, кому понравилась Learn Go with Tests, чтение GOOS принесёт много пользы.
+- [В репозитории с кодом примера](https://github.com/quii/go-specs-greet) есть ещё код и идеи, о которых я здесь не писал, например многоэтапная сборка Docker-образа. Возможно, вам захочется туда заглянуть.
+  - В частности, *ради интереса* я сделал **третью программу** — сайт с HTML-формами для `Greet` и `Curse`. `Driver` там использует отличный, судя по всему, модуль [https://github.com/go-rod/rod](https://github.com/go-rod/rod), который позволяет работать с сайтом через браузер — так же, как это делал бы пользователь. Если посмотреть историю git, видно, как я поначалу не пользовался никакими шаблонизаторами, «лишь бы заработало». А потом, когда приёмочный тест прошёл, я мог спокойно их добавить, не боясь что-нибудь сломать. -->

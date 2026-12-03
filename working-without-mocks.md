@@ -1,38 +1,38 @@
-# Working without mocks, stubs and spies
+# Работаем без моков, заглушек и шпионов
 
-This chapter delves into the world of test doubles and explores how they influence the testing and development process. We'll uncover the limitations of traditional mocks, stubs, and spies and introduce a more efficient and adaptable approach using fakes and contracts.
+В этой главе мы погрузимся в мир тестовых дублёров и посмотрим, как они влияют на тестирование и разработку. Разберёмся, где упираются в потолок привычные моки, заглушки и шпионы, и познакомимся с более эффективным и гибким подходом — фейками и контрактами.
 
 ## tl;dr
 
-- Mocks, spies and stubs encourage you to encode assumptions of the behaviour of your dependencies ad-hocly in each test.
-- These assumptions are usually not validated beyond manual checking, so they threaten your test suite's usefulness.
-- Fakes and contracts give us a more sustainable method for creating test doubles with validated assumptions and better reuse than the alternatives.
+- Моки, шпионы и заглушки подталкивают нас в каждом тесте заново, на скорую руку, зашивать предположения о том, как ведут себя зависимости.
+- Обычно эти предположения никто не проверяет, кроме как вручную, и они подрывают пользу от набора тестов.
+- Фейки и контракты дают более устойчивый способ создавать тестовых дублёров: предположения проверены, а переиспользовать их проще, чем альтернативы.
 
-This is a longer chapter than normal, so as a palette cleanser, you should explore an [example repo first](https://github.com/quii/go-fakes-and-contracts). In particular, check out the [planner test](https://github.com/quii/go-fakes-and-contracts/blob/main/domain/planner/planner_test.go).
+Глава длиннее обычного, так что для разминки сначала загляните в [репозиторий с примером](https://github.com/quii/go-fakes-and-contracts). Особенно — в [тест планировщика](https://github.com/quii/go-fakes-and-contracts/blob/main/domain/planner/planner_test.go).
 
 ---
 
-In [Mocking,](https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/mocking) we learned how mocks, stubs and spies are useful tools for controlling and inspecting the behaviour of units of code in conjunction with [Dependency Injection](https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/dependency-injection).
+В главе [«Мокирование»](https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/mocking) мы узнали, что моки, заглушки и шпионы — полезные инструменты, чтобы вместе с [внедрением зависимостей](https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/dependency-injection) управлять поведением кусков кода и проверять его.
 
-As a project grows, though, these kinds of test doubles *can* become a maintenance burden, and we should instead look to other design ideas to keep our system easy to reason and test.
+Но по мере роста проекта такие тестовые дублёры *могут* стать обузой в сопровождении. Тогда стоит присмотреться к другим идеям в дизайне, чтобы система оставалась понятной и легко тестировалась.
 
-**Fakes** and **contracts** allow developers to test their systems with more realistic scenarios, improve local development experience with faster and more accurate feedback loops, and manage the complexity of evolving dependencies.
+**Фейки** и **контракты** позволяют тестировать систему на более реалистичных сценариях, делают локальную разработку приятнее за счёт более быстрой и точной обратной связи и помогают справляться со сложностью зависимостей, которые постоянно меняются.
 
-### A primer on test doubles
+### Краткий ликбез по тестовым дублёрам
 
-It's easy to roll your eyes when people like me are pedantic about the nomenclature of test doubles, but the distinctive kinds of test doubles help us talk about this topic and the trade-offs we're making with clarity.
+Легко закатить глаза, когда люди вроде меня занудствуют насчёт терминологии тестовых дублёров. Но различать их виды полезно: так проще ясно говорить об этой теме и о компромиссах, на которые мы идём.
 
-**Test doubles** is the collective noun for the different ways you can construct dependencies that you can control for a **subject under test** **(SUT)**, the thing you're testing. Test doubles are often a better alternative than using the real dependency as it can avoid issues like
+**Тестовые дублёры** — собирательное название для разных способов собрать управляемые зависимости для **тестируемой системы** (**SUT**, subject under test) — того, что вы тестируете. Часто дублёры лучше настоящей зависимости, потому что избавляют от таких проблем, как
 
-- Needing the internet to use an API
-- Avoid latency and other performance issues
-- Unable to exercise non-happy path cases
-- Decoupling your build from another team's.
-  - You wouldn't want to prevent deployments if an engineer in another team accidentally shipped a bug
+- Для работы с API нужен интернет
+- Задержки и другие проблемы с производительностью
+- Невозможно проверить сценарии, где что-то идёт не так
+- Ваша сборка привязана к сборке другой команды.
+  - Вряд ли вы хотите, чтобы деплой вставал, если инженер из другой команды случайно выкатил баг
 
-In Go, you'll typically model a dependency with an interface, then implement your version to control the behaviour in a test. **Here are the kinds of test doubles covered in this post**.
+В Go зависимость обычно описывают интерфейсом, а потом пишут свою реализацию, чтобы управлять её поведением в тесте. **Вот какие виды тестовых дублёров мы рассмотрим**.
 
-Given this interface of a hypothetical recipe API:
+Возьмём интерфейс гипотетического API рецептов:
 
 ```go
 type RecipeBook interface {
@@ -41,9 +41,9 @@ type RecipeBook interface {
 }
 ```
 
-We can construct test doubles in various ways, depending on how we're trying to test something that uses a `RecipeBook`.
+Тестовых дублёров можно собрать по-разному — в зависимости от того, как мы хотим протестировать код, который использует `RecipeBook`.
 
-**Stubs** return the same canned data every time they are called
+**Заглушки** при каждом вызове возвращают одни и те же заранее заготовленные данные
 
 ```go
 type StubRecipeStore struct {
@@ -65,7 +65,7 @@ stubStore := &StubRecipeStore{
 }
 ```
 
-**Spies** are like stubs but also record how they were called so the test can assert that the SUT calls the dependencies in specific ways.
+**Шпионы** похожи на заглушки, но ещё и записывают, как их вызывали. Так тест может проверить, что SUT вызывает зависимости определённым образом.
 
 ```go
 type SpyRecipeStore struct {
@@ -90,7 +90,7 @@ sut.DoStuff()
 // now we can check the store had the right recipes added by inspectiong spyStore.AddCalls
 ```
 
-**Mocks** are like a superset of the above, but they only respond with specific data to specific invocations. If the SUT calls the dependencies with the wrong arguments, it'll typically panic.
+**Моки** — это как бы надмножество предыдущих, но на конкретные вызовы они отвечают конкретными данными. Если SUT вызовет зависимость с неправильными аргументами, мок, как правило, запаникует.
 
 ```go
 // set up the mock with expected calls
@@ -100,7 +100,7 @@ mockStore.WhenCalledWith(someRecipes).Return(someError)
 // when the sut uses the dependency, if it doesn't call it with someRecipes, usually mocks will panic
 ```
 
-**Fakes** are like a genuine version of the dependency but implemented in a way more suited to fast running, reliable tests and local development. Often, your system will have some abstraction around persistence, which will be implemented with a database, but in your tests, you could use an in-memory fake instead.
+**Фейки** — это почти настоящая версия зависимости, но реализованная так, чтобы подходить для быстрых надёжных тестов и локальной разработки. Часто в системе есть абстракция над хранением данных, которую реализует база данных, а в тестах вместо неё можно взять фейк в памяти.
 
 ```go
 type FakeRecipeStore struct {
@@ -117,81 +117,81 @@ func (f *FakeRecipeStore) AddRecipes(r ...Recipe) error {
 }
 ```
 
-Fakes are useful because:
+Чем полезны фейки:
 
-- Their statefulness is useful for tests involving multiple subjects and invocations, such as an integration test. Managing state with the other kinds of test doubles is generally discouraged.
-- If they have a sensible API, offer a more natural way of asserting state. Rather than spying on specific calls to a dependency, you can query its final state to see if the real effect you want happened.
-- You can use them to run your application locally without spinning up or depending on real dependencies. This will usually improve developer experience (DX) because the fakes will be faster and more reliable than their real counterparts.
+- У них есть состояние, а это пригождается в тестах, где участвует несколько компонентов и вызовов, — например, в интеграционных. С другими видами дублёров хранить состояние, как правило, не рекомендуют.
+- Если у фейка продуманный API, проверять состояние становится естественнее. Вместо того чтобы шпионить за конкретными вызовами зависимости, можно запросить её итоговое состояние и убедиться, что нужный эффект действительно произошёл.
+- С ними можно запускать приложение локально, не поднимая настоящих зависимостей и не завися от них. Обычно это улучшает опыт разработчика (DX): фейки работают быстрее и надёжнее, чем настоящие зависимости.
 
-Spies, Mocks and Stubs can typically be autogenerated from an interface using a tool or using reflection. However, as Fakes encode the behaviour of the dependency you're trying to make a double for, you'll have to write at least most of the implementation yourself
+Шпионов, моки и заглушки обычно можно сгенерировать из интерфейса автоматически — специальным инструментом или через рефлексию. А вот фейк воспроизводит поведение зависимости, которую он подменяет, так что как минимум большую часть реализации придётся писать самим
 
-## The problem with stubs and mocks
+## Что не так с заглушками и моками
 
-In [Anti-patterns,](https://quii.gitbook.io/learn-go-with-tests/meta/anti-patterns) there are details on how using test doubles must be done carefully. Creating a messy test suite is easy if you don't use them tastefully. As a project grows though, other problems can creep in.
+В главе [«Антипаттерны»](https://quii.gitbook.io/learn-go-with-tests/meta/anti-patterns) подробно рассказано, почему с тестовыми дублёрами нужно обращаться осторожно. Если пользоваться ими без чувства меры, легко получить запутанный набор тестов. Но по мере роста проекта подкрадываются и другие проблемы.
 
-When you encode behaviour into test doubles, you are adding your assumptions as to how the real dependency works into the test. If there is a discrepancy between the behaviour of the double and the real dependency, or if one happens over time (e.g. the real dependency changes, which *has* to be expected), **you may have passing tests but failing software**.
+Когда вы зашиваете поведение в тестового дублёра, вы переносите в тест свои предположения о том, как работает настоящая зависимость. Если поведение дублёра и настоящей зависимости расходится — или начинает расходиться со временем (например, настоящая зависимость меняется, а этого *нужно* ожидать), — **тесты могут проходить, а софт при этом не работать**.
 
-Stubs, spies and mocks, in particular, represent other challenges, mainly as a project grows. To illustrate this, I will describe a project I worked on.
+Особенно заглушки, шпионы и моки создают и другие сложности — в основном когда проект растёт. Чтобы это показать, расскажу о проекте, над которым я работал.
 
-### Example case study
+### Пример из практики
 
-*Some details are changed compared to what really happened, and it has been simplified greatly for brevity. **Any resemblance to actual persons, living or dead, is purely coincidental.***
+*По сравнению с реальностью некоторые детали изменены, а для краткости всё сильно упрощено. **Любые совпадения с реальными людьми, живыми или умершими, случайны.***
 
-I worked on a system that had to call **six** different APIs, written and maintained by other teams across the globe. They were _REST-ish_, and the job of our system was to create and manage resources in them all. When we called all the APIs correctly for each system, _magic_ (business value) would happen.
+Я работал над системой, которой нужно было ходить в **шесть** разных API. Их писали и сопровождали другие команды по всему миру. API были _более-менее REST_, а задача нашей системы — создавать в них всех ресурсы и управлять ими. Когда мы правильно вызывали все API для каждой системы, происходило _волшебство_ (ценность для бизнеса).
 
-Our application was structured in a hexagonal / ports & adapters architecture. Our domain code was decoupled from the mess of the outside world we had to deal with. Our "adapters" were, in effect, Go clients that encapsulated calling the various APIs.
+Приложение было построено по гексагональной архитектуре (порты и адаптеры). Доменный код был отделён от бардака внешнего мира, с которым нам приходилось иметь дело. Наши «адаптеры» по сути были Go-клиентами, в которых были спрятаны вызовы разных API.
 
-![the system architecture](https://i.imgur.com/6bqovl8.png)
+![архитектура системы](https://i.imgur.com/6bqovl8.png)
 
-#### Troubles
+#### Неприятности
 
-Naturally, we took a test-driven approach to building the system. We leveraged stubs to simulate the downstream API responses and had a handful of acceptance tests to reassure ourselves everything should work.
+Разумеется, систему мы строили через тесты. Ответы внешних API мы имитировали заглушками, а ещё у нас была горстка приёмочных тестов, чтобы убедиться, что всё в целом должно работать.
 
-The APIs we had to call for the most part, though, were:
+Но API, которые нам приходилось вызывать, по большей части:
 
-- poorly documented
-- run by teams who had lots of other conflicting priorities and pressures, so it wasn't easy to get time with them
-- often lacking test coverage, so would break in fun and unexpected ways, regress, etc
-- were still being built and evolved
+- были плохо задокументированы
+- принадлежали командам, у которых хватало своих конфликтующих приоритетов и давления, так что выбить у них время было непросто
+- часто были плохо покрыты тестами, поэтому ломались весёлыми и неожиданными способами, регрессировали и т. д.
+- всё ещё разрабатывались и менялись
 
-This led to **a lot of flaky tests** and a lot of headaches. A _significant_ amount of our time was spent pinging lots of busy people on Slack trying to get answers as to:
+В итоге у нас было **полно нестабильных тестов** и много головной боли. _Немалую_ часть времени мы тратили, дёргая в Slack кучу занятых людей и пытаясь выяснить:
 
-- Why has the API started doing `x`?
-- Why is the API doing something different when we do `y`?
+- Почему API вдруг начал делать `x`?
+- Почему API ведёт себя иначе, когда мы делаем `y`?
 
-Software development is rarely as straightforward as you'd hope; it's a learning exercise. We had to continuously learn how the external APIs worked. As we learned and adapted, we had to update and add to our test suite, in particular, **changing our stubs to match the actual behaviour of the APIs.**
+Разработка софта редко бывает такой прямолинейной, как хотелось бы: это процесс обучения. Нам приходилось постоянно разбираться, как работают внешние API. По мере того как мы узнавали новое и подстраивались, мы обновляли и дополняли набор тестов — и, в частности, **меняли заглушки, чтобы они соответствовали реальному поведению API.**
 
-The trouble is, this took up much of our time and led to more mistakes. When your knowledge of a dependency changes, you must find the **right** test to update to change the stub's behaviour, and there's a real risk of neglecting to update it in other stubs representing the same dependency.
+Беда в том, что на это уходила куча времени, а ошибок становилось больше. Когда ваше понимание зависимости меняется, нужно найти **тот самый** тест и поменять поведение его заглушки. И есть реальный риск забыть обновить другие заглушки, которые изображают ту же зависимость.
 
-#### Test strategy
+#### Стратегия тестирования
 
-On top of this, as the system was growing and requirements were changing, we realised that our test strategy was unsuitable. We had a handful of acceptance tests that would give us confidence the system as a whole worked and then a large number of unit tests for the various packages we wrote.
+Вдобавок, пока система росла, а требования менялись, мы поняли, что наша стратегия тестирования не годится. У нас была горстка приёмочных тестов, которые давали уверенность, что система работает в целом, и куча юнит-тестов для разных пакетов, которые мы написали.
 
-<u>We needed something in between</u>; we often wanted to change the behaviour of various system parts together **but not have to spin up the *entire* system for an acceptance test**. Unit tests alone did not give us confidence that the various components worked as a whole; they couldn't tell (and verify) the story of what we were trying to achieve. **We wanted integration tests**.
+<u>Нам нужно было что-то посередине</u>. Часто хотелось поменять поведение нескольких частей системы разом, **но не поднимать для приёмочного теста *всю* систему**. Одни только юнит-тесты не давали уверенности, что компоненты работают вместе: они не могли рассказать (и проверить) историю о том, чего мы пытаемся добиться. **Нам нужны были интеграционные тесты**.
 
-#### Integration tests
+#### Интеграционные тесты
 
-Integration tests prove that two or more "units" work correctly when combined (or integrated!). These units can be the code you write or the code you write integrated with someone else's code, such as a database.
+Интеграционные тесты доказывают, что две или больше «единицы» кода правильно работают вместе (то есть интегрированы!). Эти единицы — ваш собственный код или ваш код, интегрированный с чужим, например с базой данных.
 
-As a project grows, you want to write more integration tests to prove large parts of your system "hang together" - or integrates!
+По мере роста проекта хочется писать больше интеграционных тестов, чтобы доказать, что крупные части системы «держатся вместе» — то есть интегрируются!
 
-You may be tempted to write more black-box acceptance tests, but they quickly become costly regarding your build time and maintenance costs. It can be too expensive to spin up an entire system when you only want to check a *subset* of the system (but not just a single unit) behaves how it should. Writing expensive black-box tests for every bit of functionality you do is not sustainable for larger systems.
+Возникает соблазн писать больше приёмочных тестов по принципу «чёрного ящика», но они быстро становятся дорогими — и по времени сборки, и по стоимости сопровождения. Поднимать всю систему слишком накладно, если нужно проверить, как ведёт себя лишь *часть* системы (но не одна-единственная единица кода). Писать дорогие тесты «чёрного ящика» на каждый кусочек функциональности — для крупных систем это путь в никуда.
 
-#### Enter: Fakes
+#### На сцену выходят фейки
 
-The problem was the way our units were tested was reliant on stubs, which are, for the most part, *stateless*. We wanted to write tests covering multiple, *stateful* API calls, where we may create a resource at the start and then edit it later.
+Проблема была в том, что наши единицы кода тестировались через заглушки, а у заглушек, по большей части, *нет состояния*. Мы же хотели писать тесты, которые охватывают несколько вызовов API *с состоянием*: например, в начале создаём ресурс, а потом редактируем его.
 
-The following is a cut-down version of a test we want to do.
+Ниже — упрощённая версия теста, который мы хотим написать.
 
-The SUT is a "service layer" dealing with "use case" requests. We want to prove if a customer is created, when their details change, we successfully update the resources we made in the respective APIs.
+SUT — это «сервисный слой», который обрабатывает запросы «сценариев использования». Мы хотим доказать, что если клиент создан, то при изменении его данных мы успешно обновляем ресурсы, созданные в соответствующих API.
 
-Here are the requirements given to the team as a user story.
+Вот требования, которые команда получила в виде пользовательской истории.
 
-> ***Given*** a user is registered with API 1, 2 and 3
+> ***Дано:*** пользователь зарегистрирован в API 1, 2 и 3
 >
-> ***When*** the customer's social security number is changed
+> ***Когда*** номер социального страхования клиента меняется,
 >
-> ***Then**,* the change is propagated into APIs 1, 2 and 3
+> ***Тогда*** изменение распространяется в API 1, 2 и 3
 
 ```mermaid
 sequenceDiagram
@@ -208,15 +208,15 @@ sequenceDiagram
 	SUT->>API2: Update resource
 ```
 
-Tests that cut across multiple units are usually incompatible with stubs **because they're not suited to maintaining state**. We _could_ write a black-box acceptance test, but the costs of these tests would quickly spiral out of control.
+Тесты, которые затрагивают сразу несколько единиц кода, обычно плохо уживаются с заглушками, **потому что заглушки не приспособлены хранить состояние**. Мы _могли бы_ написать приёмочный тест «чёрного ящика», но стоимость таких тестов быстро вышла бы из-под контроля.
 
-In addition, it is complicated to test edge cases with a black-box test because you cannot control the dependencies. For instance, we wanted to prove that a rollback mechanism would be fired if one API call failed.
+К тому же граничные случаи сложно проверить тестом «чёрного ящика», потому что зависимостями вы не управляете. Например, мы хотели доказать, что при сбое одного вызова API срабатывает механизм отката.
 
-We needed to use **fakes**. By modelling our dependencies as stateful APIs with in-memory fakes, we were able to write integration tests with a much broader scope, **to allow us to test real use cases worked**, again *without* having to spin up the whole system, and instead have almost the same speed as unit tests.
+Нам нужны были **фейки**. Описав зависимости как API с состоянием и сделав для них фейки в памяти, мы смогли писать интеграционные тесты с гораздо более широким охватом — **и проверять, что реальные сценарии использования работают**. Опять же *без* подъёма всей системы и почти со скоростью юнит-тестов.
 
-![integration tests with fakes](https://i.imgur.com/9Q6FMpw.png)
+![интеграционные тесты с фейками](https://i.imgur.com/9Q6FMpw.png)
 
-Using fakes, **we can make assertions based on the final states of the respective systems rather than relying on complicated spying**. We'd ask each fake what records it held for the customer and assert they were updated. This feels more natural; if we manually checked our system, we would query those APIs to check their state, not inspect our request logs to see if we sent particular JSON payloads.
+С фейками **можно делать проверки по итоговому состоянию соответствующих систем, а не полагаться на мудрёную слежку**. Мы спрашивали у каждого фейка, какие записи о клиенте у него есть, и проверяли, что они обновились. Это выглядит естественнее: если бы мы проверяли систему вручную, мы бы запросили у этих API их состояние, а не стали бы копаться в логах запросов, выясняя, отправили ли мы определённый JSON.
 
 ```go
 // take our lego-bricks and assemble the system for the test
@@ -246,33 +246,33 @@ updatedFakeAPICustomer := fakeAPI1.Get(createdCustomer.FakeAPI1Details.ID)
 assert.Equal(t, updatedFakeAPICustomer.SocialSecurityNumber, updatedCustomerRequest.SocialSecurityNumber)
 ```
 
-This is simpler to write and easier to read than checking various function call arguments made via spies.
+Такое проще писать и легче читать, чем проверять аргументы разных вызовов функций через шпионов.
 
-This approach lets us have tests that cut across broad parts of our system, letting us write more **meaningful** tests about the use cases we'd be discussing at stand-up whilst still executing exceptionally quickly.
+Этот подход позволяет писать тесты, которые проходят через большие части системы. Это более **осмысленные** тесты — про те самые сценарии использования, которые мы обсуждаем на стендапе, — и при этом они выполняются исключительно быстро.
 
-#### Fakes bring more of the benefits of encapsulation
+#### Фейки дают больше преимуществ инкапсуляции
 
-In the example above, the tests were not concerned with how the dependencies behaved beyond verifying their end state. We created the fake versions of the dependencies and injected them into the part of the system we're testing.
+В примере выше тестам было всё равно, как ведут себя зависимости, — их интересовало только итоговое состояние. Мы сделали фейковые версии зависимостей и внедрили их в тестируемую часть системы.
 
-With mocks/stubs, we'd have to set up each dependency to handle certain scenarios, return certain data, etc. This brings behaviour and implementation detail into your tests, weakening the benefits of encapsulation. 
+С моками и заглушками нам пришлось бы настраивать каждую зависимость под определённые сценарии: какие данные возвращать и т. д. Так поведение и детали реализации просачиваются в тесты и сводят на нет преимущества инкапсуляции.
 
-We model dependencies behind interfaces so that, as clients, _we don't have to care how it works_, but with a "mockist" approach, _we do have to care **in every test**_. 
+Мы прячем зависимости за интерфейсами, чтобы нам как клиентам _было всё равно, как они устроены_. Но при подходе «через моки» _нам не всё равно — **в каждом тесте**_.
 
-#### The maintenance costs of fakes
+#### Сколько стоит сопровождать фейки
 
-Fakes are costlier than other test doubles, at least in terms of code written; they must carry state and simulate the behaviour of whatever they're faking. Any discrepancies in behaviour between your fake and the real thing **carry a risk** that your tests aren't in line with reality. This leads to the scenario where you have passing tests but broken software.
+Фейки обходятся дороже других тестовых дублёров — по крайней мере, по объёму кода: им нужно хранить состояние и имитировать поведение того, что они подменяют. Любое расхождение в поведении фейка и настоящей зависимости **несёт риск**, что тесты не соответствуют реальности. И мы снова получаем проходящие тесты и сломанный софт.
 
-Whenever you integrate with another system, be it another team's API or a database, you'll make assumptions based on its behaviour. These could be captured from API docs, in-person conversations, emails, Slack threads, etc.
+Каждый раз, когда вы интегрируетесь с другой системой, будь то API другой команды или база данных, вы делаете предположения о её поведении. Их можно почерпнуть из документации к API, личных разговоров, писем, тредов в Slack и т. д.
 
-Wouldn't it be helpful if we could **codify our assumptions** to run them against both our fake *and* the actual system to see if our knowledge is correct in a repeatable and documented way?
+Правда, было бы удобно **оформить свои предположения в виде кода** и запускать его и на фейке, *и* на настоящей системе? Тогда можно воспроизводимо и задокументированно проверять, верны ли наши знания.
 
-**Contracts** are the means to this end. They helped us manage the assumptions we made on the other team's systems and make them explicit. Way more explicit and useful than email exchanges or endless Slack threads!
+Именно для этого и нужны **контракты**. Они помогали нам управлять предположениями о системах других команд и делать их явными. Куда более явными и полезными, чем переписка по почте или бесконечные треды в Slack!
 
-![fakes and contracts illustrated](https://i.imgur.com/l9aTe2x.png)
+![фейки и контракты в картинках](https://i.imgur.com/l9aTe2x.png)
 
-By having a contract, we can assume that we can use a fake and an actual dependency interchangeably. This is not only useful for constructing tests but also for local development.
+Когда есть контракт, можно считать, что фейк и настоящую зависимость можно взаимно заменять. Это полезно не только для тестов, но и для локальной разработки.
 
-Here is an example of a contract for one of the APIs the system depends on
+Вот пример контракта для одного из API, от которых зависит система
 
 ```go
 type API1Customer struct {
@@ -327,14 +327,14 @@ func (c API1Contract) Test(t *testing.T) {
 }
 ```
 
-As discussed in [Scaling Acceptance Tests](https://quii.gitbook.io/learn-go-with-tests/testing-fundamentals/scaling-acceptance-tests), by testing against an interface rather than a concrete type, the test becomes:
+Как мы обсуждали в главе [«Масштабируем приёмочные тесты»](https://quii.gitbook.io/learn-go-with-tests/testing-fundamentals/scaling-acceptance-tests), если тестировать через интерфейс, а не конкретный тип, тест:
 
-- Decoupled from implementation detail
-- Can be re-used in different contexts.
+- Не привязан к деталям реализации
+- Можно переиспользовать в разных контекстах.
 
-Which are the requirements for a contract. It allows us to verify and develop our fake _and_ test it against the actual implementation.
+А это как раз требования к контракту. Он позволяет проверять и развивать фейк _и_ прогонять тот же тест на настоящей реализации.
 
-To create our in-memory fake, we can use the contract in a test.
+Чтобы написать фейк в памяти, можно использовать контракт в тесте.
 
 ```go
 func TestInMemoryAPI1(t *testing.T) {
@@ -344,7 +344,7 @@ func TestInMemoryAPI1(t *testing.T) {
 }
 ```
 
-And here is the fake's code
+А вот код самого фейка
 
 ```go
 func NewAPI1() *API1 {
@@ -382,44 +382,44 @@ func (a *API1) UpdateCustomer(ctx context.Context, id string, name string) error
 }
 ```
 
-### Evolving software
+### Софт развивается
 
-Most software is not built and "finished" forever, in one release.
+Большая часть софта не пишется и не «заканчивается» навсегда за один релиз.
 
-It's an incremental learning exercise, adapting to customer demands and other external changes. In the example, the APIs we were calling were also evolving and changing; plus, as we developed _our_ software, we learned more about what system we _really_ needed to make. Assumptions we made in our contracts turned out to be wrong or _became_ wrong.
+Это постепенный процесс обучения: мы подстраиваемся под запросы клиентов и прочие внешние изменения. В нашем примере API, которые мы вызывали, тоже развивались и менялись. А пока мы разрабатывали _свой_ софт, мы всё лучше понимали, какую систему нам _на самом деле_ нужно построить. Предположения в наших контрактах оказывались неверными — или _становились_ неверными.
 
-Thankfully, once the setup for the contracts was made, we had a simple way to deal with change. Once we learned something new, as a result of a bug being fixed or a colleague informing us that the API was changing, we'd:
+К счастью, когда инфраструктура для контрактов готова, справляться с изменениями просто. Узнав что-то новое — после исправления бага или когда коллега предупредил, что API меняется, — мы:
 
-1. Write a test to exercise the new scenario. A part of this will involve changing the contract to **drive** you to simulate the behaviour in the fake
-2. Running the test should fail, but before anything else, run the contract against the real dependency to ensure the change to the contract is valid.
-3. Update the fake so it conforms to the contract.
-4. Make the test pass.
-5. Refactor.
-6. Run all the tests and ship.
+1. Пишем тест на новый сценарий. В том числе меняем контракт, и уже он **заставляет** нас воспроизвести поведение в фейке
+2. Тест должен упасть, но прежде всего прогоняем контракт на настоящей зависимости, чтобы убедиться, что изменение контракта корректно.
+3. Обновляем фейк, чтобы он соответствовал контракту.
+4. Добиваемся, чтобы тест прошёл.
+5. Рефакторим.
+6. Прогоняем все тесты и выкатываем.
 
-Running the _full_ test suite before checking in _may_ result in other tests failing due to the fake having a different behaviour. This is a **good thing**!  You can now fix all the other areas of the system depending on the changed system; confident they will also handle this scenario in production. Without this approach, you'd have to *remember* to find all the relevant tests and update the stubs. Error-prone, labourious and boring.
+Если прогнать _полный_ набор тестов перед коммитом, другие тесты _могут_ упасть из-за того, что поведение фейка изменилось. И это **хорошо**!  Теперь можно починить все остальные части системы, которые зависят от изменившейся системы, и быть уверенным, что в продакшене они тоже справятся с этим сценарием. Без такого подхода пришлось бы *помнить*, что нужно найти все связанные тесты и обновить заглушки. Чревато ошибками, трудоёмко и скучно.
 
-### Superior developer experience
+### Разработчику гораздо удобнее
 
-Having the suite of fakes with corresponding contracts felt like a superpower. We could finally tame the complexity of the APIs we had to deal with.
+Набор фейков с соответствующими контрактами ощущался как суперсила. Мы наконец смогли укротить сложность API, с которыми приходилось работать.
 
-Writing tests for various scenarios became much simpler. We no longer had to assemble a series of stubs and spies for every test; we could take our set of units or modules (the fakes, our own "services") and assemble them very easily to exercise the various weird and wonderful scenarios we needed.
+Писать тесты на разные сценарии стало гораздо проще. Больше не нужно было собирать для каждого теста набор заглушек и шпионов: мы брали свои единицы кода или модули (фейки, наши собственные «сервисы») и очень легко собирали из них самые причудливые сценарии, которые требовалось проверить.
 
-Every test with a stub, spy or mock has to _care_ about how the external system behaves, due to the ad-hoc setup. On the other hand, fakes can be treated like any other well-encapsulated unit of code, where the details are hidden away from you, and you can just use them.
+Каждому тесту с заглушкой, шпионом или моком _не всё равно_, как ведёт себя внешняя система, — из-за настройки на скорую руку. А с фейками можно обращаться как с любой другой хорошо инкапсулированной единицей кода: детали от вас скрыты, и вы просто ими пользуетесь.
 
-We could run a very realistic version of the system locally, and as it was all in memory, it would start and run extremely quickly. This meant our test times were extremely fast, which felt very impressive, given how comprehensive the suite was.
+Мы могли запускать локально очень реалистичную версию системы. А раз всё жило в памяти, она стартовала и работала очень быстро. Тесты выполнялись молниеносно — и это впечатляло, учитывая, насколько полным был набор.
 
-If our acceptance tests failed in our staging environment, our first step was to run our contracts against the APIs we depended on. We often identified issues **before the other systems' developers did**.
+Если приёмочные тесты падали на стейджинге, первым делом мы прогоняли контракты на API, от которых зависели. Нередко мы находили проблемы **раньше, чем разработчики тех систем**.
 
-### Off the happy path with decorators
+### Сворачиваем со «счастливого пути» с помощью декораторов
 
-For error scenarios, stubs are more convenient because you have direct access to *how* it behaves in the test, whereas fakes tend to be fairly black-box. This is a deliberate design choice, as we want the users of them (e.g. tests) not to be concerned with how they work; they should trust they do the right thing due to the backing of the contract.
+Для сценариев с ошибками заглушки удобнее: в тесте у вас есть прямой доступ к тому, *как* они себя ведут. Фейки же скорее «чёрный ящик». Это осознанное решение: мы хотим, чтобы тем, кто ими пользуется (например, тестам), было всё равно, как фейки работают. Они должны доверять, что фейк ведёт себя правильно, потому что за ним стоит контракт.
 
-How do we make the fakes fail, to exercise non-happy path concerns?
+Как заставить фейк сломаться, чтобы проверить сценарии, где что-то идёт не так?
 
-There are plenty of scenarios where, as a developer, you need to modify the behaviour of some code without changing its source. The **decorator pattern** is often a way to take a unit of code and add things like logging, telemetry, retries and more. We can use it to wrap our fakes to override behaviours when necessary.
+Есть множество ситуаций, когда разработчику нужно изменить поведение кода, не трогая его исходники. **Паттерн «декоратор»** часто позволяет взять кусок кода и добавить к нему логирование, телеметрию, повторные попытки и не только. С его помощью можно обернуть фейки и при необходимости переопределить их поведение.
 
-Returning to the `API1` example, we can create a type that implements the needed interface and wraps around the fake.
+Вернёмся к примеру с `API1`: можно создать тип, который реализует нужный интерфейс и оборачивает фейк.
 
 ```go
 type API1Decorator struct {
@@ -458,7 +458,7 @@ func (a *API1Decorator) UpdateCustomer(ctx context.Context, id string, name stri
 }
 ```
 
-In our tests, we can then use the `XXXFunc` field to modify the behaviour of the test-double, just like you would with stubs, spies or mocks.
+Затем в тестах через поле `XXXFunc` можно менять поведение тестового дублёра — так же, как с заглушками, шпионами или моками.
 
 ```go
 failingAPI1 = NewAPI1Decorator(inmemory.NewAPI1())
@@ -467,48 +467,48 @@ failingAPI1.UpdateCustomerFunc = func(ctx context.Context, id string, name strin
 }
 ```
 
-However, this _is_ awkward and requires you to exercise some judgement. With this approach, you are losing the guarantees from your contract as you are introducing ad-hoc behaviour to your fake in tests.
+Но это _действительно_ неуклюже, и тут нужно включать голову. При таком подходе вы теряете гарантии контракта, потому что прямо в тестах добавляете фейку поведение на скорую руку.
 
-It would be best to examine your context, you may conclude it would be simpler to test specific unhappy paths at the unit test level using a stub.
+Лучше трезво оценить свой контекст. Возможно, вы решите, что конкретные сценарии с ошибками проще проверить на уровне юнит-тестов с заглушкой.
 
-### Isn't this extra code waste?
+### А это не лишний код?
 
-It is wishful thinking to believe we should only ever write code that serves customers and expect a system we can build on efficiently. People have a very warped opinion of what waste is (see my post: [The ghost of Henry Ford is ruining your development team](https://quii.dev/The_ghost_of_Henry_Ford_is_ruining_your_development_team)).
+Наивно думать, что можно писать только тот код, который служит клиентам, и при этом получить систему, которую удобно развивать. У людей очень искажённое представление о том, что такое потери (см. мой пост: [The ghost of Henry Ford is ruining your development team](https://quii.dev/The_ghost_of_Henry_Ford_is_ruining_your_development_team)).
 
-Automated tests do not directly benefit customers, but we write them to make ourselves more efficient with our work (you don't write tests to chase coverage scores, right?).
+Автоматические тесты не приносят клиентам прямой пользы, но мы пишем их, чтобы работать эффективнее (вы же не пишете тесты ради процента покрытия, правда?).
 
-Engineers must easily simulate scenarios (in a repeatable fashion, not ad-hocly) to debug, test, and fix issues. **In-memory fakes and good modular design allow us to isolate the relevant actors for a scenario to write fast, appropriate tests extremely cheaply**. This flexibility enables developers to iterate on a system far more manageably than a tangled mess, tested via expensive to-write and run black-box tests or, worse, manual testing on a shared environment.
+Инженерам нужно легко воспроизводить сценарии (повторяемо, а не на скорую руку), чтобы отлаживать, тестировать и исправлять проблемы. **Фейки в памяти и хороший модульный дизайн позволяют изолировать участников нужного сценария и очень дёшево писать быстрые и уместные тесты**. Благодаря такой гибкости систему гораздо проще развивать итерациями, чем запутанный клубок, который тестируют дорогими в написании и прогоне тестами «чёрного ящика» или, хуже того, руками на общем окружении.
 
-This is an example of [simple vs. easy](https://www.youtube.com/watch?v=SxdOUGdseq4). Of course, fakes and contracts will result in more code being written than stubs and spies in the short term, but the result is a more straightforward and cheaper-to-maintain system in the longer run. Updating spies, stubs and mocks piecemeal is labour-intensive and error-prone, as you won't have corresponding contracts to check your test doubles behave correctly.
+Это пример противопоставления [simple vs. easy](https://www.youtube.com/watch?v=SxdOUGdseq4) («простое против лёгкого»). Конечно, в краткосрочной перспективе с фейками и контрактами кода получится больше, чем с заглушками и шпионами. Но в долгосрочной перспективе система станет проще и дешевле в сопровождении. Латать шпионов, заглушки и моки по одному — трудоёмко и чревато ошибками, ведь у вас нет контрактов, которые проверили бы, что дублёры ведут себя правильно.
 
-This approach represents a _slightly_ increased upfront cost but with far lower costs once the contracts and fakes are set up. Fakes are more reusable and reliable than ad-hoc test doubles like stubs.
+Начальные вложения при этом подходе _чуть_ выше, зато когда контракты и фейки готовы, дальше всё обходится гораздо дешевле. Фейки лучше переиспользуются и надёжнее, чем дублёры на скорую руку вроде заглушек.
 
-It feels *very* liberating and gives you **confidence** when using an existing, battle-tested fake rather than setting up a stub when writing a new test.
+Когда пишешь новый тест и берёшь существующий, проверенный в боях фейк вместо того, чтобы настраивать заглушку, это *очень* раскрепощает и даёт **уверенность**.
 
-### How does this fit into TDD?
+### Как это сочетается с TDD?
 
-I wouldn't recommend _starting_ with a contract; that's bottom-up design, which, in general, I find I need to be more clever for, and there's a danger I'll overthink hypothetical requirements.
+Я бы не советовал _начинать_ с контракта. Это проектирование снизу вверх, а для него, как мне кажется, обычно нужно быть умнее, и есть риск, что я перемудрю с гипотетическими требованиями.
 
-This technique is compatible with the "acceptance test driven approach" as discussed in earlier chapters, [The Why of TDD](https://quii.dev/The_Why_of_TDD) and in [GOOS](http://www.growing-object-oriented-software.com)
+Этот приём сочетается с «разработкой через приёмочные тесты», о которой шла речь в предыдущих главах, в статье [The Why of TDD](https://quii.dev/The_Why_of_TDD) и в книге [GOOS](http://www.growing-object-oriented-software.com)
 
-- Write a failing [acceptance test](https://quii.gitbook.io/learn-go-with-tests/testing-fundamentals/scaling-acceptance-tests).
-- Drive out enough code to make it pass, which usually will result in some "service layer" that'll depend on an API, a database, or whatever. Usually, you will have business logic code decoupled from external concerns (such as persistence, calling a database, etc.) via an interface.
-- Implement the interface with an in-memory fake at first to make all the tests pass locally and validate the initial design.
-- To push to production, you can't use in-memory! Encode the assumptions you made against the fake into a contract.
-- Use the contract to create the actual dependency, such as a MySQL version of a store.
-- Ship.
+- Напишите падающий [приёмочный тест](https://quii.gitbook.io/learn-go-with-tests/testing-fundamentals/scaling-acceptance-tests).
+- Напишите столько кода, чтобы он прошёл. Обычно в результате появляется какой-нибудь «сервисный слой», который зависит от API, базы данных или чего-то ещё. Как правило, бизнес-логика отделена от внешних забот (хранения данных, обращений к базе и т. д.) через интерфейс.
+- Сначала реализуйте интерфейс фейком в памяти, чтобы все тесты проходили локально и можно было проверить исходный дизайн.
+- В продакшен с хранением в памяти не выйдешь! Зафиксируйте в контракте предположения, которые вы сделали, работая с фейком.
+- С помощью контракта напишите настоящую зависимость — например, хранилище на MySQL.
+- Выкатывайте.
 
-##  Where's the chapter on testing databases?
+##  А где глава про тестирование баз данных?
 
-This has been a common request that I have put off for over five years. The reason is this chapter will always be my answer.
+Об этом меня часто просили, а я откладывал больше пяти лет. Причина в том, что мой ответ всегда будет — вот эта глава.
 
-<u>Don't mock the database driver and spy on calls</u>. These tests are difficult to write and potentially bring very little value. You shouldn't assert whether a particular `SQL` statement was sent to the database, that is, implementation detail; **your tests should only care about behaviour**. Proving a specific SQL statement was compiled _does not_ prove your code _behaves_ how you need it to.
+<u>Не мокайте драйвер базы данных и не шпионьте за вызовами</u>. Такие тесты сложно писать, а пользы от них может быть совсем немного. Не нужно проверять, отправился ли в базу конкретный `SQL`-запрос, — это деталь реализации; **тесты должны интересоваться только поведением**. То, что собрался конкретный SQL-запрос, _не доказывает_, что код _ведёт себя_ так, как нужно.
 
-**Contracts** force you to decouple your tests from implementation details and focus on behaviour.
+**Контракты** заставляют отвязать тесты от деталей реализации и сосредоточиться на поведении.
 
-Follow the TDD approach described above to drive out your persistence needs.
+Чтобы выяснить, что вам нужно от хранения данных, следуйте описанному выше подходу TDD.
 
-[The example repository](https://github.com/quii/go-fakes-and-contracts) has some examples of contracts, and how they're used to test in-memory and SQLite implementations of some persistence needs.
+В [репозитории с примером](https://github.com/quii/go-fakes-and-contracts) есть несколько контрактов и показано, как с их помощью тестировать реализации хранения данных в памяти и на SQLite.
 
 ```go
 package inmemory_test
@@ -553,47 +553,47 @@ func TestSQLitePantry(t *testing.T) {
 }
 ```
 
-Whilst Docker et al. _do_ make running databases locally easier, they can still carry a significant performance overhead. Fakes with contracts allow you to use restrict the need to use the "heavier" dependency to only when you're validating the contract, and not needed for other kinds of tests.
+Docker и компания _действительно_ упрощают локальный запуск баз данных, но накладные расходы на производительность всё равно могут быть заметными. Фейки с контрактами позволяют обращаться к «тяжёлой» зависимости только при проверке контракта — для остальных видов тестов она не нужна.
 
-Using in-memory fakes for acceptance and integration tests for *the rest* of the system provides a much faster and simpler developer experience.
+Если для приёмочных и интеграционных тестов *всей остальной* системы использовать фейки в памяти, разработка становится гораздо быстрее и проще.
 
-## Wrapping up
+## Подводим итоги
 
-It’s common for software projects to be organised with various teams building systems concurrently to try to reach a common goal.
+В софтверных проектах обычно бывает так: несколько команд параллельно строят системы, стремясь к общей цели.
 
-This method of work requires a high degree of collaboration and communication. Many feel with an "API first" approach, we can define some API contracts (often on a wiki page!) and then work independently for six months and stick it all together. This rarely works well in practice because as we start writing code, we understand the domain and the problem better, which challenges our assumptions. We have to react to these changes in knowledge, which often require cross-team changes.
+Такая работа требует серьёзного сотрудничества и общения. Многим кажется, что с подходом «API first» можно описать контракты API (часто на вики-странице!), потом полгода работать независимо и в конце всё склеить. На практике это редко хорошо работает: когда мы начинаем писать код, мы лучше понимаем предметную область и задачу, и это ставит наши предположения под сомнение. На эти новые знания приходится реагировать, а реакция часто требует изменений сразу в нескольких командах.
 
-So, if you're in this situation, you need to structure and test your system optimally to deal with unpredictable changes, both inside and outside of the system you're working on.
+Так что если вы в такой ситуации, нужно выстроить и тестировать систему так, чтобы она наилучшим образом справлялась с непредсказуемыми изменениями — и внутри системы, над которой вы работаете, и за её пределами.
 
-> “One of the defining characteristics of high-performing teams in software development is their ability to make progress and to change their minds, without asking for permission from any person or group outside of their small team.”
+> «Одна из определяющих черт высокоэффективных команд в разработке софта — способность продвигаться вперёд и менять своё мнение, не спрашивая разрешения ни у кого за пределами своей небольшой команды».
 >
 > Modern Software Engineering
 > David Farley
 
-Don't rely on weekly meetings or Slack threads to flesh out changes. **Codify your assumptions in contracts**. Run those contracts against the systems in your build pipelines so you get fast feedback if new information comes to light. These contracts, in conjunction with **fakes,** mean you can work independently and manage external changes sustainably.
+Не полагайтесь на еженедельные встречи или треды в Slack, чтобы проработать изменения. **Оформляйте свои предположения в виде контрактов**. Прогоняйте эти контракты на реальных системах в пайплайнах сборки, чтобы быстро получать обратную связь, когда всплывает что-то новое. Эти контракты вместе с **фейками** позволяют работать независимо и устойчиво справляться с внешними изменениями.
 
-### Your system as a collection of modules
+### Система как набор модулей
 
-Referring back to Farley's book, I'm describing the idea of **incrementalism**. Building software is a *constant learning exercise*. Understanding the requirements we must solve for a given system to deliver value up-front is unrealistic. So, we have to optimise our systems and ways of work to **gather feedback quickly and experiment**.
+Возвращаясь к книге Фарли: я описываю идею **инкрементальности**. Разработка софта — это *непрерывное обучение*. Заранее понять все требования, которые должна решить система, чтобы приносить пользу, нереально. Поэтому системы и способы работы нужно оптимизировать так, чтобы **быстро получать обратную связь и экспериментировать**.
 
-You need a **modular system** to take advantage of the ideas discussed in this chapter. If you have modular code with reliable fakes, it allows you to experiment with your system via automated tests cheaply.
+Чтобы воспользоваться идеями из этой главы, нужна **модульная система**. Если код модульный и у вас есть надёжные фейки, можно дёшево экспериментировать с системой через автоматические тесты.
 
-We found it extremely easy to translate weird, hypothetical (but possible) scenarios into self-contained tests to help us understand the problem and drive out more robust software by composing our modules together and trying out different data in different order, with some APIs failing, etc.
+Нам было очень легко превращать странные, гипотетические (но возможные) сценарии в самодостаточные тесты. Это помогало понять задачу и прийти к более надёжному софту: мы собирали модули вместе, пробовали разные данные в разном порядке, заставляли какие-то API падать и т. д.
 
-Well-defined, well-tested modules allow you to increment your system without changing and understanding _everything_ at once.
+Чётко очерченные и хорошо протестированные модули позволяют развивать систему постепенно, не меняя и не пытаясь понять _всё_ сразу.
 
-### But I'm working on something small with stable APIs
+### Но у меня небольшой проект со стабильными API
 
-Even with stable APIs, you do not want your developer experience, builds and so on to be tightly coupled to other people’s code. When you get this approach right, you end up with a composable set of modules to piece together your system for production, running locally and writing different kinds of tests with doubles you trust.
+Даже если API стабильны, вряд ли вы хотите, чтобы удобство разработки, сборки и прочее были жёстко привязаны к чужому коду. Если правильно применить этот подход, вы получите набор модулей, из которых легко собрать систему для продакшена, запустить её локально и писать разные виды тестов с дублёрами, которым вы доверяете.
 
-It allows you to isolate the parts of your system you're concerned about and write meaningful tests about the real problem you're trying to solve.
+Так можно изолировать те части системы, которые вас волнуют, и писать осмысленные тесты о реальной задаче, которую вы решаете.
 
-### Make your dependencies first-class citizens.
+### Сделайте зависимости полноправными гражданами.
 
-Of course, stubs and spies have their place. Simulating different behaviours of your dependencies ad-hocly in tests will always have its use, but be careful not to let the costs go out of control.
+Конечно, у заглушек и шпионов есть своё место. Имитировать в тестах разное поведение зависимостей на скорую руку всегда будет полезно, но следите, чтобы расходы не вышли из-под контроля.
 
-So many times in my career, I have seen carefully written software written by talented devs fall apart due to integration problems. Integration is challenging for engineers _because_ it's hard to reproduce the exact behaviours of a system written by other engineers, who also change it simultaneously.
+За свою карьеру я много раз видел, как тщательно написанный талантливыми разработчиками софт разваливался из-за проблем с интеграцией. Интеграция даётся инженерам тяжело _именно потому_, что сложно в точности воспроизвести поведение системы, написанной другими инженерами, которые к тому же меняют её одновременно с вами.
 
-Some teams rely on everyone deploying to a shared environment and testing there. The problem is this doesn't give you **isolated** feedback, and the **feedback is slow**. You still won't be able to construct different experiments with how your system works with other dependencies, at least not efficiently.
+Некоторые команды полагаются на то, что все деплоят в общее окружение и тестируют там. Проблема в том, что так вы не получаете **изолированной** обратной связи, а сама **обратная связь медленная**. И вы всё равно не сможете ставить разные эксперименты с тем, как ваша система работает с другими зависимостями, — по крайней мере, эффективно.
 
-**We have to tame this complexity by adopting more sophisticated ways of modelling our dependencies** to quickly test/experiment on our dev machines before it gets to production. Create realistic and manageable fakes of your dependencies, verified by contracts. Then, you can start writing more meaningful tests and experimenting with your system, making you more likely to succeed.
+**Эту сложность нужно укрощать, используя более продуманные способы моделировать зависимости**, чтобы быстро тестировать и экспериментировать на своих машинах ещё до продакшена. Делайте реалистичные и управляемые фейки зависимостей, проверенные контрактами. Тогда вы сможете писать более осмысленные тесты и экспериментировать с системой — а значит, повысите свои шансы на успех.

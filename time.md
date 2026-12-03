@@ -1,25 +1,25 @@
-# Time
+# Время
 
-[**You can find all the code for this chapter here**](https://github.com/quii/learn-go-with-tests/tree/main/time)
+[**Весь код этой главы можно найти здесь**](https://github.com/quii/learn-go-with-tests/tree/main/time)
 
-The product owner wants us to expand the functionality of our command line application by helping a group of people play Texas-Holdem Poker.
+Продакт-оунер хочет расширить возможности нашего консольного приложения: теперь оно должно помогать компании друзей играть в техасский холдем.
 
-## Just enough information on poker
+## Ровно столько о покере, сколько нужно
 
-You won't need to know much about poker, only that at certain time intervals all the players need to be informed of a steadily increasing "blind" value.
+Разбираться в покере вам почти не придётся. Достаточно знать, что через определённые промежутки времени всем игрокам нужно сообщать новое значение «блайнда», которое постепенно растёт.
 
-Our application will help keep track of when the blind should go up, and how much it should be.
+Наше приложение будет следить за тем, когда блайнд должен подняться и каким он должен стать.
 
-* When it starts it asks how many players are playing. This determines the amount of time there is before the "blind" bet goes up.
-  * There is a base amount of time of 5 minutes.
-  * For every player, 1 minute is added.
-  * e.g 6 players equals 11 minutes for the blind.
-* After the blind time expires the game should alert the players the new amount the blind bet is.
-* The blind starts at 100 chips, then 200, 400, 600, 1000, 2000 and continue to double until the game ends (our previous functionality of "Ruth wins" should still finish the game)
+* При запуске приложение спрашивает, сколько человек играет. От этого зависит, через сколько времени поднимется ставка «блайнда».
+  * Базовое время — 5 минут.
+  * За каждого игрока добавляется 1 минута.
+  * Например, при 6 игроках блайнд держится 11 минут.
+* Когда время блайнда истекает, игра должна сообщить игрокам новую ставку блайнда.
+* Блайнд начинается со 100 фишек, затем 200, 400, 600, 1000, 2000 и дальше удваивается до конца игры (наша прежняя функциональность «Ruth wins» по-прежнему должна завершать игру).
 
-## Reminder of the code
+## Напомним, что у нас есть
 
-In the previous chapter we made our start to the command line application which already accepts a command of `{name} wins`. Here is what the current `CLI` code looks like, but be sure to familiarise yourself with the other code too before starting.
+В прошлой главе мы начали делать консольное приложение, которое уже понимает команду `{name} wins`. Вот как сейчас выглядит код `CLI`, но перед тем как начать, обязательно освежите в памяти и остальной код.
 
 ```go
 type CLI struct {
@@ -51,31 +51,31 @@ func (cli *CLI) readLine() string {
 
 ### `time.AfterFunc`
 
-We want to be able to schedule our program to print the blind bet values at certain durations dependant on the number of players.
+Мы хотим, чтобы программа печатала ставку блайнда через определённые промежутки времени, которые зависят от количества игроков.
 
-To limit the scope of what we need to do, we'll forget about the number of players part for now and just assume there are 5 players so we'll test that _every 10 minutes the new value of the blind bet is printed_.
+Чтобы не браться за всё сразу, пока забудем про количество игроков и просто предположим, что их 5. Значит, будем проверять, что _каждые 10 минут печатается новое значение ставки блайнда_.
 
-As usual the standard library has us covered with [`func AfterFunc(d Duration, f func()) *Timer`](https://golang.org/pkg/time/#AfterFunc)
+Как обычно, в стандартной библиотеке уже всё есть: [`func AfterFunc(d Duration, f func()) *Timer`](https://golang.org/pkg/time/#AfterFunc)
 
-> `AfterFunc` waits for the duration to elapse and then calls f in its own goroutine. It returns a `Timer` that can be used to cancel the call using its Stop method.
+> `AfterFunc` ждёт, пока истечёт заданный промежуток времени, а затем вызывает f в отдельной горутине. Она возвращает `Timer`, с помощью которого вызов можно отменить методом Stop.
 
 ### [`time.Duration`](https://golang.org/pkg/time/#Duration)
 
-> A Duration represents the elapsed time between two instants as an int64 nanosecond count.
+> Duration — это промежуток времени между двумя моментами, выраженный количеством наносекунд в int64.
 
-The time library has a number of constants to let you multiply those nanoseconds so they're a bit more readable for the kind of scenarios we'll be doing
+В пакете time есть набор констант, на которые можно умножать эти наносекунды, чтобы запись была понятнее для таких сценариев, как наш
 
 ```
 5 * time.Second
 ```
 
-When we call `PlayPoker` we'll schedule all of our blind alerts.
+Когда мы вызываем `PlayPoker`, мы планируем все оповещения о блайндах.
 
-Testing this may be a little tricky though. We'll want to verify that each time period is scheduled with the correct blind amount but if you look at the signature of `time.AfterFunc` its second argument is the function it will run. You cannot compare functions in Go so we'd be unable to test what function has been sent in. So we'll need to write some kind of wrapper around `time.AfterFunc` which will take the time to run and the amount to print so we can spy on that.
+Правда, протестировать это может быть непросто. Мы хотим проверить, что на каждый промежуток времени запланирована правильная ставка блайнда. Но посмотрите на сигнатуру `time.AfterFunc`: второй её аргумент — функция, которую она запустит. Функции в Go сравнивать нельзя, так что проверить, какую функцию туда передали, у нас не выйдет. Поэтому придётся написать какую-нибудь обёртку над `time.AfterFunc`, которая принимает время запуска и сумму для печати. За ней-то мы и сможем шпионить.
 
-## Write the test first
+## Сначала пишем тест
 
-Add a new test to our suite
+Добавим в наш набор новый тест
 
 ```go
 t.Run("it schedules printing of blind values", func(t *testing.T) {
@@ -92,11 +92,11 @@ t.Run("it schedules printing of blind values", func(t *testing.T) {
 })
 ```
 
-You'll notice we've made a `SpyBlindAlerter` which we are trying to inject into our `CLI` and then checking that after we call `PlayPoker` that an alert is scheduled.
+Как видите, мы завели `SpyBlindAlerter`, который пытаемся внедрить в наш `CLI`, а после вызова `PlayPoker` проверяем, что оповещение запланировано.
 
-(Remember we are just going for the simplest scenario first and then we'll iterate.)
+(Помните: сначала мы берём самый простой сценарий, а потом развиваем его итерациями.)
 
-Here's the definition of `SpyBlindAlerter`
+Вот определение `SpyBlindAlerter`
 
 ```go
 type SpyBlindAlerter struct {
@@ -114,7 +114,7 @@ func (s *SpyBlindAlerter) ScheduleAlertAt(duration time.Duration, amount int) {
 }
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 ./CLI_test.go:32:27: too many arguments in call to poker.NewCLI
@@ -122,9 +122,9 @@ func (s *SpyBlindAlerter) ScheduleAlertAt(duration time.Duration, amount int) {
 	want (poker.PlayerStore, io.Reader)
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-We have added a new argument and the compiler is complaining. _Strictly speaking_ the minimal amount of code is to make `NewCLI` accept a `*SpyBlindAlerter` but let's cheat a little and just define the dependency as an interface.
+Мы добавили новый аргумент, и компилятор ругается. _Строго говоря_, минимум кода — это научить `NewCLI` принимать `*SpyBlindAlerter`. Но давайте немного схитрим и сразу объявим зависимость как интерфейс.
 
 ```go
 type BlindAlerter interface {
@@ -132,25 +132,25 @@ type BlindAlerter interface {
 }
 ```
 
-And then add it to the constructor
+А затем добавим её в конструктор
 
 ```go
 func NewCLI(store PlayerStore, in io.Reader, alerter BlindAlerter) *CLI
 ```
 
-Your other tests will now fail as they don't have a `BlindAlerter` passed in to `NewCLI`.
+Теперь упадут остальные тесты: они не передают `BlindAlerter` в `NewCLI`.
 
-Spying on BlindAlerter is not relevant for the other tests so in the test file add
+Шпионить за BlindAlerter в остальных тестах незачем, поэтому добавим в тестовый файл
 
 ```go
 var dummySpyAlerter = &SpyBlindAlerter{}
 ```
 
-Then use that in the other tests to fix the compilation problems. By labelling it as a "dummy" it is clear to the reader of the test that it is not important.
+И используем его в остальных тестах, чтобы исправить ошибки компиляции. Назвав его «пустышкой» (dummy), мы ясно даём понять читателю теста, что он здесь неважен.
 
-[> Dummy objects are passed around but never actually used. Usually they are just used to fill parameter lists.](https://martinfowler.com/articles/mocksArentStubs.html)
+[> Объекты-пустышки передаются туда-сюда, но на самом деле никогда не используются. Обычно ими просто заполняют списки параметров.](https://martinfowler.com/articles/mocksArentStubs.html)
 
-The tests should now compile and our new test fails.
+Теперь тесты должны скомпилироваться, а наш новый тест — упасть.
 
 ```
 === RUN   TestCLI
@@ -160,9 +160,9 @@ The tests should now compile and our new test fails.
     	CLI_test.go:38: expected a blind alert to be scheduled
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We'll need to add the `BlindAlerter` as a field on our `CLI` so we can reference it in our `PlayPoker` method.
+Добавим `BlindAlerter` полем в наш `CLI`, чтобы обращаться к нему из метода `PlayPoker`.
 
 ```go
 type CLI struct {
@@ -180,7 +180,7 @@ func NewCLI(store PlayerStore, in io.Reader, alerter BlindAlerter) *CLI {
 }
 ```
 
-To make the test pass, we can call our `BlindAlerter` with anything we like
+Чтобы тест прошёл, можно вызвать наш `BlindAlerter` с чем угодно
 
 ```go
 func (cli *CLI) PlayPoker() {
@@ -190,9 +190,9 @@ func (cli *CLI) PlayPoker() {
 }
 ```
 
-Next we'll want to check it schedules all the alerts we'd hope for, for 5 players
+Дальше нужно проверить, что для 5 игроков он планирует все оповещения, которые мы ожидаем
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 	t.Run("it schedules printing of blind values", func(t *testing.T) {
@@ -243,11 +243,11 @@ Next we'll want to check it schedules all the alerts we'd hope for, for 5 player
 	})
 ```
 
-Table-based test works nicely here and clearly illustrate what our requirements are. We run through the table and check the `SpyBlindAlerter` to see if the alert has been scheduled with the correct values.
+Табличный тест здесь отлично подходит и наглядно показывает наши требования. Мы проходим по таблице и смотрим в `SpyBlindAlerter`, запланировано ли оповещение с правильными значениями.
 
-## Try to run the test
+## Пробуем запустить тест
 
-You should have a lot of failures looking like this
+Вы должны увидеть кучу падений вроде таких
 
 ```
 === RUN   TestCLI
@@ -262,7 +262,7 @@ You should have a lot of failures looking like this
         	CLI_test.go:59: alert 1 was not scheduled [{5000000000 100}]
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func (cli *CLI) PlayPoker() {
@@ -279,11 +279,11 @@ func (cli *CLI) PlayPoker() {
 }
 ```
 
-It's not a lot more complicated than what we already had. We're just now iterating over an array of `blinds` and calling the scheduler on an increasing `blindTime`
+Получилось ненамного сложнее, чем было. Теперь мы просто проходим по массиву `blinds` и вызываем планировщик с растущим `blindTime`
 
-## Refactor
+## Рефакторинг
 
-We can encapsulate our scheduled alerts into a method just to make `PlayPoker` read a little clearer.
+Можно вынести планирование оповещений в отдельный метод, чтобы `PlayPoker` читался чуть понятнее.
 
 ```go
 func (cli *CLI) PlayPoker() {
@@ -302,7 +302,7 @@ func (cli *CLI) scheduleBlindAlerts() {
 }
 ```
 
-Finally our tests are looking a little clunky. We have two anonymous structs representing the same thing, a `ScheduledAlert`. Let's refactor that into a new type and then make some helpers to compare them.
+Наконец, тесты у нас выглядят немного неуклюже. Две анонимные структуры описывают одно и то же — `ScheduledAlert`. Давайте вынесем это в новый тип и напишем хелперы для сравнения.
 
 ```go
 type scheduledAlert struct {
@@ -323,9 +323,9 @@ func (s *SpyBlindAlerter) ScheduleAlertAt(at time.Duration, amount int) {
 }
 ```
 
-We've added a `String()` method to our type so it prints nicely if the test fails
+Мы добавили нашему типу метод `String()`, чтобы при падении теста он красиво печатался
 
-Update our test to use our new type
+Обновим тест под новый тип
 
 ```go
 t.Run("it schedules printing of blind values", func(t *testing.T) {
@@ -364,15 +364,15 @@ t.Run("it schedules printing of blind values", func(t *testing.T) {
 })
 ```
 
-Implement `assertScheduledAlert` yourself.
+Напишите `assertScheduledAlert` сами.
 
-We've spent a fair amount of time here writing tests and have been somewhat naughty not integrating with our application. Let's address that before we pile on any more requirements.
+Мы уже довольно долго пишем тесты и, честно говоря, нехорошо поступили, не подключив всё это к приложению. Давайте исправим это, прежде чем наваливать новые требования.
 
-Try running the app and it won't compile, complaining about not enough args to `NewCLI`.
+Попробуйте запустить приложение — оно не скомпилируется: `NewCLI` не хватает аргументов.
 
-Let's create an implementation of `BlindAlerter` that we can use in our application.
+Давайте сделаем реализацию `BlindAlerter`, которую можно использовать в приложении.
 
-Create `blind_alerter.go` and move our `BlindAlerter` interface and add the new things below
+Создайте `blind_alerter.go`, перенесите туда интерфейс `BlindAlerter` и добавьте то, что ниже
 
 ```go
 package poker
@@ -400,31 +400,31 @@ func StdOutAlerter(duration time.Duration, amount int) {
 }
 ```
 
-Remember that any _type_ can implement an interface, not just `structs`. If you are making a library that exposes an interface with one function defined it is a common idiom to also expose a `MyInterfaceFunc` type.
+Помните, что интерфейс может реализовать любой _тип_, а не только `structs`. Если вы пишете библиотеку, которая экспортирует интерфейс с одной функцией, то общепринятая идиома — экспортировать заодно и тип `MyInterfaceFunc`.
 
-This type will be a `func` which will also implement your interface. That way users of your interface have the option to implement your interface with just a function; rather than having to create an empty `struct` type.
+Этот тип будет `func`, который тоже реализует ваш интерфейс. Так пользователи вашего интерфейса смогут реализовать его обычной функцией, а не заводить пустой тип `struct`.
 
-We then create the function `StdOutAlerter` which has the same signature as the function and just use `time.AfterFunc` to schedule it to print to `os.Stdout`.
+Затем мы пишем функцию `StdOutAlerter` с той же сигнатурой, что и у функции, и просто планируем через `time.AfterFunc` печать в `os.Stdout`.
 
-Update `main` where we create `NewCLI` to see this in action
+Обновите `main` там, где создаётся `NewCLI`, чтобы увидеть всё это в деле
 
 ```go
 poker.NewCLI(store, os.Stdin, poker.BlindAlerterFunc(poker.StdOutAlerter)).PlayPoker()
 ```
 
-Before running you might want to change the `blindTime` increment in `CLI` to be 10 seconds rather than 10 minutes just so you can see it in action.
+Перед запуском можно поменять шаг `blindTime` в `CLI` с 10 минут на 10 секунд — так будет видно, как всё работает.
 
-You should see it print the blind values as we'd expect every 10 seconds. Notice how you can still type `Shaun wins` into the CLI and it will stop the program how we'd expect.
+Вы должны увидеть, как каждые 10 секунд печатаются ожидаемые значения блайнда. Заметьте, что в CLI по-прежнему можно ввести `Shaun wins`, и программа остановится, как и должна.
 
-The game won't always be played with 5 people so we need to prompt the user to enter a number of players before the game starts.
+Играть не всегда будут впятером, поэтому перед началом игры нужно попросить пользователя ввести количество игроков.
 
-## Write the test first
+## Сначала пишем тест
 
-To check we are prompting for the number of players we'll want to record what is written to StdOut. We've done this a few times now, we know that `os.Stdout` is an `io.Writer` so we can check what is written if we use dependency injection to pass in a `bytes.Buffer` in our test and see what our code will write.
+Чтобы проверить, что мы спрашиваем количество игроков, нужно записывать то, что выводится в StdOut. Мы уже делали это несколько раз: `os.Stdout` — это `io.Writer`, а значит, можно через внедрение зависимостей передать в тесте `bytes.Buffer` и посмотреть, что туда запишет наш код.
 
-We don't care about our other collaborators in this test just yet so we've made some dummies in our test file.
+Остальные участники в этом тесте нас пока не интересуют, поэтому мы завели в тестовом файле несколько пустышек.
 
-We should be a little wary that we now have 4 dependencies for `CLI`, that feels like maybe it is starting to have too many responsibilities. Let's live with it for now and see if a refactoring emerges as we add this new functionality.
+Стоит насторожиться: у `CLI` теперь 4 зависимости. Похоже, на него начинает ложиться слишком много обязанностей. Пока смиримся с этим и посмотрим, не напросится ли рефакторинг по мере добавления новой функциональности.
 
 ```go
 var dummyBlindAlerter = &SpyBlindAlerter{}
@@ -433,7 +433,7 @@ var dummyStdIn = &bytes.Buffer{}
 var dummyStdOut = &bytes.Buffer{}
 ```
 
-Here is our new test
+Вот наш новый тест
 
 ```go
 t.Run("it prompts the user to enter the number of players", func(t *testing.T) {
@@ -450,9 +450,9 @@ t.Run("it prompts the user to enter the number of players", func(t *testing.T) {
 })
 ```
 
-We pass in what will be `os.Stdout` in `main` and see what is written.
+Мы передаём то, что в `main` будет `os.Stdout`, и смотрим, что туда записано.
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 ./CLI_test.go:38:27: too many arguments in call to poker.NewCLI
@@ -460,19 +460,19 @@ We pass in what will be `os.Stdout` in `main` and see what is written.
 	want (poker.PlayerStore, io.Reader, poker.BlindAlerter)
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-We have a new dependency so we'll have to update `NewCLI`
+Появилась новая зависимость, так что нужно обновить `NewCLI`
 
 ```go
 func NewCLI(store PlayerStore, in io.Reader, out io.Writer, alerter BlindAlerter) *CLI
 ```
 
-Now the _other_ tests will fail to compile because they don't have an `io.Writer` being passed into `NewCLI`.
+Теперь не скомпилируются _другие_ тесты: они не передают в `NewCLI` никакой `io.Writer`.
 
-Add `dummyStdOut` for the other tests.
+Добавьте в остальные тесты `dummyStdOut`.
 
-The new test should fail like so
+Новый тест должен упасть вот так
 
 ```
 === RUN   TestCLI
@@ -483,9 +483,9 @@ The new test should fail like so
 FAIL
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We need to add our new dependency to our `CLI` so we can reference it in `PlayPoker`
+Добавим новую зависимость в `CLI`, чтобы обращаться к ней из `PlayPoker`
 
 ```go
 type CLI struct {
@@ -505,7 +505,7 @@ func NewCLI(store PlayerStore, in io.Reader, out io.Writer, alerter BlindAlerter
 }
 ```
 
-Then finally we can write our prompt at the start of the game
+И наконец можно вывести приглашение в начале игры
 
 ```go
 func (cli *CLI) PlayPoker() {
@@ -516,19 +516,19 @@ func (cli *CLI) PlayPoker() {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-We have a duplicate string for the prompt which we should extract into a constant
+Строка приглашения у нас дублируется — вынесем её в константу
 
 ```go
 const PlayerPrompt = "Please enter the number of players: "
 ```
 
-Use this in both the test code and `CLI`.
+Используйте её и в тестах, и в `CLI`.
 
-Now we need to send in a number and extract it out. The only way we'll know if it has had the desired effect is by seeing what blind alerts were scheduled.
+Теперь нужно передать число и извлечь его. Понять, сработало ли это как надо, мы сможем только по тому, какие оповещения о блайндах запланированы.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 t.Run("it prompts the user to enter the number of players", func(t *testing.T) {
@@ -567,15 +567,15 @@ t.Run("it prompts the user to enter the number of players", func(t *testing.T) {
 })
 ```
 
-Ouch! A lot of changes.
+Ой! Изменений многовато.
 
-* We remove our dummy for StdIn and instead send in a mocked version representing our user entering 7
-* We also remove our dummy on the blind alerter so we can see that the number of players has had an effect on the scheduling
-* We test what alerts are scheduled
+* Мы убрали пустышку для StdIn и вместо неё передаём мок, изображающий пользователя, который ввёл 7
+* Ещё мы убрали пустышку для оповещателя о блайндах, чтобы видеть, как количество игроков повлияло на расписание
+* Мы проверяем, какие оповещения запланированы
 
-## Try to run the test
+## Пробуем запустить тест
 
-The test should still compile and fail reporting that the scheduled times are wrong because we've hard-coded for the game to be based on having 5 players
+Тест по-прежнему должен компилироваться и падать с сообщением, что время в расписании неверное: мы ведь жёстко зашили в код игру на 5 игроков
 
 ```
 === RUN   TestCLI
@@ -587,9 +587,9 @@ The test should still compile and fail reporting that the scheduled times are wr
 === RUN   TestCLI/it_prompts_the_user_to_enter_the_number_of_players/200_chips_at_12m0s
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Remember, we are free to commit whatever sins we need to make this work. Once we have working software we can then work on refactoring the mess we're about to make!
+Помните: чтобы всё заработало, нам позволено грешить как угодно. Когда у нас будет работающий софт, мы займёмся рефакторингом того бардака, который сейчас устроим!
 
 ```go
 func (cli *CLI) PlayPoker() {
@@ -615,30 +615,30 @@ func (cli *CLI) scheduleBlindAlerts(numberOfPlayers int) {
 }
 ```
 
-* We read in the `numberOfPlayersInput` into a string
-* We use `cli.readLine()` to get the input from the user and then call `Atoi` to convert it into an integer - ignoring any error scenarios. We'll need to write a test for that scenario later.
-* From here we change `scheduleBlindAlerts` to accept a number of players. We then calculate a `blindIncrement` time to use to add to `blindTime` as we iterate over the blind amounts
+* Мы считываем `numberOfPlayersInput` в строку
+* Мы получаем ввод пользователя через `cli.readLine()` и вызываем `Atoi`, чтобы превратить его в целое число, — ошибки пока игнорируем. Позже для этого сценария понадобится отдельный тест.
+* Затем мы меняем `scheduleBlindAlerts`, чтобы она принимала количество игроков. По нему мы вычисляем `blindIncrement` — шаг, который прибавляем к `blindTime`, проходя по ставкам блайнда
 
-While our new test has been fixed, a lot of others have failed because now our system only works if the game starts with a user entering a number. You'll need to fix the tests by changing the user inputs so that a number followed by a newline is added (this is highlighting yet more flaws in our approach right now).
+Новый тест починился, зато упала куча других: теперь система работает, только если игра начинается с того, что пользователь вводит число. Почините тесты, поменяв пользовательский ввод так, чтобы в начале шло число и перевод строки (это лишний раз подсвечивает недостатки нашего текущего подхода).
 
-## Refactor
+## Рефакторинг
 
-This all feels a bit horrible right? Let's **listen to our tests**.
+Как-то всё это ужасно, правда? Давайте **прислушаемся к тестам**.
 
-* In order to test that we are scheduling some alerts we set up 4 different dependencies. Whenever you have a lot of dependencies for a _thing_ in your system, it implies it's doing too much. Visually we can see it in how cluttered our test is.
-* To me it feels like **we need to make a cleaner abstraction between reading user input and the business logic we want to do**
-* A better test would be _given this user input, do we call a new type `Game` with the correct number of players_.
-* We would then extract the testing of the scheduling into the tests for our new `Game`.
+* Чтобы проверить, что мы планируем оповещения, мы настраиваем 4 разные зависимости. Когда у какой-то _штуки_ в системе много зависимостей, это значит, что она делает слишком много. Это видно даже на глаз — по тому, как захламлён наш тест.
+* Мне кажется, **нужна более чёткая граница между чтением пользовательского ввода и бизнес-логикой, которую мы хотим выполнить**
+* Тест получше звучал бы так: _при таком пользовательском вводе вызываем ли мы новый тип `Game` с правильным количеством игроков_.
+* А проверку расписания мы бы вынесли в тесты нового `Game`.
 
-We can refactor toward our `Game` first and our test should continue to pass. Once we've made the structural changes we want we can think about how we can refactor the tests to reflect our new separation of concerns
+Сначала можно отрефакторить код в сторону `Game`, и тест при этом должен продолжать проходить. Когда мы внесём нужные структурные изменения, подумаем, как отрефакторить тесты, чтобы они отражали новое разделение ответственности
 
-Remember when making changes in refactoring try to keep them as small as possible and keep re-running the tests.
+Помните: при рефакторинге делайте изменения как можно мельче и постоянно перезапускайте тесты.
 
-Try it yourself first. Think about the boundaries of what a `Game` would offer and what our `CLI` should be doing.
+Сначала попробуйте сами. Подумайте, где граница между тем, что должен предоставлять `Game`, и тем, чем должен заниматься наш `CLI`.
 
-For now **don't** change the external interface of `NewCLI` as we don't want to change the test code and the client code at the same time as that is too much to juggle and we could end up breaking things.
+Пока **не** меняйте внешний интерфейс `NewCLI`: мы не хотим одновременно менять и тесты, и клиентский код. Жонглировать сразу всем слишком сложно, и можно что-нибудь сломать.
 
-This is what I came up with:
+Вот что получилось у меня:
 
 ```go
 // game.go
@@ -706,25 +706,25 @@ func (cli *CLI) readLine() string {
 }
 ```
 
-From a "domain" perspective:
+С точки зрения «предметной области»:
 
-* We want to `Start` a `Game`, indicating how many people are playing
-* We want to `Finish` a `Game`, declaring the winner
+* Мы хотим начать (`Start`) игру (`Game`), указав, сколько человек играет
+* Мы хотим закончить (`Finish`) игру (`Game`), объявив победителя
 
-The new `Game` type encapsulates this for us.
+Новый тип `Game` инкапсулирует это за нас.
 
-With this change we've passed `BlindAlerter` and `PlayerStore` to `Game` as it is now responsible for alerting and storing results.
+В результате мы передали `BlindAlerter` и `PlayerStore` в `Game`: теперь он отвечает за оповещения и сохранение результатов.
 
-Our `CLI` is now just concerned with:
+Теперь наш `CLI` занят только тем, что:
 
-* Constructing `Game` with its existing dependencies (which we'll refactor next)
-* Interpreting user input as method invocations for `Game`
+* Собирает `Game` с его текущими зависимостями (это мы отрефакторим дальше)
+* Превращает пользовательский ввод в вызовы методов `Game`
 
-We want to try to avoid doing "big" refactors which leave us in a state of failing tests for extended periods as that increases the chances of mistakes. (If you are working in a large/distributed team this is extra important)
+Мы стараемся избегать «больших» рефакторингов, после которых тесты надолго остаются красными: так растёт шанс ошибиться. (Если вы работаете в большой или распределённой команде, это особенно важно.)
 
-The first thing we'll do is refactor `Game` so that we inject it into `CLI`. We'll do the smallest changes in our tests to facilitate that and then we'll see how we can break up the tests into the themes of parsing user input and game management.
+Первым делом отрефакторим код так, чтобы `Game` внедрялся в `CLI`. Внесём в тесты минимальные изменения, которые для этого нужны, а потом посмотрим, как разбить тесты на две темы: разбор пользовательского ввода и управление игрой.
 
-All we need to do right now is change `NewCLI`
+Сейчас нужно лишь поменять `NewCLI`
 
 ```go
 func NewCLI(in io.Reader, out io.Writer, game *Game) *CLI {
@@ -736,11 +736,11 @@ func NewCLI(in io.Reader, out io.Writer, game *Game) *CLI {
 }
 ```
 
-This feels like an improvement already. We have less dependencies and _our dependency list is reflecting our overall design goal_ of CLI being concerned with input/output and delegating game specific actions to a `Game`.
+Уже чувствуется, что стало лучше. Зависимостей меньше, и _список зависимостей отражает общую цель нашего дизайна_: CLI занимается вводом-выводом, а всё, что касается самой игры, делегирует `Game`.
 
-If you try and compile there are problems. You should be able to fix these problems yourself. Don't worry about making any mocks for `Game` right now, just initialise _real_ `Game`s just to get everything compiling and tests green.
+Если попробовать скомпилировать, будут ошибки. С ними вы должны справиться сами. Не возитесь пока с моками для `Game` — просто создавайте _настоящие_ `Game`, чтобы всё скомпилировалось и тесты позеленели.
 
-To do this you'll need to make a constructor
+Для этого понадобится конструктор
 
 ```go
 func NewGame(alerter BlindAlerter, store PlayerStore) *Game {
@@ -751,7 +751,7 @@ func NewGame(alerter BlindAlerter, store PlayerStore) *Game {
 }
 ```
 
-Here's an example of one of the setups for the tests being fixed
+Вот пример того, как выглядит подготовка одного из починенных тестов
 
 ```go
 stdout := &bytes.Buffer{}
@@ -763,7 +763,7 @@ cli := poker.NewCLI(in, stdout, game)
 cli.PlayPoker()
 ```
 
-It shouldn't take much effort to fix the tests and be back to green again (that's the point!) but make sure you fix `main.go` too before the next stage.
+Починить тесты и снова вернуться к зелёному не должно составить большого труда (в этом и смысл!), но перед следующим этапом не забудьте поправить и `main.go`.
 
 ```go
 // main.go
@@ -772,9 +772,9 @@ cli := poker.NewCLI(os.Stdin, os.Stdout, game)
 cli.PlayPoker()
 ```
 
-Now that we have extracted out `Game` we should move our game specific assertions into tests separate from CLI.
+Раз мы выделили `Game`, перенесём проверки, относящиеся к игре, в отдельные от CLI тесты.
 
-This is just an exercise in copying our `CLI` tests but with less dependencies
+По сути, это просто копирование тестов `CLI`, только с меньшим числом зависимостей
 
 ```go
 func TestGame_Start(t *testing.T) {
@@ -829,19 +829,19 @@ func TestGame_Finish(t *testing.T) {
 }
 ```
 
-The intent behind what happens when a game of poker starts is now much clearer.
+Теперь намного понятнее, что происходит, когда начинается партия в покер.
 
-Make sure to also move over the test for when the game ends.
+Не забудьте перенести и тест на окончание игры.
 
-Once we are happy we have moved the tests over for game logic we can simplify our CLI tests so they reflect our intended responsibilities clearer
+Когда мы довольны тем, что тесты игровой логики переехали, можно упростить тесты CLI, чтобы они яснее отражали его обязанности
 
-* Process user input and call `Game`'s methods when appropriate
-* Send output
-* Crucially it doesn't know about the actual workings of how games work
+* Обрабатывать пользовательский ввод и вызывать методы `Game`, когда нужно
+* Отправлять вывод
+* И, что очень важно, ничего не знать о том, как на самом деле устроены игры
 
-To do this we'll have to make it so `CLI` no longer relies on a concrete `Game` type but instead accepts an interface with `Start(numberOfPlayers)` and `Finish(winner)`. We can then create a spy of that type and verify the correct calls are made.
+Для этого `CLI` должен перестать зависеть от конкретного типа `Game` и вместо него принимать интерфейс с методами `Start(numberOfPlayers)` и `Finish(winner)`. Тогда мы сможем сделать шпиона этого типа и проверять, что вызываются нужные методы.
 
-It's here we realise that naming is awkward sometimes. Rename `Game` to `TexasHoldem` (as that's the _kind_ of game we're playing) and the new interface will be called `Game`. This keeps faithful to the notion that our CLI is oblivious to the actual game we're playing and what happens when you `Start` and `Finish`.
+Тут-то мы и понимаем, что с именами порой бывает неловко. Переименуем `Game` в `TexasHoldem` (это ведь _разновидность_ игры, в которую мы играем), а новый интерфейс назовём `Game`. Так мы остаёмся верны идее, что наш CLI ничего не знает о том, в какую игру мы играем и что происходит при `Start` и `Finish`.
 
 ```go
 type Game interface {
@@ -850,11 +850,11 @@ type Game interface {
 }
 ```
 
-Replace all references to `*Game` inside `CLI` and replace them with `Game` (our new interface). As always keep re-running tests to check everything is green while we are refactoring.
+Замените все упоминания `*Game` внутри `CLI` на `Game` (наш новый интерфейс). Как всегда, во время рефакторинга постоянно перезапускайте тесты и следите, чтобы всё было зелёным.
 
-Now that we have decoupled `CLI` from `TexasHoldem` we can use spies to check that `Start` and `Finish` are called when we expect them to, with the correct arguments.
+Теперь, когда `CLI` отвязан от `TexasHoldem`, можно с помощью шпионов проверить, что `Start` и `Finish` вызываются тогда, когда мы ожидаем, и с правильными аргументами.
 
-Create a spy that implements `Game`
+Создайте шпиона, который реализует `Game`
 
 ```go
 type GameSpy struct {
@@ -871,9 +871,9 @@ func (g *GameSpy) Finish(winner string) {
 }
 ```
 
-Replace any `CLI` test which is testing any game specific logic with checks on how our `GameSpy` is called. This will then reflect the responsibilities of CLI in our tests clearly.
+Замените в тестах `CLI` все проверки игровой логики проверками того, как вызывается наш `GameSpy`. Тогда тесты будут ясно отражать обязанности CLI.
 
-Here is an example of one of the tests being fixed; try and do the rest yourself and check the source code if you get stuck.
+Вот пример одного исправленного теста. Остальные попробуйте поправить сами, а если застрянете — загляните в исходный код.
 
 ```go
 	t.Run("it prompts the user to enter the number of players and starts the game", func(t *testing.T) {
@@ -897,15 +897,15 @@ Here is an example of one of the tests being fixed; try and do the rest yourself
 	})
 ```
 
-Now that we have a clean separation of concerns, checking edge cases around IO in our `CLI` should be easier.
+Теперь, когда ответственность чётко разделена, проверять граничные случаи ввода-вывода в `CLI` должно быть проще.
 
-We need to address the scenario where a user puts a non numeric value when prompted for the number of players:
+Нужно разобраться со сценарием, когда на вопрос о количестве игроков пользователь вводит не число:
 
-Our code should not start the game and it should print a handy error to the user and then exit.
+Наш код не должен начинать игру. Он должен вывести пользователю понятную ошибку и завершиться.
 
-## Write the test first
+## Сначала пишем тест
 
-We'll start by making sure the game doesn't start
+Начнём с того, что убедимся: игра не начинается
 
 ```go
 t.Run("it prints an error when a non numeric value is entered and does not start the game", func(t *testing.T) {
@@ -922,9 +922,9 @@ t.Run("it prints an error when a non numeric value is entered and does not start
 })
 ```
 
-You'll need to add to our `GameSpy` a field `StartCalled` which only gets set if `Start` is called
+Добавьте в наш `GameSpy` поле `StartCalled`, которое выставляется, только если вызван `Start`
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestCLI/it_prints_an_error_when_a_non_numeric_value_is_entered_and_does_not_start_the_game
@@ -932,9 +932,9 @@ You'll need to add to our `GameSpy` a field `StartCalled` which only gets set if
         CLI_test.go:62: game should not have started
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Around where we call `Atoi` we just need to check for the error
+Там, где мы вызываем `Atoi`, нужно просто проверить ошибку
 
 ```go
 numberOfPlayers, err := strconv.Atoi(cli.readLine())
@@ -944,11 +944,11 @@ if err != nil {
 }
 ```
 
-Next we need to inform the user of what they did wrong so we'll assert on what is printed to `stdout`.
+Дальше нужно сообщить пользователю, что он сделал не так, поэтому проверим, что печатается в `stdout`.
 
-## Write the test first
+## Сначала пишем тест
 
-We've asserted on what was printed to `stdout` before so we can copy that code for now
+Мы уже проверяли, что печатается в `stdout`, так что пока можно скопировать тот код
 
 ```go
 gotPrompt := stdout.String()
@@ -960,9 +960,9 @@ if gotPrompt != wantPrompt {
 }
 ```
 
-We are storing _everything_ that gets written to stdout so we still expect the `poker.PlayerPrompt`. We then just check an additional thing gets printed. We're not too bothered about the exact wording for now, we'll address it when we refactor.
+Мы сохраняем _всё_, что пишется в stdout, поэтому по-прежнему ожидаем `poker.PlayerPrompt`. А дальше просто проверяем, что напечаталось что-то ещё. Точная формулировка нас пока не особо волнует — займёмся ею при рефакторинге.
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestCLI/it_prints_an_error_when_a_non_numeric_value_is_entered_and_does_not_start_the_game
@@ -970,9 +970,9 @@ We are storing _everything_ that gets written to stdout so we still expect the `
         CLI_test.go:70: got 'Please enter the number of players: ', want 'Please enter the number of players: you're so silly'
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Change the error handling code
+Поменяем код обработки ошибки
 
 ```go
 if err != nil {
@@ -981,21 +981,21 @@ if err != nil {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-Now refactor the message into a constant like `PlayerPrompt`
+Теперь вынесем сообщение в константу, как `PlayerPrompt`
 
 ```go
 wantPrompt := poker.PlayerPrompt + poker.BadPlayerInputErrMsg
 ```
 
-and put in a more appropriate message
+и напишем сообщение поуместнее
 
 ```go
 const BadPlayerInputErrMsg = "Bad value received for number of players, please try again with a number"
 ```
 
-Finally our testing around what has been sent to `stdout` is quite verbose, let's write an assert function to clean it up.
+Наконец, проверки того, что отправлено в `stdout`, у нас довольно многословные. Напишем функцию-проверку, чтобы навести порядок.
 
 ```go
 func assertMessagesSentToUser(t testing.TB, stdout *bytes.Buffer, messages ...string) {
@@ -1008,15 +1008,15 @@ func assertMessagesSentToUser(t testing.TB, stdout *bytes.Buffer, messages ...st
 }
 ```
 
-Using the vararg syntax (`...string`) is handy here because we need to assert on varying amounts of messages.
+Синтаксис вариативных аргументов (`...string`) здесь очень кстати: проверять приходится разное количество сообщений.
 
-Use this helper in both of the tests where we assert on messages sent to the user.
+Используйте этот хелпер в обоих тестах, где мы проверяем сообщения пользователю.
 
-There are a number of tests that could be helped with some `assertX` functions so practice your refactoring by cleaning up our tests so they read nicely.
+Есть ещё несколько тестов, которым пошли бы на пользу функции `assertX`. Потренируйтесь в рефакторинге: приведите тесты в порядок, чтобы они хорошо читались.
 
-Take some time and think about the value of some of the tests we've driven out. Remember we don't want more tests than necessary, can you refactor/remove some of them _and still be confident it all works_ ?
+Потратьте немного времени и подумайте, какую ценность несут тесты, которые мы написали. Помните: лишние тесты нам не нужны. Можно ли какие-то из них отрефакторить или удалить _и при этом остаться уверенными, что всё работает_?
 
-Here is what I came up with
+Вот что получилось у меня
 
 ```go
 func TestCLI(t *testing.T) {
@@ -1062,53 +1062,53 @@ func TestCLI(t *testing.T) {
 }
 ```
 
-The tests now reflect the main capabilities of CLI, it is able to read user input in terms of how many people are playing and who won and handles when a bad value is entered for number of players. By doing this it is clear to the reader what `CLI` does, but also what it doesn't do.
+Теперь тесты отражают основные возможности CLI: он умеет читать пользовательский ввод — сколько человек играет и кто победил — и справляется с неправильным значением количества игроков. Читателю сразу понятно, что `CLI` делает, а заодно и чего он не делает.
 
-What happens if instead of putting `Ruth wins` the user puts in `Lloyd is a killer` ?
+Что будет, если вместо `Ruth wins` пользователь введёт `Lloyd is a killer`?
 
-Finish this chapter by writing a test for this scenario and making it pass.
+Закончите эту главу: напишите тест для этого сценария и добейтесь, чтобы он проходил.
 
-## Wrapping up
+## Подводим итоги
 
-### A quick project recap
+### Коротко о проекте
 
-For the past 5 chapters we have slowly TDD'd a fair amount of code
+За последние 5 глав мы, шаг за шагом и через TDD, написали изрядное количество кода
 
-* We have two applications, a command line application and a web server.
-* Both these applications rely on a `PlayerStore` to record winners
-* The web server can also display a league table of who is winning the most games
-* The command line app helps players play a game of poker by tracking what the current blind value is.
+* У нас два приложения: консольное и веб-сервер.
+* Оба используют `PlayerStore` для записи победителей
+* Веб-сервер ещё и показывает турнирную таблицу — кто выигрывает чаще всех
+* Консольное приложение помогает игрокам вести партию в покер, отслеживая текущее значение блайнда.
 
 ### time.Afterfunc
 
-A very handy way of scheduling a function call after a specific duration. It is well worth investing time [looking at the documentation for `time`](https://golang.org/pkg/time/) as it has a lot of time saving functions and methods for you to work with.
+Очень удобный способ запланировать вызов функции через заданный промежуток времени. Определённо стоит потратить время и [изучить документацию по `time`](https://golang.org/pkg/time/): там много функций и методов, которые сэкономят вам время.
 
-Some of my favourites are
+Мои любимые:
 
-* `time.After(duration)` returns a `chan Time` when the duration has expired. So if you wish to do something _after_ a specific time, this can help.
-* `time.NewTicker(duration)` returns a `Ticker` which is similar to the above in that it returns a channel but this one "ticks" every duration, rather than just once. This is very handy if you want to execute some code every `N duration`.
+* `time.After(duration)` возвращает `chan Time`, в который приходит значение, когда истекает промежуток времени. Так что если нужно сделать что-то _через_ определённое время, это может пригодиться.
+* `time.NewTicker(duration)` возвращает `Ticker`. Он похож на предыдущий тем, что возвращает канал, но этот канал «тикает» каждый промежуток времени, а не один раз. Очень удобно, если нужно выполнять какой-то код каждые `N duration`.
 
-### More examples of good separation of concerns
+### Ещё примеры хорошего разделения ответственности
 
-_Generally_ it is good practice to separate the responsibilities of dealing with user input and responses away from domain code. You see that here in our command line application and also our web server.
+_Как правило_, обработку пользовательского ввода и ответов лучше отделять от кода предметной области. Это видно и в нашем консольном приложении, и в веб-сервере.
 
-Our tests got messy. We had too many assertions (check this input, schedules these alerts, etc) and too many dependencies. We could visually see it was cluttered; it is **so important to listen to your tests**.
+Наши тесты стали неряшливыми. В них было слишком много проверок (проверить этот ввод, запланировать эти оповещения и т. д.) и слишком много зависимостей. Захламлённость было видно невооружённым глазом. **Прислушиваться к тестам очень важно**.
 
-* If your tests look messy try and refactor them.
-* If you've done this and they're still a mess it is very likely pointing to a flaw in your design
-* This is one of the real strengths of tests.
+* Если тесты выглядят неряшливо, попробуйте их отрефакторить.
+* Если вы это сделали, а они всё ещё в беспорядке, скорее всего, это указывает на изъян в дизайне
+* В этом одна из настоящих сильных сторон тестов.
 
-Even though the tests and the production code was a bit cluttered we could freely refactor backed by our tests.
+Хотя и тесты, и продакшен-код были немного захламлены, мы могли спокойно рефакторить, опираясь на тесты.
 
-Remember when you get into these situations to always take small steps and re-run the tests after every change.
+Помните: попав в такую ситуацию, всегда делайте маленькие шаги и перезапускайте тесты после каждого изменения.
 
-It would've been dangerous to refactor both the test code _and_ the production code at the same time, so we first refactored the production code (in the current state we couldn't improve the tests much) without changing its interface so we could rely on our tests as much as we could while changing things. _Then_ we refactored the tests after the design improved.
+Рефакторить одновременно и тесты, _и_ продакшен-код было бы опасно. Поэтому сначала мы отрефакторили продакшен-код (в тогдашнем состоянии тесты особо не улучшить), не меняя его интерфейс, — так мы могли по максимуму опираться на тесты, пока всё меняли. _А уже потом_, когда дизайн стал лучше, отрефакторили тесты.
 
-After refactoring the dependency list reflected our design goal. This is another benefit of DI in that it often documents intent. When you rely on global variables responsibilities become very unclear.
+После рефакторинга список зависимостей стал отражать цель нашего дизайна. Это ещё один плюс внедрения зависимостей: оно часто документирует намерения. Когда же вы полагаетесь на глобальные переменные, обязанности размываются.
 
-## An example of a function implementing an interface
+## Пример функции, реализующей интерфейс
 
-When you define an interface with one method in it you might want to consider defining a `MyInterfaceFunc` type to complement it so users can implement your interface with just a function.
+Если вы объявляете интерфейс с одним методом, подумайте о том, чтобы дополнить его типом `MyInterfaceFunc`: тогда пользователи смогут реализовать ваш интерфейс обычной функцией.
 
 ```go
 type BlindAlerter interface {
@@ -1124,15 +1124,15 @@ func (a BlindAlerterFunc) ScheduleAlertAt(duration time.Duration, amount int) {
 }
 ```
 
-By doing this, people using your library can implement your interface with just a function. They can use [Type Conversion](https://go.dev/tour/basics/13) to convert their function into a `BlindAlerterFunc` and then use it as a BlindAlerter (as `BlindAlerterFunc` implements `BlindAlerter`).
+Так пользователи вашей библиотеки смогут реализовать ваш интерфейс одной функцией. С помощью [преобразования типов](https://go.dev/tour/basics/13) они превращают свою функцию в `BlindAlerterFunc` и затем используют её как BlindAlerter (ведь `BlindAlerterFunc` реализует `BlindAlerter`).
 
 ```go
 game := poker.NewTexasHoldem(poker.BlindAlerterFunc(poker.StdOutAlerter), store)
 ```
 
-The broader point here is, in Go you can add methods to _types_, not just structs. This is a very powerful feature, and you can use it to implement interfaces in more convenient ways.
+Мысль тут шире: в Go методы можно добавлять к любым _типам_, а не только к структурам. Это очень мощная возможность, и с её помощью можно реализовывать интерфейсы удобнее.
 
-Consider that you can not only define types of functions, but also define types around other types, so that you can add methods to them.
+Причём объявлять можно не только типы-функции, но и типы поверх других типов, чтобы добавлять к ним методы.
 
 ```go
 type Blog map[string]string
@@ -1142,4 +1142,4 @@ func (b Blog) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Here we've created an HTTP handler that implements a very simple "blog" where it will use URL paths as keys to posts stored in a map.
+Здесь мы сделали HTTP-обработчик, который реализует совсем простой «блог»: пути URL служат ключами к постам, хранящимся в мапе.

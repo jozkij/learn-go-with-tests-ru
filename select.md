@@ -1,19 +1,19 @@
 # Select
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/select)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/select)**
 
-You have been asked to make a function called `WebsiteRacer` which takes two URLs and "races" them by hitting them with an HTTP GET and returning the URL which returned first. If none of them return within 10 seconds then it should return an `error`.
+Вас попросили написать функцию `WebsiteRacer`. Она принимает два URL и устраивает между ними «гонку»: отправляет на каждый HTTP GET и возвращает тот URL, который ответил первым. Если ни один не ответил за 10 секунд, функция должна вернуть `error`.
 
-For this, we will be using:
+Для этого нам понадобятся:
 
-- `net/http` to make the HTTP calls.
-- `net/http/httptest` to help us test them.
-- goroutines.
-- `select` to synchronise processes.
+- `net/http` — чтобы делать HTTP-запросы.
+- `net/http/httptest` — чтобы их тестировать.
+- горутины.
+- `select` — чтобы синхронизировать процессы.
 
-## Write the test first
+## Сначала пишем тест
 
-Let's start with something naive to get us going.
+Начнём с чего-нибудь наивного, просто чтобы сдвинуться с места.
 
 ```go
 func TestRacer(t *testing.T) {
@@ -29,13 +29,13 @@ func TestRacer(t *testing.T) {
 }
 ```
 
-We know this isn't perfect and has problems, but it's a start. It's important not to get too hung-up on getting things perfect first time.
+Мы знаем, что тест неидеален и с ним есть проблемы, но для начала сойдёт. Главное — не зацикливаться на том, чтобы всё получилось идеально с первого раза.
 
-## Try to run the test
+## Пробуем запустить тест
 
 `./racer_test.go:14:9: undefined: Racer`
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
 ```go
 func Racer(a, b string) (winner string) {
@@ -45,7 +45,7 @@ func Racer(a, b string) (winner string) {
 
 `racer_test.go:25: got '', want 'http://www.quii.dev'`
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func Racer(a, b string) (winner string) {
@@ -71,29 +71,29 @@ func Racer(a, b string) (winner string) {
 }
 ```
 
-For each URL:
+Для каждого URL:
 
-1. We use `time.Now()` to record just before we try and get the `URL`.
-1. Then we use [`http.Get`](https://golang.org/pkg/net/http/#Client.Get) to try and perform an HTTP `GET` request against the `URL`. This function returns an [`http.Response`](https://golang.org/pkg/net/http/#Response) and an `error`. We close the response body to avoid leaking file descriptors — if we don't, each request leaves an open connection.
-1. `time.Since` takes the start time and returns a `time.Duration` of the difference.
+1. С помощью `time.Now()` запоминаем время прямо перед тем, как обратиться к `URL`.
+1. Затем через [`http.Get`](https://golang.org/pkg/net/http/#Client.Get) пытаемся выполнить HTTP-запрос `GET` к `URL`. Функция возвращает [`http.Response`](https://golang.org/pkg/net/http/#Response) и `error`. Тело ответа мы закрываем, чтобы не допустить утечки файловых дескрипторов: если этого не делать, каждый запрос оставит после себя открытое соединение.
+1. `time.Since` принимает время начала и возвращает разницу в виде `time.Duration`.
 
-Once we have done this we simply compare the durations to see which is the quickest.
+После этого остаётся просто сравнить длительности и выбрать самую короткую.
 
-### Problems
+### Проблемы
 
-This may or may not make the test pass for you. The problem is we're reaching out to real websites to test our own logic.
+У вас тест может пройти, а может и не пройти. Проблема в том, что для проверки собственной логики мы ходим на настоящие сайты.
 
-Testing code that uses HTTP is so common that Go has tools in the standard library to help you test it.
+Тестировать код, работающий с HTTP, приходится так часто, что в стандартной библиотеке Go есть для этого специальные инструменты.
 
-In the mocking and dependency injection chapters, we covered how ideally we don't want to be relying on external services to test our code because they can be
+В главах про моки и внедрение зависимостей мы говорили, что в идеале тесты не должны зависеть от внешних сервисов, потому что они могут быть
 
-- Slow
-- Flaky
-- Can't test edge cases
+- Медленными
+- Нестабильными
+- Граничные случаи на них не проверишь
 
-In the standard library, there is a package called [`net/http/httptest`](https://golang.org/pkg/net/http/httptest/) which enables users to easily create a mock HTTP server.
+В стандартной библиотеке есть пакет [`net/http/httptest`](https://golang.org/pkg/net/http/httptest/), с которым легко поднять мок HTTP-сервера.
 
-Let's change our tests to use mocks so we have reliable servers to test against that we can control.
+Давайте перепишем тесты на моки: тогда у нас будут надёжные серверы, которыми мы сами управляем.
 
 ```go
 func TestRacer(t *testing.T) {
@@ -122,23 +122,23 @@ func TestRacer(t *testing.T) {
 }
 ```
 
-The syntax may look a bit busy but just take your time.
+Синтаксис может показаться перегруженным, но не торопитесь, разберитесь спокойно.
 
-`httptest.NewServer` takes an `http.HandlerFunc` which we are sending in via an _anonymous function_.
+`httptest.NewServer` принимает `http.HandlerFunc`, который мы передаём в виде _анонимной функции_.
 
-`http.HandlerFunc` is a type that looks like this: `type HandlerFunc func(ResponseWriter, *Request)`.
+`http.HandlerFunc` — это тип, который выглядит так: `type HandlerFunc func(ResponseWriter, *Request)`.
 
-All it's really saying is it needs a function that takes a `ResponseWriter` and a `Request`, which is not too surprising for an HTTP server.
+По сути он говорит лишь одно: нужна функция, которая принимает `ResponseWriter` и `Request`. Для HTTP-сервера неудивительно.
 
-It turns out there's really no extra magic here, **this is also how you would write a _real_ HTTP server in Go**. The only difference is we are wrapping it in an `httptest.NewServer` which makes it easier to use with testing, as it finds an open port to listen on and then you can close it when you're done with your test.
+Оказывается, никакой особой магии тут нет: **точно так же пишется и _настоящий_ HTTP-сервер на Go**. Разница лишь в том, что мы оборачиваем его в `httptest.NewServer`, а с ним удобнее работать в тестах: он сам находит свободный порт, а когда тест закончен, сервер можно закрыть.
 
-Inside our two servers, we make the slow one have a short `time.Sleep` when we get a request to make it slower than the other one. Both servers then write an `OK` response with `w.WriteHeader(http.StatusOK)` back to the caller.
+Внутри медленного сервера мы при получении запроса делаем короткий `time.Sleep`, чтобы он отвечал медленнее второго. Потом оба сервера возвращают вызывающей стороне ответ `OK` через `w.WriteHeader(http.StatusOK)`.
 
-If you re-run the test it will definitely pass now and should be faster. Play with these sleeps to deliberately break the test.
+Если перезапустить тест, теперь он точно пройдёт, да и работать будет быстрее. Поиграйте с задержками и сломайте тест нарочно.
 
-## Refactor
+## Рефакторинг
 
-We have some duplication in both our production code and test code.
+У нас есть дублирование и в продакшен-коде, и в тестах.
 
 ```go
 func Racer(a, b string) (winner string) {
@@ -162,7 +162,7 @@ func measureResponseTime(url string) time.Duration {
 }
 ```
 
-This DRY-ing up makes our `Racer` code a lot easier to read.
+После такой чистки по принципу DRY код `Racer` читается гораздо легче.
 
 ```go
 func TestRacer(t *testing.T) {
@@ -192,24 +192,24 @@ func makeDelayedServer(delay time.Duration) *httptest.Server {
 }
 ```
 
-We've refactored creating our fake servers into a function called `makeDelayedServer` to move some uninteresting code out of the test and reduce repetition.
+Создание фейковых серверов мы вынесли в функцию `makeDelayedServer`: неинтересный код уехал из теста, а повторов стало меньше.
 
 ### `defer`
 
-By prefixing a function call with `defer` it will now call that function _at the end of the containing function_.
+Если поставить перед вызовом функции `defer`, она будет вызвана _в конце объемлющей функции_.
 
-Sometimes you will need to clean up resources, such as closing a file or in our case closing a server so that it does not continue to listen to a port.
+Иногда нужно освободить ресурсы — например, закрыть файл или, как у нас, закрыть сервер, чтобы он больше не слушал порт.
 
-You want this to execute at the end of the function, but keep the instruction near where you created the server for the benefit of future readers of the code.
+Хочется, чтобы это выполнилось в конце функции, но саму инструкцию держать рядом с созданием сервера — так будет удобнее тем, кто потом будет читать код.
 
-Our refactoring is an improvement and is a reasonable solution given the Go features covered so far, but we can make the solution simpler.
+Рефакторинг пошёл на пользу, и с учётом тех возможностей Go, что мы уже прошли, решение вполне разумное. Но его можно сделать проще.
 
-### Synchronising processes
+### Синхронизация процессов
 
-- Why are we testing the speeds of the websites one after another when Go is great at concurrency? We should be able to check both at the same time.
-- We don't really care about _the exact response times_ of the requests, we just want to know which one comes back first.
+- Зачем проверять скорость сайтов по очереди, если Go отлично умеет в конкурентность? Мы вполне можем проверять оба сразу.
+- Нас не особо волнует _точное время ответа_ на запросы — мы просто хотим знать, какой вернётся первым.
 
-To do this, we're going to introduce a new construct called `select` which helps us synchronise processes really easily and clearly.
+Для этого познакомимся с новой конструкцией — `select`. С ней синхронизировать процессы очень просто и наглядно.
 
 ```go
 func Racer(a, b string) (winner string) {
@@ -236,37 +236,37 @@ func ping(url string) chan struct{} {
 
 #### `ping`
 
-We have defined a function `ping` which creates a `chan struct{}` and returns it.
+Мы написали функцию `ping`, которая создаёт `chan struct{}` и возвращает его.
 
-In our case, we don't _care_ what type is sent to the channel, _we just want to signal we are done_ and closing the channel works perfectly!
+Нам _неважно_, значение какого типа уйдёт в канал, — _мы просто хотим сообщить, что закончили_, и для этого отлично подходит закрытие канала!
 
-Why `struct{}` and not another type like a `bool`? Well, a `chan struct{}` is the smallest data type available from a memory perspective so we
-get no allocation versus a `bool`. Since we are closing and not sending anything on the chan, why allocate anything?
+Почему `struct{}`, а не какой-нибудь другой тип вроде `bool`? Дело в том, что с точки зрения памяти `chan struct{}` — самый маленький тип данных, и в отличие от `bool` он не требует
+никакого выделения памяти. Раз уж мы закрываем канал и ничего в него не отправляем, зачем что-то выделять?
 
-Inside the same function, we start a goroutine which will send a signal into that channel once we have completed `http.Get(url)`. We close the response body straight away — we only care that the request completed, not the response content, and leaving it open would leak file descriptors.
+В той же функции мы запускаем горутину, которая подаст сигнал в канал, как только `http.Get(url)` завершится. Тело ответа закрываем сразу же: нам важно лишь то, что запрос выполнился, а не его содержимое, а незакрытое тело приведёт к утечке файловых дескрипторов.
 
-##### Always `make` channels
+##### Всегда создавайте каналы через `make`
 
-Notice how we have to use `make` when creating a channel; rather than say `var ch chan struct{}`. When you use `var` the variable will be initialised with the "zero" value of the type. So for `string` it is `""`, `int` it is 0, etc.
+Обратите внимание: канал нужно создавать через `make`, а не писать, скажем, `var ch chan struct{}`. С `var` переменная получит «нулевое» значение своего типа. Для `string` это `""`, для `int` — 0 и так далее.
 
-For channels the zero value is `nil` and if you try and send to it with `<-` it will block forever because you cannot send to `nil` channels
+У каналов нулевое значение — `nil`, и если попытаться отправить в такой канал что-нибудь через `<-`, вы заблокируетесь навсегда: в `nil`-каналы отправлять нельзя
 
-[You can see this in action in The Go Playground](https://play.golang.org/p/IIbeAox5jKA)
+[Посмотреть, как это работает, можно в Go Playground](https://play.golang.org/p/IIbeAox5jKA)
 #### `select`
 
-You'll recall from the concurrency chapter that you can wait for values to be sent to a channel with `myVar := <-ch`. This is a _blocking_ call, as you're waiting for a value.
+Из главы про конкурентность вы помните, что дождаться значения из канала можно так: `myVar := <-ch`. Это _блокирующий_ вызов — мы ждём значения.
 
-`select` allows you to wait on _multiple_ channels. The first one to send a value "wins" and the code underneath the `case` is executed.
+`select` позволяет ждать сразу _нескольких_ каналов. Кто первым пришлёт значение, тот и «победил»: выполняется код под его `case`.
 
-We use `ping` in our `select` to set up two channels, one for each of our `URL`s. Whichever one writes to its channel first will have its code executed in the `select`, which results in its `URL` being returned (and being the winner).
+Мы вызываем `ping` внутри `select` и получаем два канала — по одному на каждый `URL`. Чей канал сработает первым, тот код в `select` и выполнится: вернётся его `URL`, он и победитель.
 
-After these changes, the intent behind our code is very clear and the implementation is actually simpler.
+После этих изменений замысел кода стал совершенно прозрачным, а реализация — даже проще.
 
-### Timeouts
+### Таймауты
 
-Our final requirement was to return an error if `Racer` takes longer than 10 seconds.
+Последнее требование — вернуть ошибку, если `Racer` работает дольше 10 секунд.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 func TestRacer(t *testing.T) {
@@ -304,15 +304,15 @@ func TestRacer(t *testing.T) {
 }
 ```
 
-We've made our test servers take longer than 10s to return to exercise this scenario and we are expecting `Racer` to return two values now, the winning URL (which we ignore in this test with `_`) and an `error`.
+Мы заставили тестовые серверы отвечать дольше 10 секунд, чтобы проверить этот сценарий, и теперь ждём от `Racer` два значения: URL победителя (в этом тесте мы его игнорируем через `_`) и `error`.
 
-Note that we've also handled the error return in our original test, we're using	`_` for now to ensure the tests will run.
+Заметьте, что и в исходном тесте мы учли возвращаемую ошибку: пока ставим	`_`, чтобы тесты хотя бы запускались.
 
-## Try to run the test
+## Пробуем запустить тест
 
 `./racer_test.go:37:10: assignment mismatch: 2 variables but Racer returns 1 value`
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
 ```go
 func Racer(a, b string) (winner string, error error) {
@@ -325,9 +325,9 @@ func Racer(a, b string) (winner string, error error) {
 }
 ```
 
-Change the signature of `Racer` to return the winner and an `error`. Return `nil` for our happy cases.
+Меняем сигнатуру `Racer`, чтобы она возвращала победителя и `error`. Если всё прошло хорошо, возвращаем `nil`.
 
-If you run it now after 11 seconds it will fail.
+Если запустить тест сейчас, он упадёт через 11 секунд.
 
 ```
 --- FAIL: TestRacer (12.00s)
@@ -335,7 +335,7 @@ If you run it now after 11 seconds it will fail.
         racer_test.go:40: expected an error but didn't get one
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func Racer(a, b string) (winner string, error error) {
@@ -350,15 +350,15 @@ func Racer(a, b string) (winner string, error error) {
 }
 ```
 
-`time.After` is a very handy function when using `select`. Although it didn't happen in our case you can potentially write code that blocks forever if the channels you're listening on never return a value. `time.After` returns a `chan` (like `ping`) and will send a signal down it after the amount of time you define.
+`time.After` — очень удобная функция в паре с `select`. У нас такого не случилось, но вообще можно написать код, который заблокируется навсегда, если каналы, которые вы слушаете, так и не вернут значение. `time.After` возвращает `chan` (как и `ping`) и отправляет в него сигнал через заданное вами время.
 
-For us this is perfect; if `a` or `b` manage to return they win, but if we get to 10 seconds then our `time.After` will send a signal and we'll return an `error`.
+Для нас это идеально: если `a` или `b` успеют ответить, они побеждают, а если дойдёт до 10 секунд, сигнал пришлёт `time.After`, и мы вернём `error`.
 
-### Slow tests
+### Медленные тесты
 
-The problem we have is that this test takes 10 seconds to run. For such a simple bit of logic, this doesn't feel great.
+Беда в том, что этот тест идёт 10 секунд. Для такой простой логики — так себе.
 
-What we can do is make the timeout configurable. So in our test, we can have a very short timeout and then when the code is used in the real world it can be set to 10 seconds.
+Можно сделать таймаут настраиваемым. Тогда в тесте поставим совсем короткий таймаут, а в реальной жизни код будет работать с 10 секундами.
 
 ```go
 func Racer(a, b string, timeout time.Duration) (winner string, error error) {
@@ -373,14 +373,14 @@ func Racer(a, b string, timeout time.Duration) (winner string, error error) {
 }
 ```
 
-Our tests now won't compile because we're not supplying a timeout.
+Теперь тесты не компилируются, потому что мы не передаём таймаут.
 
-Before rushing in to add this default value to both our tests let's _listen to them_.
+Прежде чем бросаться добавлять это значение по умолчанию в оба теста, давайте _прислушаемся к ним_.
 
-- Do we care about the timeout in the "happy" test?
-- The requirements were explicit about the timeout.
+- Важен ли нам таймаут в «счастливом» тесте?
+- В требованиях про таймаут сказано явно.
 
-Given this knowledge, let's do a little refactoring to be sympathetic to both our tests and the users of our code.
+Учитывая это, немного отрефакторим код, чтобы было удобно и нашим тестам, и пользователям нашего кода.
 
 ```go
 var tenSecondTimeout = 10 * time.Second
@@ -401,7 +401,7 @@ func ConfigurableRacer(a, b string, timeout time.Duration) (winner string, error
 }
 ```
 
-Our users and our first test can use `Racer` (which uses `ConfigurableRacer` under the hood) and our sad path test can use `ConfigurableRacer`.
+Пользователи и первый тест могут вызывать `Racer` (который под капотом использует `ConfigurableRacer`), а тест на неудачный сценарий — `ConfigurableRacer`.
 
 ```go
 func TestRacer(t *testing.T) {
@@ -442,16 +442,16 @@ func TestRacer(t *testing.T) {
 }
 ```
 
-I added one final check on the first test to verify we don't get an `error`.
+В первый тест я добавил ещё одну, последнюю проверку — что мы не получаем `error`.
 
-## Wrapping up
+## Подводим итоги
 
 ### `select`
 
-- Helps you wait on multiple channels.
-- Sometimes you'll want to include `time.After` in one of your `cases` to prevent your system blocking forever.
+- Помогает ждать сразу нескольких каналов.
+- Иногда стоит добавить `time.After` в один из `cases`, чтобы система не заблокировалась навсегда.
 
 ### `httptest`
 
-- A convenient way of creating test servers so you can have reliable and controllable tests.
-- Uses the same interfaces as the "real" `net/http` servers which is consistent and less for you to learn.
+- Удобный способ поднимать тестовые серверы, чтобы тесты были надёжными и управляемыми.
+- Использует те же интерфейсы, что и «настоящие» серверы `net/http`: всё единообразно, и учить меньше.

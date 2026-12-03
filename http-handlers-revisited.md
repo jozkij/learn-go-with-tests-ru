@@ -1,26 +1,26 @@
-# Revisiting HTTP Handlers
+# Ещё раз об HTTP-обработчиках
 
-[**You can find all the code here**](https://github.com/quii/learn-go-with-tests/tree/main/q-and-a/http-handlers-revisited)
+[**Весь код можно найти здесь**](https://github.com/quii/learn-go-with-tests/tree/main/q-and-a/http-handlers-revisited)
 
-This book already has a chapter on [testing a HTTP handler](http-server.md) but this will feature a broader discussion on designing them, so they are simple to test.
+В книге уже есть глава о [тестировании HTTP-обработчика](http-server.md), но здесь мы шире поговорим о том, как их проектировать, чтобы их было легко тестировать.
 
-We'll take a look at a real example and how we can improve how it's designed by applying principles such as single responsibility principle and separation of concerns. These principles can be realised by using [interfaces](structs-methods-and-interfaces.md) and [dependency injection](dependency-injection.md). By doing this we'll show how testing handlers is actually quite trivial.
+Возьмём реальный пример и посмотрим, как улучшить его дизайн с помощью таких принципов, как принцип единственной ответственности и разделение ответственности. Воплотить эти принципы помогут [интерфейсы](structs-methods-and-interfaces.md) и [внедрение зависимостей](dependency-injection.md). А заодно увидим, что тестировать обработчики на самом деле совсем несложно.
 
-![Common question in Go community illustrated](.gitbook/assets/amazing-art.png)
+![Частый вопрос в Go-сообществе в картинках](.gitbook/assets/amazing-art.png)
 
-Testing HTTP handlers seems to be a recurring question in the Go community, and I think it points to a wider problem of people misunderstanding how to design them.
+Как тестировать HTTP-обработчики — вопрос, который в Go-сообществе всплывает снова и снова. Мне кажется, за ним стоит более общая проблема: люди не понимают, как эти обработчики проектировать.
 
-So often people's difficulties with testing stems from the design of their code rather than the actual writing of tests. As I stress so often in this book:
+Очень часто трудности с тестированием вызваны дизайном кода, а не самим написанием тестов. Как я не устаю повторять в этой книге:
 
-> If your tests are causing you pain, listen to that signal and think about the design of your code.
+> Если тесты причиняют вам боль, прислушайтесь к этому сигналу и подумайте о дизайне своего кода.
 
-## An example
+## Пример
 
-[Santosh Kumar tweeted me](https://twitter.com/sntshk/status/1255559003339284481)
+[Сантош Кумар написал мне в Twitter](https://twitter.com/sntshk/status/1255559003339284481)
 
-> How do I test a http handler which has mongodb dependency?
+> Как протестировать HTTP-обработчик, который зависит от MongoDB?
 
-Here is the code
+Вот код
 
 ```go
 func Registration(w http.ResponseWriter, r *http.Request) {
@@ -91,62 +91,62 @@ func Registration(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Let's just list all the things this one function has to do:
+Давайте просто перечислим всё, что приходится делать одной этой функции:
 
-1. Write HTTP responses, send headers, status codes, etc.
-2. Decode the request's body into a `User`
-3. Connect to a database (and all the details around that)
-4. Query the database and applying some business logic depending on the result
-5. Generate a password
-6. Insert a record
+1. Записывать HTTP-ответы, отправлять заголовки, коды статуса и т. д.
+2. Декодировать тело запроса в `User`
+3. Подключаться к базе данных (со всеми сопутствующими подробностями)
+4. Делать запрос к базе и в зависимости от результата применять бизнес-логику
+5. Генерировать пароль
+6. Вставлять запись
 
-This is too much.
+Это слишком много.
 
-## What is a HTTP Handler and what should it do ?
+## Что такое HTTP-обработчик и что он должен делать?
 
-Forgetting specific Go details for a moment, no matter what language I've worked in what has always served me well is thinking about the [separation of concerns](https://en.wikipedia.org/wiki/Separation_of_concerns) and the [single responsibility principle](https://en.wikipedia.org/wiki/Single-responsibility_principle).
+Если на минуту забыть о деталях Go, то, на каком бы языке я ни работал, меня всегда выручало мышление в терминах [разделения ответственности](https://en.wikipedia.org/wiki/Separation_of_concerns) и [принципа единственной ответственности](https://en.wikipedia.org/wiki/Single-responsibility_principle).
 
-This can be quite tricky to apply depending on the problem you're solving. What exactly _is_ a responsibility?
+Применять их бывает непросто — смотря какую задачу вы решаете. Что вообще _такое_ ответственность?
 
-The lines can blur depending on how abstractly you're thinking and sometimes your first guess might not be right.
+Границы могут размываться в зависимости от того, насколько абстрактно вы мыслите, и первая догадка не всегда оказывается верной.
 
-Thankfully with HTTP handlers I feel like I have a pretty good idea what they should do, no matter what project I've worked on:
+К счастью, насчёт HTTP-обработчиков у меня, кажется, есть довольно чёткое представление о том, что они должны делать, — независимо от проекта:
 
-1. Accept a HTTP request, parse and validate it.
-2. Call some `ServiceThing` to do `ImportantBusinessLogic` with the data I got from step 1.
-3. Send an appropriate `HTTP` response depending on what `ServiceThing` returns.
+1. Принять HTTP-запрос, распарсить и провалидировать его.
+2. Вызвать какой-нибудь `ServiceThing`, чтобы тот выполнил `ImportantBusinessLogic` с данными из шага 1.
+3. Отправить подходящий `HTTP`-ответ в зависимости от того, что вернул `ServiceThing`.
 
-I'm not saying every HTTP handler _ever_ should have roughly this shape, but 99 times out of 100 that seems to be the case for me.
+Я не утверждаю, что _абсолютно каждый_ HTTP-обработчик должен выглядеть примерно так, но у меня так выходит в 99 случаях из 100.
 
-When you separate these concerns:
+Когда вы разделяете эти ответственности:
 
-* Testing handlers becomes a breeze and is focused a small number of concerns.
-* Importantly testing `ImportantBusinessLogic` no longer has to concern itself with `HTTP`, you can test the business logic cleanly.
-* You can use `ImportantBusinessLogic` in other contexts without having to modify it.
-* If `ImportantBusinessLogic` changes what it does, so long as the interface remains the same you don't have to change your handlers.
+* Тестировать обработчики становится проще простого, и тесты сосредоточены на небольшом числе задач.
+* Что важно, тестам `ImportantBusinessLogic` больше не нужно возиться с `HTTP` — бизнес-логику можно тестировать в чистом виде.
+* `ImportantBusinessLogic` можно использовать в других контекстах, не меняя её.
+* Если `ImportantBusinessLogic` начнёт делать что-то иначе, а интерфейс останется прежним, обработчики менять не придётся.
 
-## Go's Handlers
+## Обработчики в Go
 
 [`http.HandlerFunc`](https://golang.org/pkg/net/http/#HandlerFunc)
 
-> The HandlerFunc type is an adapter to allow the use of ordinary functions as HTTP handlers.
+> Тип HandlerFunc — это адаптер, который позволяет использовать обычные функции в качестве HTTP-обработчиков.
 
 `type HandlerFunc func(ResponseWriter, *Request)`
 
-Reader, take a breath and look at the code above. What do you notice?
+Читатель, переведите дух и посмотрите на код выше. Что вы замечаете?
 
-**It is a function that takes some arguments**
+**Это функция, которая принимает аргументы**
 
-There's no framework magic, no annotations, no magic beans, nothing.
+Никакой магии фреймворков, никаких аннотаций, никаких волшебных бинов — ничего.
 
-It's just a function, _and we know how to test functions_.
+Это просто функция, _а функции мы тестировать умеем_.
 
-It fits in nicely with the commentary above:
+И это хорошо согласуется со сказанным выше:
 
-* It takes a [`http.Request`](https://golang.org/pkg/net/http/#Request) which is just a bundle of data for us to inspect, parse and validate.
-* > [A `http.ResponseWriter` interface is used by an HTTP handler to construct an HTTP response.](https://golang.org/pkg/net/http/#ResponseWriter)
+* Она принимает [`http.Request`](https://golang.org/pkg/net/http/#Request) — просто набор данных, который мы изучаем, парсим и валидируем.
+* > [Интерфейс `http.ResponseWriter` используется HTTP-обработчиком для формирования HTTP-ответа.](https://golang.org/pkg/net/http/#ResponseWriter)
 
-### Super basic example test
+### Совсем простой пример теста
 
 ```go
 func Teapot(res http.ResponseWriter, req *http.Request) {
@@ -165,37 +165,37 @@ func TestTeapotHandler(t *testing.T) {
 }
 ```
 
-To test our function, we _call_ it.
+Чтобы протестировать функцию, мы её _вызываем_.
 
-For our test we pass a `httptest.ResponseRecorder` as our `http.ResponseWriter` argument, and our function will use it to write the `HTTP` response. The recorder will record (or _spy_ on) what was sent, and then we can make our assertions.
+В тесте мы передаём в качестве аргумента `http.ResponseWriter` объект `httptest.ResponseRecorder`, и функция записывает в него `HTTP`-ответ. Рекордер запоминает (или, если угодно, _шпионит_ за тем), что было отправлено, а потом мы делаем проверки.
 
-## Calling a `ServiceThing` in our handler
+## Вызываем `ServiceThing` в обработчике
 
-A common complaint about TDD tutorials is that they're always "too simple" and not "real world enough". My answer to that is:
+Туториалы по TDD часто ругают за то, что они всегда «слишком простые» и «далеки от реальной жизни». Мой ответ на это:
 
-> Wouldn't it be nice if all your code was simple to read and test like the examples you mention?
+> А разве не здорово было бы, если бы весь ваш код читался и тестировался так же просто, как эти примеры?
 
-This is one of the biggest challenges we face but need to keep striving for. It _is possible_ (although not necessarily easy) to design code, so it can be simple to read and test if we practice and apply good software engineering principles.
+Это одна из главных трудностей, с которыми мы сталкиваемся, но к этому нужно стремиться и дальше. Код _можно_ спроектировать так, чтобы его было просто читать и тестировать (хоть это и не обязательно легко), — если практиковаться и применять хорошие инженерные принципы.
 
-Recapping what the handler from earlier does:
+Напомню, что делает обработчик, который мы видели раньше:
 
-1. Write HTTP responses, send headers, status codes, etc.
-2. Decode the request's body into a `User`
-3. Connect to a database (and all the details around that)
-4. Query the database and applying some business logic depending on the result
-5. Generate a password
-6. Insert a record
+1. Записывает HTTP-ответы, отправляет заголовки, коды статуса и т. д.
+2. Декодирует тело запроса в `User`
+3. Подключается к базе данных (со всеми сопутствующими подробностями)
+4. Делает запрос к базе и в зависимости от результата применяет бизнес-логику
+5. Генерирует пароль
+6. Вставляет запись
 
-Taking the idea of a more ideal separation of concerns I'd want it to be more like:
+Если разделить ответственность получше, мне хотелось бы чего-то такого:
 
-1. Decode the request's body into a `User`
-2. Call a `UserService.Register(user)` (this is our `ServiceThing`)
-3. If there's an error act on it (the example always sends a `400 BadRequest` which I don't think is right), I'll just have a catch-all handler of a `500 Internal Server Error` _for now_. I must stress that returning `500` for all errors makes for a terrible API! Later on we can make the error handling more sophisticated, perhaps with [error types](error-types.md).
-4. If there's no error, `201 Created` with the ID as the response body (again for terseness/laziness)
+1. Декодировать тело запроса в `User`
+2. Вызвать `UserService.Register(user)` (это и есть наш `ServiceThing`)
+3. Если произошла ошибка, отреагировать на неё (в примере всегда отправляется `400 BadRequest`, что, по-моему, неправильно). _Пока что_ я просто сделаю общий обработчик на все случаи, который возвращает `500 Internal Server Error`. Подчеркну: если возвращать `500` на любые ошибки, получится ужасный API! Позже обработку ошибок можно сделать изощрённее, например с помощью [типов ошибок](error-types.md).
+4. Если ошибки нет — `201 Created` с ID в теле ответа (опять же ради краткости и из лени)
 
-For the sake of brevity I won't go over the usual TDD process, check all the other chapters for examples.
+Для краткости я не буду проходить обычный процесс TDD — примеры есть во всех остальных главах.
 
-### New design
+### Новый дизайн
 
 ```go
 type UserService interface {
@@ -237,17 +237,17 @@ func (u *UserServer) RegisterUser(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Our `RegisterUser` method matches the shape of `http.HandlerFunc` so we're good to go. We've attached it as a method on a new type `UserServer` which contains a dependency on a `UserService` which is captured as an interface.
+Метод `RegisterUser` совпадает по форме с `http.HandlerFunc`, так что можно двигаться дальше. Мы сделали его методом нового типа `UserServer`, который зависит от `UserService`, описанного интерфейсом.
 
-Interfaces are a fantastic way to ensure our `HTTP` concerns are decoupled from any specific implementation; we can just call the method on the dependency, and we don't have to care _how_ a user gets registered.
+Интерфейсы — отличный способ отвязать наши `HTTP`-задачи от любой конкретной реализации. Мы просто вызываем метод зависимости, и нам не нужно знать, _как_ именно регистрируется пользователь.
 
-If you wish to explore this approach in more detail following TDD read the [Dependency Injection](dependency-injection.md) chapter and the [HTTP Server chapter of the "Build an application" section](http-server.md).
+Если хотите подробнее разобрать этот подход в духе TDD, прочитайте главу [«Внедрение зависимостей»](dependency-injection.md) и [главу «HTTP-сервер» из раздела «Создаём приложение»](http-server.md).
 
-Now that we've decoupled ourselves from any specific implementation detail around registration writing the code for our handler is straightforward and follows the responsibilities described earlier.
+Теперь, когда мы отвязались от деталей реализации регистрации, код обработчика пишется просто и следует обязанностям, которые мы описали раньше.
 
-### The tests!
+### Тесты!
 
-This simplicity is reflected in our tests.
+Эта простота отражается и в тестах.
 
 ```go
 type MockUserService struct {
@@ -323,15 +323,15 @@ func TestRegisterUser(t *testing.T) {
 }
 ```
 
-Now our handler isn't coupled to a specific implementation of storage it is trivial for us to write a `MockUserService` to help us write simple, fast unit tests to exercise the specific responsibilities it has.
+Раз обработчик не привязан к конкретной реализации хранилища, написать `MockUserService` проще простого. С ним получаются простые и быстрые юнит-тесты, которые проверяют именно те обязанности, что есть у обработчика.
 
-### What about the database code? You're cheating!
+### А как же код базы данных? Это жульничество!
 
-This is all very deliberate. We don't want HTTP handlers concerned with our business logic, databases, connections, etc.
+Всё это сделано совершенно сознательно. Мы не хотим, чтобы HTTP-обработчики занимались бизнес-логикой, базами данных, соединениями и т. п.
 
-By doing this we have liberated the handler from messy details, we've _also_ made it easier to test our persistence layer and business logic as it is also no longer coupled to irrelevant HTTP details.
+Так мы освободили обработчик от грязных подробностей, а _заодно_ упростили тестирование слоя хранения и бизнес-логики: они тоже больше не завязаны на не относящиеся к ним детали HTTP.
 
-All we need to do is now implement our `UserService` using whatever database we want to use
+Теперь нужно лишь реализовать `UserService` на той базе данных, которую мы хотим использовать
 
 ```go
 type MongoUserService struct {
@@ -349,7 +349,7 @@ func (m MongoUserService) Register(user User) (insertedID string, err error) {
 }
 ```
 
-We can test this separately and once we're happy in `main` we can snap these two units together for our working application.
+Это можно протестировать отдельно, а когда всё нас устроит, в `main` мы соединим эти два модуля и получим работающее приложение.
 
 ```go
 func main() {
@@ -359,20 +359,20 @@ func main() {
 }
 ```
 
-### A more robust and extensible design with little effort
+### Более надёжный и расширяемый дизайн почти без усилий
 
-These principles not only make our lives easier in the short-term they make the system easier to extend in the future.
+Эти принципы не только упрощают нам жизнь в краткосрочной перспективе, но и облегчают расширение системы в будущем.
 
-It wouldn't be surprising that further iterations of this system we'd want to email the user a confirmation of registration.
+Неудивительно, если в следующих итерациях мы захотим отправлять пользователю письмо с подтверждением регистрации.
 
-With the old design we'd have to change the handler _and_ the surrounding tests. This is often how parts of code become unmaintainable, more and more functionality creeps in because it's already _designed_ that way; for the "HTTP handler" to handle... everything!
+При старом дизайне пришлось бы менять обработчик _и_ тесты вокруг него. Именно так части кода часто и становятся несопровождаемыми: туда пролезает всё больше и больше функциональности, потому что так уже _задумано_ — «HTTP-обработчик» обрабатывает... всё!
 
-By separating concerns using an interface we don't have to edit the handler _at all_ because it's not concerned with the business logic around registration.
+Раз мы разделили ответственность через интерфейс, обработчик _вообще_ не придётся трогать: бизнес-логика регистрации его не касается.
 
-## Wrapping up
+## Подводим итоги
 
-Testing Go's HTTP handlers is not challenging, but designing good software can be!
+Тестировать HTTP-обработчики в Go несложно, а вот проектировать хороший софт — бывает!
 
-People make the mistake of thinking HTTP handlers are special and throw out good software engineering practices when writing them which then makes testing them challenging.
+Люди ошибочно считают HTTP-обработчики чем-то особенным и, когда пишут их, забывают о хороших инженерных практиках, — а потом тестировать их становится трудно.
 
-Reiterating again; **Go's http handlers are just functions**. If you write them like you would other functions, with clear responsibilities, and a good separation of concerns you will have no trouble testing them, and your codebase will be healthier for it.
+Повторю ещё раз: **HTTP-обработчики в Go — это просто функции**. Если писать их так же, как другие функции, с понятной ответственностью и хорошим разделением задач, никаких проблем с тестированием не будет, а кодовая база от этого только оздоровеет.

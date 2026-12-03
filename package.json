@@ -1,0 +1,11 @@
+{
+  "name": "learn-go-with-tests-ru",
+  "private": true,
+  "scripts": {
+    "serve": "honkit serve --port 4000",
+    "build": "honkit build . _book"
+  },
+  "devDependencies": {
+    "honkit": "6.2.2"
+  }
+}

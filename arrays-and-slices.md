@@ -1,19 +1,19 @@
-# Arrays and slices
+# Массивы и слайсы
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/arrays)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/arrays)**
 
-Arrays allow you to store multiple elements of the same type in a variable in
-a particular order.
+Массивы позволяют хранить в одной переменной несколько элементов одного типа
+в определённом порядке.
 
-When you have arrays, it is very common to have to iterate over them. So let's
-use [our new-found knowledge of `for`](iteration.md) to make a `Sum` function. `Sum` will
-take an array of numbers and return the total.
+Раз есть массивы, то почти наверняка придётся по ним итерироваться. Так что давайте
+применим [свежие знания о `for`](iteration.md) и напишем функцию `Sum`. `Sum`
+принимает массив чисел и возвращает их сумму.
 
-Let's use our TDD skills
+Пускаем в ход навыки TDD.
 
-## Write the test first
+## Сначала пишем тест
 
-Create a new folder to work in. Create a new file called `sum_test.go` and insert the following:
+Создайте новую папку для работы, а в ней — файл `sum_test.go` со следующим содержимым:
 
 ```go
 package main
@@ -33,33 +33,32 @@ func TestSum(t *testing.T) {
 }
 ```
 
-Arrays have a _fixed capacity_ which you define when you declare the variable.
-We can initialize an array in two ways:
+У массивов _фиксированная ёмкость_, и задаётся она при объявлении переменной.
+Инициализировать массив можно двумя способами:
 
-* \[N\]type{value1, value2, ..., valueN} e.g. `numbers := [5]int{1, 2, 3, 4, 5}`
-* \[...\]type{value1, value2, ..., valueN} e.g. `numbers := [...]int{1, 2, 3, 4, 5}`
+* \[N\]тип{значение1, значение2, ..., значениеN}, например `numbers := [5]int{1, 2, 3, 4, 5}`
+* \[...\]тип{значение1, значение2, ..., значениеN}, например `numbers := [...]int{1, 2, 3, 4, 5}`
 
-It is sometimes useful to also print the inputs to the function in the error message.
-Here, we are using the `%v` placeholder to print the "default" format, which works well for arrays.
+Иногда полезно выводить в сообщении об ошибке ещё и входные данные функции.
+Здесь мы используем плейсхолдер `%v`, который печатает значение в формате «по умолчанию» — для массивов это как раз то, что нужно.
 
-[Read more about the format strings](https://golang.org/pkg/fmt/)
+[Подробнее о форматных строках](https://golang.org/pkg/fmt/)
 
-## Try to run the test
+## Пробуем запустить тест
 
-If you had initialized go mod with `go mod init main` you will be presented with an error
-`_testmain.go:13:2: cannot import "main"`. This is because according to common practice,
-package main will only contain integration of other packages and not unit-testable code and
-hence Go will not allow you to import a package with name `main`.
+Если вы инициализировали модуль командой `go mod init main`, то увидите ошибку
+`_testmain.go:13:2: cannot import "main"`. Дело в том, что по общепринятой практике
+пакет main только связывает между собой другие пакеты и не содержит кода, который можно
+покрыть юнит-тестами. Поэтому Go не даёт импортировать пакет с именем `main`.
 
-To fix this, you can rename the main module in `go.mod` to any other name.
+Чтобы это исправить, переименуйте модуль в `go.mod` во что-нибудь другое.
 
-Once the above error is fixed, if you run `go test` the compiler will fail with the familiar
-`./sum_test.go:10:15: undefined: Sum` error. Now we can proceed with writing the actual method
-to be tested.
+Когда с этой ошибкой разберётесь, `go test` упадёт на компиляции с уже знакомой ошибкой
+`./sum_test.go:10:15: undefined: Sum`. Теперь можно писать сам тестируемый метод.
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-In `sum.go`
+В `sum.go`
 
 ```go
 package main
@@ -69,11 +68,11 @@ func Sum(numbers [5]int) int {
 }
 ```
 
-Your test should now fail with _a clear error message_
+Теперь тест должен упасть с _понятным сообщением об ошибке_
 
 `sum_test.go:13: got 0 want 15 given, [1 2 3 4 5]`
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func Sum(numbers [5]int) int {
@@ -85,13 +84,13 @@ func Sum(numbers [5]int) int {
 }
 ```
 
-To get the value out of an array at a particular index, just use `array[index]`
-syntax. In this case, we are using `for` to iterate 5 times to work through the
-array and add each item onto `sum`.
+Чтобы достать значение из массива по индексу, используйте синтаксис `array[index]`.
+Здесь мы с помощью `for` делаем 5 итераций, проходим по массиву
+и прибавляем каждый элемент к `sum`.
 
-## Refactor
+## Рефакторинг
 
-Let's introduce [`range`](https://gobyexample.com/range) to help clean up our code
+Давайте наведём порядок в коде с помощью [`range`](https://gobyexample.com/range)
 
 ```go
 func Sum(numbers [5]int) int {
@@ -103,31 +102,31 @@ func Sum(numbers [5]int) int {
 }
 ```
 
-`range` lets you iterate over an array. On each iteration, `range` returns two values - the index and the value.
-We are choosing to ignore the index value by using `_` [blank identifier](https://golang.org/doc/effective_go.html#blank).
+`range` позволяет пройтись по массиву. На каждой итерации `range` возвращает два значения — индекс и значение.
+Индекс нам не нужен, поэтому мы игнорируем его с помощью `_` — [пустого идентификатора](https://golang.org/doc/effective_go.html#blank).
 
-### Arrays and their type
+### Массивы и их тип
 
-An interesting property of arrays is that the size is encoded in its type. If you try
-to pass an `[4]int` into a function that expects `[5]int`, it won't compile.
-They are different types so it's just the same as trying to pass a `string` into
-a function that wants an `int`.
+У массивов есть интересное свойство: размер входит в их тип. Если попробовать
+передать `[4]int` в функцию, которая ждёт `[5]int`, код не скомпилируется.
+Это разные типы, так что это ровно то же самое, что передать `string` в функцию,
+которой нужен `int`.
 
-You may be thinking it's quite cumbersome that arrays have a fixed length, and most
-of the time you probably won't be using them!
+Наверное, вы думаете, что фиксированная длина массивов — это довольно неудобно. И скорее всего,
+пользоваться ими вы будете нечасто!
 
-Go has _slices_ which do not encode the size of the collection and instead can
-have any size.
+В Go есть _слайсы_: их размер не зашит в тип, и он может быть
+каким угодно.
 
-The next requirement will be to sum collections of varying sizes.
+Следующее требование — суммировать коллекции разного размера.
 
-## Write the test first
+## Сначала пишем тест
 
-We will now use the [slice type][slice] which allows us to have collections of
-any size. The syntax is very similar to arrays, you just omit the size when
-declaring them
+Теперь мы воспользуемся [типом слайса][slice], который позволяет работать с коллекциями
+любого размера. Синтаксис очень похож на массивы, просто при объявлении
+размер не указывается
 
-`mySlice := []int{1,2,3}` rather than `myArray := [3]int{1,2,3}`
+`mySlice := []int{1,2,3}` вместо `myArray := [3]int{1,2,3}`
 
 ```go
 func TestSum(t *testing.T) {
@@ -157,22 +156,22 @@ func TestSum(t *testing.T) {
 }
 ```
 
-## Try and run the test
+## Пробуем запустить тест
 
-This does not compile
+Не компилируется
 
 `./sum_test.go:22:13: cannot use numbers (type []int) as type [5]int in argument to Sum`
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-The problem here is we can either
+Варианта тут два:
 
-* Break the existing API by changing the argument to `Sum` to be a slice rather
-  than an array. When we do this, we will potentially ruin
-  someone's day because our _other_ test will no longer compile!
-* Create a new function
+* Сломать существующий API: поменять аргумент `Sum` с массива на слайс.
+  Так мы, возможно, испортим кому-то день, потому что наш _другой_ тест
+  перестанет компилироваться!
+* Написать новую функцию
 
-In our case, no one else is using our function, so rather than having two functions to maintain, let's have just one.
+В нашем случае функцией больше никто не пользуется, так что не будем плодить две функции, которые придётся поддерживать, — оставим одну.
 
 ```go
 func Sum(numbers []int) int {
@@ -184,16 +183,16 @@ func Sum(numbers []int) int {
 }
 ```
 
-If you try to run the tests they will still not compile, you will have to change the first test to pass in a slice rather than an array.
+Если сейчас запустить тесты, они всё ещё не скомпилируются: первый тест нужно поправить, чтобы он передавал слайс, а не массив.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-It turns out that fixing the compiler problems were all we need to do here and the tests pass!
+Оказывается, достаточно было исправить ошибки компиляции — и тесты проходят!
 
-## Refactor
+## Рефакторинг
 
-We already refactored `Sum` - all we did was replace arrays with slices, so no extra changes are required.
-Remember that we must not neglect our test code in the refactoring stage - we can further improve our `Sum` tests.
+`Sum` мы уже отрефакторили: всего-то заменили массивы на слайсы, так что больше ничего менять не нужно.
+Но помните: на этапе рефакторинга нельзя забывать и про тестовый код — тесты `Sum` можно улучшить.
 
 ```go
 func TestSum(t *testing.T) {
@@ -223,48 +222,48 @@ func TestSum(t *testing.T) {
 }
 ```
 
-It is important to question the value of your tests. It should not be a goal to
-have as many tests as possible, but rather to have as much _confidence_ as
-possible in your code base. Having too many tests can turn in to a real problem
-and it just adds more overhead in maintenance. **Every test has a cost**.
+Важно задаваться вопросом, какую ценность приносят ваши тесты. Цель не в том,
+чтобы написать как можно больше тестов, а в том, чтобы быть как можно более
+_уверенным_ в своём коде. Слишком много тестов — это уже настоящая проблема:
+их ведь тоже надо поддерживать. **У каждого теста есть цена**.
 
-In our case, you can see that having two tests for this function is redundant.
-If it works for a slice of one size it's very likely it'll work for a slice of
-any size \(within reason\).
+В нашем случае два теста для этой функции — это лишнее.
+Если она работает для слайса одного размера, то почти наверняка заработает и для слайса
+любого размера \(в разумных пределах\).
 
-Go's built-in testing toolkit features a [coverage tool](https://blog.golang.org/cover).
-Whilst striving for 100% coverage should not be your end goal, the coverage tool can help
-identify areas of your code not covered by tests. If you have been strict with TDD,
-it's quite likely you'll have close to 100% coverage anyway.
+Во встроенный в Go набор инструментов для тестирования входит [инструмент для измерения покрытия](https://blog.golang.org/cover).
+Стремиться к 100% покрытию как к конечной цели не стоит, но этот инструмент помогает
+найти места в коде, которые не покрыты тестами. Если вы строго следовали TDD,
+то покрытие у вас, скорее всего, и так будет близко к 100%.
 
-Try running
+Попробуйте запустить
 
 `go test -cover`
 
-You should see
+Вы должны увидеть
 
 ```bash
 PASS
 coverage: 100.0% of statements
 ```
 
-Now delete one of the tests and check the coverage again.
+Теперь удалите один из тестов и снова проверьте покрытие.
 
-Now that we are happy we have a well-tested function you should commit your
-great work before taking on the next challenge.
+Раз уж у нас получилась хорошо протестированная функция, самое время закоммитить
+отличную работу, прежде чем браться за следующую задачу.
 
-We need a new function called `SumAll` which will take a varying number of
-slices, returning a new slice containing the totals for each slice passed in.
+Нам нужна новая функция `SumAll`. Она принимает произвольное количество
+слайсов и возвращает новый слайс с суммой каждого из них.
 
-For example
+Например,
 
-`SumAll([]int{1,2}, []int{0,9})` would return `[]int{3, 9}`
+`SumAll([]int{1,2}, []int{0,9})` вернёт `[]int{3, 9}`
 
-or
+или
 
-`SumAll([]int{1,1,1})` would return `[]int{3}`
+`SumAll([]int{1,1,1})` вернёт `[]int{3}`
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 func TestSumAll(t *testing.T) {
@@ -278,15 +277,15 @@ func TestSumAll(t *testing.T) {
 }
 ```
 
-## Try and run the test
+## Пробуем запустить тест
 
 `./sum_test.go:23:9: undefined: SumAll`
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-We need to define `SumAll` according to what our test wants.
+Нужно объявить `SumAll` так, как того требует тест.
 
-Go can let you write [_variadic functions_](https://gobyexample.com/variadic-functions) that can take a variable number of arguments.
+В Go можно писать [_вариативные функции_](https://gobyexample.com/variadic-functions), которые принимают переменное число аргументов.
 
 ```go
 func SumAll(numbersToSum ...[]int) []int {
@@ -294,19 +293,19 @@ func SumAll(numbersToSum ...[]int) []int {
 }
 ```
 
-This is valid, but our tests still won't compile!
+Код корректный, но тесты всё равно не компилируются!
 
 `./sum_test.go:26:9: invalid operation: got != want (slice can only be compared to nil)`
 
-Go does not let you use equality operators with slices. You _could_ write
-a function to iterate over each `got` and `want` slice and check their values,
-but what if we had a more convenient way to do this?
+Go не позволяет сравнивать слайсы операторами равенства. _Можно_ было бы написать
+функцию, которая проходит по слайсам `got` и `want` и сравнивает их значения,
+но что, если есть способ поудобнее?
 
-From Go 1.21, [slices](https://pkg.go.dev/slices#pkg-overview) standard package is available, which has [slices.Equal](https://pkg.go.dev/slices#Equal) function to do a simple shallow compare on slices, where you don't need to worry about the types like the above case.
-Note that this function expects the elements to be [comparable](https://pkg.go.dev/builtin#comparable).
-So, it can't be applied to slices with non-comparable elements like 2D slices.
+Начиная с Go 1.21 в стандартной библиотеке есть пакет [slices](https://pkg.go.dev/slices#pkg-overview), а в нём — функция [slices.Equal](https://pkg.go.dev/slices#Equal). Она делает простое поверхностное сравнение слайсов, и о типах, как в примере выше, думать не нужно.
+Учтите, что эта функция ожидает [сравнимые](https://pkg.go.dev/builtin#comparable) элементы.
+Поэтому к слайсам с несравнимыми элементами, например к двумерным слайсам, её не применить.
 
-Let's go ahead and put this into practice!
+Давайте опробуем это на практике!
 
 ```go
 func TestSumAll(t *testing.T) {
@@ -320,13 +319,13 @@ func TestSumAll(t *testing.T) {
 }
 ```
 
-You should have test output like the following:
+Вывод теста должен быть примерно таким:
 `sum_test.go:30: got [] want [3 9]`
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-What we need to do is iterate over the varargs, calculate the sum using our
-existing `Sum` function, then add it to the slice we will return
+Нужно пройтись по вариативным аргументам, посчитать сумму каждого с помощью
+уже готовой функции `Sum` и добавить её в слайс, который мы вернём
 
 ```go
 func SumAll(numbersToSum ...[]int) []int {
@@ -341,23 +340,23 @@ func SumAll(numbersToSum ...[]int) []int {
 }
 ```
 
-Lots of new things to learn!
+Сколько всего нового!
 
-There's a new way to create a slice. `make` allows you to create a slice with
-a starting capacity of the `len` of the `numbersToSum` we need to work through. The length of a slice is the number of elements it holds `len(mySlice)`, while the capacity is the number of elements it can hold in the underlying array `cap(mySlice)`, e.g., `make([]int, 0, 5)` creates a slice with length 0 and capacity 5.
+Вот ещё один способ создать слайс. `make` создаёт слайс с начальной ёмкостью,
+равной `len` слайса `numbersToSum`, который нам нужно обработать. Длина слайса `len(mySlice)` — это число элементов в нём, а ёмкость `cap(mySlice)` — сколько элементов поместится в лежащем под ним массиве. Например, `make([]int, 0, 5)` создаёт слайс длиной 0 и ёмкостью 5.
 
-You can index slices like arrays with `mySlice[N]` to get the value out or
-assign it a new value with `=`
+Слайсы можно индексировать так же, как массивы: `mySlice[N]` достаёт значение,
+а через `=` можно присвоить новое
 
-The tests should now pass.
+Теперь тесты должны пройти.
 
-## Refactor
+## Рефакторинг
 
-As mentioned, slices have a capacity. If you have a slice with a capacity of
-2 and try to do `mySlice[10] = 1` you will get a _runtime_ error.
+Как уже говорилось, у слайсов есть ёмкость. Если у слайса ёмкость 2,
+а вы попробуете сделать `mySlice[10] = 1`, то получите ошибку _во время выполнения_.
 
-However, you can use the `append` function which takes a slice and a new value,
-then returns a new slice with all the items in it.
+Зато можно воспользоваться функцией `append`: она принимает слайс и новое значение
+и возвращает новый слайс со всеми элементами.
 
 ```go
 func SumAll(numbersToSum ...[]int) []int {
@@ -370,14 +369,14 @@ func SumAll(numbersToSum ...[]int) []int {
 }
 ```
 
-In this implementation, we are worrying less about capacity. We start with an
-empty slice `sums` and append to it the result of `Sum` as we work through the varargs.
+В этой реализации о ёмкости можно особо не беспокоиться. Мы начинаем с
+пустого слайса `sums` и по мере прохода по вариативным аргументам добавляем в него результат `Sum`.
 
-Our next requirement is to change `SumAll` to `SumAllTails`, where it will
-calculate the totals of the "tails" of each slice. The tail of a collection is
-all items in the collection except the first one \(the "head"\).
+Следующее требование — превратить `SumAll` в `SumAllTails`, которая
+считает суммы «хвостов» каждого слайса. Хвост коллекции — это
+все её элементы, кроме первого \(«головы»\).
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 func TestSumAllTails(t *testing.T) {
@@ -390,17 +389,17 @@ func TestSumAllTails(t *testing.T) {
 }
 ```
 
-## Try and run the test
+## Пробуем запустить тест
 
 `./sum_test.go:26:9: undefined: SumAllTails`
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Rename the function to `SumAllTails` and re-run the test
+Переименуйте функцию в `SumAllTails` и запустите тест ещё раз
 
 `sum_test.go:30: got [3 9] want [2 9]`
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func SumAllTails(numbersToSum ...[]int) []int {
@@ -414,21 +413,21 @@ func SumAllTails(numbersToSum ...[]int) []int {
 }
 ```
 
-Slices can be sliced! The syntax is `slice[low:high]`. If you omit the value on
-one of the sides of the `:` it captures everything to that side of it. In our
-case, we are saying "take from 1 to the end" with `numbers[1:]`. You may wish to
-spend some time writing other tests around slices and experiment with the
-slice operator to get more familiar with it.
+Слайсы можно нарезать! Синтаксис такой: `slice[low:high]`. Если опустить значение
+с одной из сторон от `:`, захватится всё до конца в эту сторону. У нас
+`numbers[1:]` означает «бери всё с первого элемента и до конца». Стоит потратить
+немного времени: напишите ещё несколько тестов на слайсы и поэкспериментируйте
+с оператором среза, чтобы освоиться.
 
-## Refactor
+## Рефакторинг
 
-Not a lot to refactor this time.
+На этот раз рефакторить особо нечего.
 
-What do you think would happen if you passed in an empty slice into our
-function? What is the "tail" of an empty slice? What happens when you tell Go to
-capture all elements from `myEmptySlice[1:]`?
+Как думаете, что будет, если передать в нашу функцию пустой слайс?
+Какой «хвост» у пустого слайса? Что случится, если попросить Go
+взять все элементы `myEmptySlice[1:]`?
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 func TestSumAllTails(t *testing.T) {
@@ -454,19 +453,19 @@ func TestSumAllTails(t *testing.T) {
 }
 ```
 
-## Try and run the test
+## Пробуем запустить тест
 
 ```text
 panic: runtime error: slice bounds out of range [recovered]
     panic: runtime error: slice bounds out of range
 ```
 
-Oh no! It's important to note that while the test _has compiled_, it _has a runtime error_.
+Ой-ой! Обратите внимание: тест _скомпилировался_, но _упал во время выполнения_.
 
-Compile time errors are our friend because they help us write software that works,
-runtime errors are our enemies because they affect our users.
+Ошибки компиляции — наши друзья: они помогают писать работающий софт.
+Ошибки во время выполнения — наши враги: от них страдают пользователи.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func SumAllTails(numbersToSum ...[]int) []int {
@@ -484,9 +483,9 @@ func SumAllTails(numbersToSum ...[]int) []int {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-Our tests have some repeated code around the assertions again, so let's extract those into a function.
+В тестах снова повторяется код проверок, так что давайте вынесем его в функцию.
 
 ```go
 func TestSumAllTails(t *testing.T) {
@@ -513,51 +512,51 @@ func TestSumAllTails(t *testing.T) {
 }
 ```
 
-We could've created a new function `checkSums` like we normally do, but in this case, we're showing a new technique, assigning a function to a variable. It might look strange but, it's no different to assigning a variable to a `string`, or an `int`, functions in effect are values too.
+Можно было бы, как обычно, объявить отдельную функцию `checkSums`, но здесь мы показываем новый приём: присваиваем функцию переменной. Выглядит странно, но по сути это ничем не отличается от присваивания переменной значения типа `string` или `int`: функции — тоже значения.
 
-It's not shown here, but this technique can be useful when you want to bind a function to other local variables in "scope" (e.g between some `{}`). It also allows you to reduce the surface area of your API.
+Здесь это не показано, но такой приём полезен, когда нужно связать функцию с другими локальными переменными в «области видимости» (например, между какими-нибудь `{}`). Ещё он помогает уменьшить поверхность API.
 
-By defining this function inside the test, it cannot be used by other functions in this package. Hiding variables and functions that don't need to be exported is an important design consideration.
+Раз функция объявлена внутри теста, другие функции этого пакета не смогут ею воспользоваться. Прятать переменные и функции, которые не нужно экспортировать, — важное соображение при проектировании.
 
-A handy side-effect of this is this adds a little type-safety to our code. If
-a developer mistakenly adds a new test with `checkSums(t, got, "dave")` the compiler
-will stop them in their tracks.
+Приятный побочный эффект — немного больше типобезопасности. Если
+разработчик по ошибке добавит новый тест с `checkSums(t, got, "dave")`, компилятор
+тут же его остановит.
 
 ```bash
 $ go test
 ./sum_test.go:52:21: cannot use "dave" (type string) as type []int in argument to checkSums
 ```
 
-## Wrapping up
+## Подводим итоги
 
-We have covered
+Мы разобрали
 
-* Arrays
-* Slices
-  * The various ways to make them
-  * How they have a _fixed_ capacity but you can create new slices from old ones
-    using `append`
-  * How to slice, slices!
-* `len` to get the length of an array or slice
-* Test coverage tool
-* `slices.Equal` and why it is needed instead of regular equality operators
+* Массивы
+* Слайсы
+  * Разные способы их создавать
+  * Почему ёмкость у них _фиксированная_, но из старых слайсов можно получать новые
+    с помощью `append`
+  * Как нарезать слайсы!
+* `len` — длину массива или слайса
+* Инструмент для измерения покрытия тестами
+* `slices.Equal` и почему без него не обойтись вместо обычных операторов равенства
 
-We've used slices and arrays with integers but they work with any other type
-too, including arrays/slices themselves. So you can declare a variable of
-`[][]string` if you need to.
+Мы работали со слайсами и массивами целых чисел, но они подходят и для любого другого типа,
+в том числе для самих массивов и слайсов. Так что при необходимости можно объявить переменную типа
+`[][]string`.
 
-[Check out the Go blog post on slices][blog-slice] for an in-depth look into
-slices. Try writing more tests to solidify what you learn from reading it.
+[Загляните в статью о слайсах в блоге Go][blog-slice] — там они разобраны во всех
+подробностях. Попробуйте написать побольше тестов, чтобы закрепить прочитанное.
 
-Another handy way to experiment with Go other than writing tests is the Go
-playground. You can try most things out and you can easily share your code if
-you need to ask questions. [I have made a go playground with a slice in it for you to experiment with.](https://play.golang.org/p/ICCWcRGIO68)
+Кроме тестов, с Go удобно экспериментировать в Go
+playground. Там можно попробовать почти что угодно и легко поделиться кодом, если
+нужно задать вопрос. [Я подготовил для вас playground со слайсом — экспериментируйте.](https://play.golang.org/p/ICCWcRGIO68)
 
-[Here is an example](https://play.golang.org/p/bTrRmYfNYCp) of slicing an array
-and how changing the slice affects the original array; but a "copy" of the slice
-will not affect the original array.
-[Another example](https://play.golang.org/p/Poth8JS28sc) of why it's a good idea
-to make a copy of a slice after slicing a very large slice.
+[Вот пример](https://play.golang.org/p/bTrRmYfNYCp) того, как нарезать массив
+и как изменение слайса влияет на исходный массив, а изменение «копии» слайса —
+нет.
+[Ещё один пример](https://play.golang.org/p/Poth8JS28sc) того, почему после нарезки
+очень большого слайса стоит сделать копию получившегося слайса.
 
 [for]: ../iteration.md#
 [blog-slice]: https://blog.golang.org/go-slices-usage-and-internals

@@ -1,97 +1,97 @@
-# Why unit tests and how to make them work for you
+# Зачем нужны юнит-тесты и как заставить их работать на вас
 
-[Here's a link to a video of me chatting about this topic](https://www.youtube.com/watch?v=Kwtit8ZEK7U)
+[Вот ссылка на видео, где я рассказываю об этом](https://www.youtube.com/watch?v=Kwtit8ZEK7U)
 
-If you're not into videos, here's wordy version of it.
+Если вы не любите видео, ниже — многословная версия.
 
-## Software 
+## Софт 
 
-The promise of software is that it can change. This is why it is called _soft_ ware, it is malleable compared to hardware. A great engineering team should be an amazing asset to a company, writing systems that can evolve with a business to keep delivering value. 
+Главное обещание софта в том, что его можно менять. Поэтому он и называется _soft_ ware: он мягкий и податливый, в отличие от hardware, «железа». Сильная инженерная команда должна быть для компании огромным активом: она пишет системы, которые развиваются вместе с бизнесом и продолжают приносить пользу. 
 
-So why are we so bad at it? How many projects do you hear about that outright fail? Or become "legacy" and have to be entirely re-written (and the re-writes often fail too!) 
+Так почему у нас это так плохо получается? Сколько вы слышали о проектах, которые с треском провалились? Или стали «легаси», и их пришлось целиком переписывать (а переписывание часто тоже проваливается!) 
 
-How does a software system "fail" anyway? Can't it just be changed until it's correct? That's what we're promised!
+И вообще, как софт может «провалиться»? Разве его нельзя просто менять, пока он не заработает правильно? Нам ведь именно это обещали!
 
-A lot of people are choosing Go to build systems because it has made a number of choices which one hopes will make it more legacy-proof. 
+Многие выбирают Go для своих систем, потому что в нём принят ряд решений, которые, хочется верить, защитят код от превращения в легаси. 
 
-- Compared to my previous life of Scala where [I described how it has enough rope to hang yourself](http://www.quii.dev/Scala_-_Just_enough_rope_to_hang_yourself), Go has only 25 keywords and _a lot_ of systems can be built from the standard library and a few other small libraries. The hope is that with Go you can write code and come back to it in 6 months time and it'll still make sense.
-- The tooling in respect to testing, benchmarking, linting & shipping is first class compared to most alternatives.
-- The standard library is brilliant.
-- Very fast compilation speed for tight feedback loops
-- The Go backward compatibility promise. Go has added generics (since 1.18) and other features over the years, but the designers have promised that even Go code you wrote 5 years ago will still build. I literally spent weeks upgrading a project from Scala 2.8 to 2.10.
+- В прошлой жизни я писал на Scala и [рассказывал, что там достаточно верёвки, чтобы повеситься](http://www.quii.dev/Scala_-_Just_enough_rope_to_hang_yourself). В Go же всего 25 ключевых слов, и _очень многие_ системы можно построить на стандартной библиотеке и паре небольших библиотек. Есть надежда, что код на Go можно написать, вернуться к нему через полгода — и он всё ещё будет понятен.
+- Инструменты для тестирования, бенчмарков, линтинга и поставки — первоклассные по сравнению с большинством альтернатив.
+- Стандартная библиотека великолепна.
+- Очень быстрая компиляция — а значит, короткий цикл обратной связи
+- Обещание обратной совместимости. За эти годы в Go появились дженерики (с 1.18) и другие возможности, но авторы обещают, что даже код, написанный пять лет назад, по-прежнему соберётся. Я как-то в буквальном смысле потратил несколько недель, чтобы обновить проект со Scala 2.8 на 2.10.
 
-Even with all these great properties we can still make terrible systems, so we should look to the past and understand lessons in software engineering that apply no matter how shiny (or not) your language is.
+Но даже со всеми этими достоинствами можно наделать ужасных систем. Поэтому стоит оглянуться назад и усвоить уроки программной инженерии, которые работают независимо от того, насколько блестящий (или не очень) у вас язык.
 
-In 1974 a clever software engineer called [Manny Lehman](https://en.wikipedia.org/wiki/Manny_Lehman_%28computer_scientist%29) wrote [Lehman's laws of software evolution](https://en.wikipedia.org/wiki/Lehman%27s_laws_of_software_evolution).
+В 1974 году умный инженер по имени [Мэнни Леман](https://en.wikipedia.org/wiki/Manny_Lehman_%28computer_scientist%29) сформулировал [законы эволюции программ Лемана](https://en.wikipedia.org/wiki/Lehman%27s_laws_of_software_evolution).
 
-> The laws describe a balance between forces driving new developments on one hand, and forces that slow down progress on the other hand.
+> Законы описывают баланс между силами, которые двигают разработку вперёд, с одной стороны, и силами, которые тормозят прогресс, — с другой.
 
-These forces seem like important things to understand if we have any hope of not being in an endless cycle of shipping systems that turn into legacy and then get re-written over and over again.
+Эти силы стоит понимать, если мы хотим вырваться из бесконечного круга: выпустили систему, она превратилась в легаси, её переписали — и так снова и снова.
 
-## The Law of Continuous Change
+## Закон непрерывного изменения
 
-> Any software system used in the real-world must change or become less and less useful in the environment
+> Любая программная система, которой пользуются в реальном мире, должна меняться, иначе она становится всё менее полезной в своём окружении
 
-It feels obvious that a system _has_ to change or it becomes less useful but how often is this ignored? 
+Кажется очевидным, что система _обязана_ меняться, иначе от неё всё меньше пользы. Но как часто об этом забывают? 
 
-Many teams are incentivised to deliver a project on a particular date and then move on to the next project. If the software is "lucky" there is at least some kind of hand-off to another set of individuals to maintain it, but they didn't write it of course. 
+Многие команды стремятся сдать проект к определённой дате и перейти к следующему. Если софту «повезёт», его хотя бы передадут на поддержку другим людям. Но писали-то его, конечно, не они. 
 
-People often concern themselves with trying to pick a framework which will help them "deliver quickly" but not focusing on the longevity of the system in terms of how it needs to evolve.
+Люди часто озабочены выбором фреймворка, который поможет им «быстро выкатить», и не думают о долгой жизни системы — о том, как ей предстоит развиваться.
 
-Even if you're an incredible software engineer, you will still fall victim to not knowing the future needs of your system. As the business changes some of the brilliant code you wrote is now no longer relevant.
+Даже если вы потрясающий инженер, вы всё равно не знаете, что понадобится вашей системе в будущем. Бизнес меняется, и часть вашего блестящего кода уже никому не нужна.
 
-Lehman was on a roll in the 70s because he gave us another law to chew on.
+В 70-х Леман был в ударе: он подарил нам ещё один закон, над которым стоит подумать.
 
-## The Law of Increasing Complexity
+## Закон возрастающей сложности
 
-> As a system evolves, its complexity increases unless work is done to reduce it
+> По мере развития системы её сложность растёт, если не прилагать усилий, чтобы её снизить
 
-What he's saying here is we can't have software teams as blind feature factories, piling more and more features on to software in the hope it will survive in the long run. 
+Он говорит, что команды разработки не могут быть слепыми фабриками фич, которые наваливают на софт всё новые и новые фичи в надежде, что он проживёт долго. 
 
-We **have** to keep managing the complexity of the system as the knowledge of our domain changes. 
+Мы **обязаны** постоянно управлять сложностью системы по мере того, как меняются наши знания о предметной области. 
 
-## Refactoring
+## Рефакторинг
 
-There are _many_ facets of software engineering that keeps software malleable, such as:
+Софт остаётся податливым благодаря _многим_ сторонам программной инженерии, например:
 
-- Developer empowerment
-- Generally "good" code. Sensible separation of concerns, etc etc
-- Communication skills
-- Architecture
-- Observability
-- Deployability
-- Automated tests
-- Feedback loops
+- Свобода и полномочия разработчиков
+- В целом «хороший» код. Разумное разделение ответственности и т. д. и т. п.
+- Умение общаться
+- Архитектура
+- Наблюдаемость
+- Простота деплоя
+- Автоматические тесты
+- Циклы обратной связи
 
-I am going to focus on refactoring. It's a phrase that gets thrown around a lot "we need to refactor this" - said to a developer on their first day of programming without a second thought. 
+Я сосредоточусь на рефакторинге. Это слово бросают направо и налево: «надо бы это отрефакторить» — говорят разработчику в первый же день его работы, не задумываясь. 
 
-Where does the phrase come from? How is refactoring just different from writing code?
+Откуда вообще взялось это слово? Чем рефакторинг отличается от обычного написания кода?
 
-I know that I and many others have _thought_ we were doing refactoring but we were mistaken
+Я знаю, что и я, и многие другие _думали_, что занимаются рефакторингом, но ошибались
 
-[Martin Fowler describes how people are getting it wrong](https://martinfowler.com/bliki/RefactoringMalapropism.html)
+[Мартин Фаулер описывает, как люди понимают это неправильно](https://martinfowler.com/bliki/RefactoringMalapropism.html)
 
-> However the term "refactoring" is often used when it's not appropriate. If somebody talks about a system being broken for a couple of days while they are refactoring, you can be pretty sure they are not refactoring.
+> Однако термин «рефакторинг» часто используют не к месту. Если кто-то говорит, что система пару дней была сломана, пока он её рефакторил, можно быть почти уверенным, что это был не рефакторинг.
 
-So what is it?
+Так что же это такое?
 
-### Factorisation
+### Разложение на множители
 
-When learning maths at school you probably learned about factorisation. Here's a very simple example
+В школе на математике вы, скорее всего, проходили разложение на множители. Вот совсем простой пример
 
-Calculate `1/2 + 1/4`
+Вычислите `1/2 + 1/4`
 
-To do this you _factorise_ the denominators, turning the expression into 
+Для этого вы _раскладываете_ знаменатели и превращаете выражение в 
 
-`2/4 + 1/4` which you can then turn into `3/4`. 
+`2/4 + 1/4`, а это уже легко превратить в `3/4`. 
 
-We can take some important lessons from this. When we _factorise the expression_ we have **not changed the meaning of the expression**. Both of them equal `3/4` but we have made it easier for us to work with; by changing `1/2` to `2/4` it fits into our "domain" easier. 
+Отсюда можно вынести важные уроки. Когда мы _раскладываем выражение_, мы **не меняем его смысл**. Оба выражения равны `3/4`, но со вторым нам проще работать: заменив `1/2` на `2/4`, мы лучше вписали его в нашу «предметную область». 
 
-When you refactor your code, you are trying to find ways of making your code easier to understand and "fit" into your current understanding of what the system needs to do. Crucially **you should not be changing behaviour**. 
+Когда вы рефакторите код, вы ищете способы сделать его понятнее и «вписать» в ваше текущее представление о том, что должна делать система. И самое главное — **вы не должны менять поведение**. 
 
-#### An example in Go
+#### Пример на Go
 
-Here is a function which greets `name` in a particular `language`
+Вот функция, которая приветствует `name` на определённом языке `language`
 
     func Hello(name, language string) string {
     
@@ -108,7 +108,7 @@ Here is a function which greets `name` in a particular `language`
       return "Hello, " + name
     }
 
-Having dozens of `if` statements doesn't feel good and we have a duplication of concatenating a language specific greeting with `, ` and the `name.` So I'll refactor the code.
+Десятки операторов `if` — это неприятно, к тому же у нас дублируется склейка приветствия на нужном языке с `, ` и `name.` Так что я отрефакторю код.
 
     func Hello(name, language string) string {
       	return fmt.Sprintf(
@@ -134,29 +134,29 @@ Having dozens of `if` statements doesn't feel good and we have a duplication of 
       return "Hello"
     }
 
-The nature of this refactor isn't actually important, what's important is I haven't changed behaviour. 
+Что именно мы сделали при рефакторинге, на самом деле неважно. Важно, что я не изменил поведение. 
 
-When refactoring you can do whatever you like, add interfaces, new types, functions, methods etc. The only rule is you don't change behaviour
+При рефакторинге можно делать что угодно: добавлять интерфейсы, новые типы, функции, методы и т. д. Единственное правило — не менять поведение
 
-### When refactoring code you must not be changing behaviour
+### При рефакторинге нельзя менять поведение
 
-This is very important. If you are changing behaviour at the same time you are doing _two_ things at once. As software engineers we learn to break systems up into different files/packages/functions/etc because we know trying to understand a big blob of stuff is hard. 
+Это очень важно. Если вы одновременно меняете поведение, вы делаете _две_ вещи сразу. Мы, инженеры, привыкли разбивать системы на файлы, пакеты, функции и так далее, потому что знаем: разобраться в одном большом комке сложно. 
 
-We don't want to have to be thinking about lots of things at once because that's when we make mistakes. I've witnessed so many refactoring endeavours fail because the developers are biting off more than they can chew.  
+Мы не хотим думать о множестве вещей одновременно — именно тогда мы и ошибаемся. Я видел, как проваливается множество попыток рефакторинга, потому что разработчики откусывают больше, чем могут прожевать.  
 
-When I was doing factorisations in maths classes with pen and paper I would have to manually check that I hadn't changed the meaning of the expressions in my head. How do we know we aren't changing behaviour when refactoring when working with code, especially on a system that is non-trivial?
+Когда я раскладывал выражения на множители на уроках математики с ручкой и бумагой, мне приходилось проверять в уме, что я не изменил их смысл. А как убедиться, что мы не меняем поведение при рефакторинге кода, особенно в нетривиальной системе?
 
-Those who choose not to write tests will typically be reliant on manual testing. For anything other than a small project this will be a tremendous time-sink and does not scale in the long run. 
+Те, кто решил не писать тесты, обычно полагаются на ручное тестирование. Для всего, что больше маленького проекта, это огромная трата времени, и в долгосрочной перспективе такой подход не масштабируется. 
  
-**In order to safely refactor you need unit tests** because they provide
+**Чтобы безопасно рефакторить, нужны юнит-тесты**, потому что они дают
 
-- Confidence you can reshape code without worrying about changing behaviour
-- Documentation for humans as to how the system should behave
-- Much faster and more reliable feedback than manual testing
+- Уверенность, что код можно перекраивать, не боясь изменить поведение
+- Документацию для людей о том, как должна вести себя система
+- Гораздо более быструю и надёжную обратную связь, чем ручное тестирование
 
-#### An example in Go
+#### Пример на Go
 
-A unit test for our `Hello` function could look like this
+Юнит-тест для нашей функции `Hello` мог бы выглядеть так
 
     func TestHello(t *testing.T) {
       got := Hello(“Chris”, es)
@@ -167,125 +167,125 @@ A unit test for our `Hello` function could look like this
       }
     }
 
-At the command line I can run `go test` and get immediate feedback as to whether my refactoring efforts have altered behaviour. In practice it's best to learn the magic button to run your tests within your editor/IDE. 
+В командной строке я запускаю `go test` и сразу узнаю, не изменил ли мой рефакторинг поведение. На практике лучше выучить волшебную кнопку, которая запускает тесты прямо в вашем редакторе или IDE. 
 
-You want to get in to a state where you are doing 
+Вам нужно прийти к такому ритму:
 
-- Small refactor
-- Run tests
-- Repeat
+- Небольшой рефакторинг
+- Запуск тестов
+- Повтор
 
-All within a very tight feedback loop so you don't go down rabbit holes and make mistakes.
+И всё это в очень коротком цикле обратной связи, чтобы не провалиться в кроличью нору и не наделать ошибок.
 
-Having a project where all your key behaviours are unit tested and give you feedback well under a second is a very empowering safety net to do bold refactoring when you need to. This helps us manage the incoming force of complexity that Lehman describes.
+Проект, в котором всё ключевое поведение покрыто юнит-тестами, а обратная связь приходит гораздо быстрее чем за секунду, — это мощная страховочная сетка. С ней можно смело рефакторить, когда нужно. Так мы и справляемся с нарастающей сложностью, о которой говорит Леман.
 
-## If unit tests are so great, why is there sometimes resistance to writing them?
+## Если юнит-тесты так хороши, почему их иногда так не хотят писать?
 
-On the one hand you have people (like me) saying that unit tests are important for the long term health of your system because they ensure you can keep refactoring with confidence. 
+С одной стороны, есть люди (вроде меня), которые говорят, что юнит-тесты важны для долгосрочного здоровья системы: благодаря им можно уверенно продолжать рефакторинг. 
 
-On the other you have people describing experiences of unit tests actually _hindering_ refactoring.
+С другой — есть люди, у которых юнит-тесты, по их опыту, рефакторингу как раз _мешали_.
 
-Ask yourself, how often do you have to change your tests when refactoring? Over the years I have been on many projects with very good test coverage and yet the engineers are reluctant to refactor because of the perceived effort of changing tests.
+Спросите себя: как часто вам приходится менять тесты во время рефакторинга? За годы работы я побывал на многих проектах с очень хорошим покрытием, и всё равно инженеры неохотно брались за рефакторинг, потому что им казалось, что переписывать тесты — слишком много работы.
 
-This is the opposite of what we are promised!
+Это прямо противоположно тому, что нам обещали!
 
-### Why is this happening?
+### Почему так происходит?
 
-Imagine you were asked to develop a square and we thought the best way to accomplish that would be stick two triangles together. 
+Представьте, что вас попросили сделать квадрат, и мы решили, что лучше всего собрать его из двух треугольников. 
 
-![Two right-angled triangles to form a square](https://i.imgur.com/ela7SVf.jpg)
+![Два прямоугольных треугольника образуют квадрат](https://i.imgur.com/ela7SVf.jpg)
 
-We write our unit tests around our square to make sure the sides are equal and then we write some tests around our triangles. We want to make sure our triangles render correctly so we assert that the angles sum up to 180 degrees, perhaps check we make 2 of them, etc etc. Test coverage is really important and writing these tests is pretty easy so why not? 
+Мы пишем юнит-тесты для квадрата, чтобы убедиться, что стороны равны, а потом пишем ещё тесты для треугольников. Мы хотим, чтобы треугольники отрисовывались правильно, поэтому проверяем, что сумма углов равна 180 градусам, может быть, проверяем, что их получилось два, и т. д. и т. п. Покрытие — это очень важно, а такие тесты писать легко, так почему бы и нет? 
 
-A few weeks later The Law of Continuous Change strikes our system and a new developer makes some changes. She now believes it would be better if squares were formed with 2 rectangles instead of 2 triangles. 
+Через несколько недель закон непрерывного изменения настигает нашу систему, и в неё вносит изменения новая разработчица. Она считает, что квадрат лучше собирать из двух прямоугольников, а не из двух треугольников. 
 
-![Two rectangles to form a square](https://i.imgur.com/1G6rYqD.jpg)
+![Два прямоугольника образуют квадрат](https://i.imgur.com/1G6rYqD.jpg)
 
-She tries to do this refactor and gets mixed signals from a number of failing tests. Has she actually broken important behaviours here? She now has to dig through these triangle tests and try and understand what's going on. 
+Она пробует сделать этот рефакторинг и получает противоречивые сигналы от кучи упавших тестов. Сломала ли она что-то действительно важное? Теперь ей придётся копаться в тестах треугольников и разбираться, что там происходит. 
 
-_It's not actually important that the square was formed out of triangles_ but **our tests have falsely elevated the importance of our implementation details**. 
+_На самом деле неважно, что квадрат был собран из треугольников_, но **наши тесты незаслуженно сделали детали реализации важными**. 
 
-## Favour testing behaviour rather than implementation detail
+## Тестируйте поведение, а не детали реализации
 
-When I hear people complaining about unit tests it is often because the tests are at the wrong abstraction level. They're testing implementation details, overly spying on collaborators and mocking too much. 
+Когда люди жалуются на юнит-тесты, чаще всего дело в том, что тесты написаны не на том уровне абстракции. Они тестируют детали реализации, слишком пристально шпионят за соседними объектами и злоупотребляют моками. 
 
-I believe it stems from a misunderstanding of what unit tests are and chasing vanity metrics (test coverage). 
+Мне кажется, это идёт от непонимания того, что такое юнит-тесты, и от погони за метриками ради красоты (покрытием). 
 
-If I am saying just test behaviour, should we not just only write system/black-box tests? These kind of tests do have lots of value in terms of verifying key user journeys but they are typically expensive to write and slow to run. For that reason they're not too helpful for _refactoring_ because the feedback loop is slow. In addition black box tests don't tend to help you very much with root causes compared to unit tests. 
+Если я говорю «тестируйте только поведение», может, тогда писать только системные тесты, тесты «чёрного ящика»? Такие тесты очень ценны для проверки ключевых пользовательских сценариев, но обычно их дорого писать и они медленно работают. Поэтому для _рефакторинга_ от них не так много пользы: цикл обратной связи слишком медленный. Вдобавок тесты «чёрного ящика» обычно гораздо хуже юнит-тестов помогают найти первопричину проблемы. 
 
-So what _is_ the right abstraction level?
+Так какой же уровень абстракции _правильный_?
 
-## Writing effective unit tests is a design problem
+## Писать хорошие юнит-тесты — это задача проектирования
 
-Forgetting about tests for a moment, it is desirable to have within your system self-contained, decoupled "units" centered around key concepts in your domain. 
+Забудем на минуту о тестах. В системе хочется иметь самодостаточные, слабо связанные «юниты», построенные вокруг ключевых понятий предметной области. 
 
-I like to imagine these units as simple Lego bricks which have coherent APIs that I can combine with other bricks to make bigger systems. Underneath these APIs there could be dozens of things (types, functions et al) collaborating to make them work how they need to.
+Я представляю себе такие юниты как простые кубики Lego: у них понятные API, и их можно соединять с другими кубиками, собирая системы побольше. Под этими API могут работать десятки вещей (типы, функции и прочее), которые вместе заставляют юнит вести себя как надо.
 
-For instance if you were writing a bank in Go, you might have an "account" package. It will present an API that does not leak implementation detail and is easy to integrate with.
+Например, если бы вы писали банк на Go, у вас мог бы быть пакет «account». Он предоставляет API, который не раскрывает деталей реализации и с которым легко интегрироваться.
 
-If you have these units that follow these properties you can write unit tests against their public APIs. _By definition_ these tests can only be testing useful behaviour. Underneath these units I am free to refactor the implementation as much as I need to and the tests for the most part should not get in the way.
+Если ваши юниты обладают такими свойствами, юнит-тесты можно писать против их публичного API. Такие тесты _по определению_ могут проверять только полезное поведение. А под этими юнитами я волен рефакторить реализацию сколько угодно, и тесты по большей части не будут мешать.
 
-### Are these unit tests?
+### Это вообще юнит-тесты?
 
-**YES**. Unit tests are against "units" like I described. They were _never_ about only being against a single class/function/whatever.
+**ДА**. Юнит-тесты пишутся против «юнитов» в том смысле, как я описал. Они _никогда_ не сводились к тестированию одного-единственного класса, функции или чего-то ещё.
 
-## Bringing these concepts together
+## Сводим всё вместе
 
-We've covered
+Мы разобрали
 
-- Refactoring
-- Unit tests
-- Unit design
+- Рефакторинг
+- Юнит-тесты
+- Проектирование юнитов
 
-What we can start to see is that these facets of software design reinforce each other. 
+Теперь видно, что эти стороны проектирования софта усиливают друг друга. 
 
-### Refactoring
+### Рефакторинг
 
-- Gives us signals about our unit tests. If we have to do manual checks, we need more tests. If tests are wrongly failing then our tests are at the wrong abstraction level (or have no value and should be deleted).
-- Helps us handle the complexities within and between our units.
+- Подаёт нам сигналы о наших юнит-тестах. Если приходится проверять что-то вручную, нам нужно больше тестов. Если тесты падают без причины, значит, они написаны не на том уровне абстракции (или вообще бесполезны, и их надо удалить).
+- Помогает справляться со сложностью внутри юнитов и между ними.
 
-### Unit tests
+### Юнит-тесты
 
-- Give a safety net to refactor.
-- Verify and document the behaviour of our units.
+- Дают страховочную сетку для рефакторинга.
+- Проверяют и документируют поведение наших юнитов.
 
-### (Well designed) units
+### (Хорошо спроектированные) юниты
 
-- Easy to write _meaningful_ unit tests.
-- Easy to refactor.
+- Для них легко писать _осмысленные_ юнит-тесты.
+- Их легко рефакторить.
 
-Is there a process to help us arrive at a point where we can constantly refactor our code to manage complexity and keep our systems malleable?
+Есть ли процесс, который поможет нам прийти к тому, чтобы постоянно рефакторить код, управлять сложностью и сохранять систему податливой?
 
-## Why Test Driven Development (TDD)
+## Почему разработка через тестирование (TDD)
 
-Some people might take Lehman's quotes about how software has to change and overthink elaborate designs, wasting lots of time upfront trying to create the "perfect" extensible system and end up getting it wrong and going nowhere. 
+Кто-то, прочитав у Лемана, что софт обязан меняться, начнёт перемудрять с хитроумным дизайном. Такие люди тратят кучу времени заранее, пытаясь создать «идеальную» расширяемую систему, — и в итоге ошибаются и никуда не приходят. 
 
-This is the bad old days of software where an analyst team would spend 6 months writing a requirements document and an architect team would spend another 6 months coming up with a design and a few years later the whole project fails.
+Это те самые старые недобрые времена, когда команда аналитиков полгода писала документ с требованиями, команда архитекторов ещё полгода придумывала дизайн, а через несколько лет весь проект проваливался.
 
-I say bad old days but this still happens! 
+Я говорю «старые недобрые времена», но такое случается до сих пор! 
 
-Agile teaches us that we need to work iteratively, starting small and evolving the software so that we get fast feedback on the design of our software and how it works with real users;  TDD enforces this approach.
+Agile учит нас работать итеративно: начинать с малого и развивать софт так, чтобы быстро получать обратную связь о его дизайне и о том, как он работает с реальными пользователями;  TDD закрепляет этот подход.
 
-TDD addresses the laws that Lehman talks about and other lessons hard learned through history by encouraging a methodology of constantly refactoring and delivering iteratively.
+TDD отвечает на законы Лемана и на другие уроки, выученные за долгую историю набивания шишек: он подталкивает нас постоянно рефакторить и выпускать софт итеративно.
 
-### Small steps
+### Маленькие шаги
 
-- Write a small test for a small amount of desired behaviour
-- Check the test fails with a clear error (red)
-- Write the minimal amount of code to make the test pass (green)
-- Refactor
-- Repeat
+- Напишите маленький тест на небольшую часть нужного поведения
+- Убедитесь, что тест падает с понятной ошибкой (красный)
+- Напишите минимум кода, чтобы тест прошёл (зелёный)
+- Отрефакторьте
+- Повторите
 
-As you become proficient, this way of working will become natural and fast.
+Когда вы набьёте руку, такой способ работы станет естественным и быстрым.
 
-You'll come to expect this feedback loop to not take very long and feel uneasy if you're in a state where the system isn't "green" because it indicates you may be down a rabbit hole. 
+Вы привыкнете, что этот цикл обратной связи занимает совсем немного времени, и вам будет не по себе, если система долго не «зелёная»: это знак, что вы, возможно, провалились в кроличью нору. 
 
-You'll always be driving small & useful functionality comfortably backed by the feedback from your tests.
+Вы всегда будете двигаться маленькими полезными шагами, спокойно опираясь на обратную связь от тестов.
 
-## Wrapping up 
+## Подводим итоги 
 
-- The strength of software is that we can change it. _Most_ software will require change over time in unpredictable ways; but don't try and over-engineer because it's too hard to predict the future.
-- Instead we need to make it so we can keep our software malleable. In order to change software we have to refactor it as it evolves or it will turn into a mess
-- A good test suite can help you refactor quicker and in a less stressful manner
-- Writing good unit tests is a design problem so think about structuring your code so you have meaningful units that you can integrate together like Lego bricks.
-- TDD can help and force you to design well factored software iteratively, backed by tests to help future work as it arrives.
+- Сила софта в том, что его можно менять. _Большая часть_ софта со временем потребует изменений, причём непредсказуемых. Но не пытайтесь переусложнять архитектуру: будущее слишком трудно предсказать.
+- Вместо этого нужно сохранять софт податливым. Чтобы менять софт, его нужно рефакторить по мере развития, иначе он превратится в кашу
+- Хороший набор тестов поможет рефакторить быстрее и с меньшим стрессом
+- Писать хорошие юнит-тесты — это задача проектирования, так что продумывайте структуру кода: пусть в нём будут осмысленные юниты, которые можно соединять друг с другом, как кубики Lego.
+- TDD помогает — и даже заставляет — итеративно проектировать хорошо структурированный софт, опираясь на тесты, которые пригодятся в будущей работе.

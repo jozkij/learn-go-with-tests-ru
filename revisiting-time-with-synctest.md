@@ -1,10 +1,10 @@
-# Revisiting time, with testing/synctest
+# Снова о времени: testing/synctest
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/synctest)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/synctest)**
 
-In [the chapter on time](time.md) we gave our poker CLI the ability to schedule "blind is now going up" alerts, using `time.AfterFunc`. Testing this was tricky: `time.AfterFunc` runs its callback in its own goroutine after a real duration elapses, and you can't compare functions in Go, so we couldn't easily inspect what had been scheduled.
+В [главе о времени](time.md) мы научили наш покерный CLI планировать оповещения «блайнд растёт» с помощью `time.AfterFunc`. Тестировать это было непросто: `time.AfterFunc` запускает колбэк в отдельной горутине, когда истечёт реальный промежуток времени, а функции в Go сравнивать нельзя. Так что заглянуть в то, что запланировано, было не так-то легко.
 
-We solved that with a familiar tool: dependency injection. We defined a `BlindAlerter` interface, and in our tests we swapped the real implementation for a spy that just records what it was asked to schedule, something like this:
+Мы решили эту задачу знакомым инструментом — внедрением зависимостей. Объявили интерфейс `BlindAlerter`, а в тестах подменили настоящую реализацию шпионом, который просто записывает, что его попросили запланировать. Примерно так:
 
 ```go
 type BlindAlerter interface {
@@ -26,28 +26,28 @@ func (s *SpyBlindAlerter) ScheduleAlertAt(at time.Duration, amount int) {
 }
 ```
 
-This is a good design, and the tests it enables are fast and reliable. But look closely at what they actually cover. They assert things like "`ScheduleAlertAt` was called with `10 * time.Minute` and `200`". They never let a *real* alerter run. The one piece of code that actually calls `time.AfterFunc` and prints something, the part with the real bug potential, never gets exercised by a test.
+Это хороший дизайн, и тесты с ним получаются быстрыми и надёжными. Но присмотритесь, что они на самом деле покрывают. Они проверяют что-то вроде «`ScheduleAlertAt` вызвали с `10 * time.Minute` и `200`». *Настоящему* оповещателю они не дают поработать ни разу. Единственный кусок кода, который действительно вызывает `time.AfterFunc` и что-то печатает — тот самый, где и могут прятаться настоящие баги, — ни один тест не трогает.
 
-That's not an oversight, it's a trade-off. Testing a real `time.AfterFunc`-based alerter properly would mean either waiting real minutes for a test to finish, or shrinking the durations down to milliseconds and hoping the machine running the test isn't too busy to keep up. Neither is appealing. So historically, we just didn't.
+Это не недосмотр, а компромисс. Чтобы честно протестировать настоящий оповещатель на `time.AfterFunc`, пришлось бы либо ждать реальные минуты, пока тест закончится, либо ужать промежутки до миллисекунд и надеяться, что машина, на которой гоняются тесты, не слишком занята и успеет. Ни то ни другое не радует. Поэтому исторически мы просто этого не делали.
 
-As of Go 1.25, there's a third option: [`testing/synctest`](https://pkg.go.dev/testing/synctest). It lets us run real, unmodified code that uses `time.Sleep`, `time.AfterFunc`, and friends, inside a test that has full control over time: no waiting, no flakiness, no shrinking durations and hoping for the best.
+С Go 1.25 появился третий вариант: [`testing/synctest`](https://pkg.go.dev/testing/synctest). Он позволяет запускать настоящий, неизменённый код с `time.Sleep`, `time.AfterFunc` и компанией внутри теста, который полностью управляет временем. Никакого ожидания, никаких нестабильных тестов, никаких ужатых промежутков в надежде на лучшее.
 
-In this chapter we'll build that real alerter from scratch, and test it with `synctest`. But let's earn it, by first seeing exactly what it saves us from.
+В этой главе мы с нуля напишем тот самый настоящий оповещатель и протестируем его с помощью `synctest`. Но давайте сначала заслужим это и посмотрим, от чего именно он нас избавляет.
 
-## Just enough information on `testing/synctest`
+## Ровно столько о `testing/synctest`, сколько нужно
 
-`testing/synctest` runs a function inside an isolated **bubble**. Within that bubble:
+`testing/synctest` запускает функцию внутри изолированного **пузыря** (bubble). Внутри пузыря:
 
-* The `time` package uses a fake clock. It starts at midnight UTC on the 1st of January, 2000, and only moves forward.
-* Fake time only advances when every goroutine in the bubble is **durably blocked**: blocked in a way that only another goroutine in the same bubble can unblock it. `time.Sleep`, a blocking receive on a channel created inside the bubble, `sync.Cond.Wait`, and `sync.WaitGroup.Wait` all count. Locking a `sync.Mutex` does not, because mutexes are typically held only briefly.
-* `synctest.Test(t, f)` runs `f` in a new bubble and doesn't return until every goroutine spawned inside it has exited. If the bubble ends up durably blocked with no way to make progress, it fails the test as a deadlock rather than hanging forever.
-* `synctest.Wait()` blocks the calling goroutine until every *other* goroutine in the bubble is durably blocked, then returns. It's how you let background work settle before making an assertion.
+* Пакет `time` использует фейковые часы. Они стартуют в полночь по UTC 1 января 2000 года и идут только вперёд.
+* Фейковое время сдвигается, только когда каждая горутина в пузыре **устойчиво заблокирована** (durably blocked) — то есть заблокирована так, что разблокировать её может только другая горутина из того же пузыря. Сюда относятся `time.Sleep`, блокирующее чтение из канала, созданного внутри пузыря, `sync.Cond.Wait` и `sync.WaitGroup.Wait`. Блокировка `sync.Mutex` не считается: мьютексы обычно удерживают совсем недолго.
+* `synctest.Test(t, f)` запускает `f` в новом пузыре и не возвращает управление, пока не завершатся все горутины, запущенные внутри. Если пузырь оказывается устойчиво заблокирован и продвинуться дальше ему некуда, тест падает с дедлоком, а не зависает навечно.
+* `synctest.Wait()` блокирует вызывающую горутину, пока все *остальные* горутины в пузыре не окажутся устойчиво заблокированы, и только потом возвращается. Так мы даём фоновой работе улечься, прежде чем что-то проверять.
 
-That's enough to get started. We'll pick up a couple of sharper edges as we go.
+Для начала хватит. Пару острых углов подберём по ходу дела.
 
-## Write the test first
+## Сначала пишем тест
 
-Let's start with the obvious thing, before reaching for `synctest` at all: a `BlindAlerter` that, given a duration and an amount, waits for that duration and then writes a message somewhere, tested with real time.
+Начнём с очевидного и пока вообще без `synctest`: `BlindAlerter`, который получает промежуток времени и сумму, ждёт этот промежуток, а потом куда-то пишет сообщение. Тестировать будем на реальном времени.
 
 ```go
 package poker
@@ -73,17 +73,17 @@ func TestStdOutAlerter(t *testing.T) {
 }
 ```
 
-We sleep a little longer than the scheduled alert (6 seconds, not 5) to give the goroutine `time.AfterFunc` spawns a moment to actually run before we check.
+Мы спим чуть дольше, чем запланировано оповещение (6 секунд, а не 5), чтобы горутина, которую запускает `time.AfterFunc`, успела отработать до нашей проверки.
 
-## Try to run the test
+## Пробуем запустить тест
 
-We haven't written any production code yet, so this won't compile:
+Продакшен-кода мы ещё не написали, так что это не скомпилируется:
 
 ```
 ./blind_alerter_test.go:11:13: undefined: StdOutAlerter
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 package poker
@@ -117,7 +117,7 @@ func StdOutAlerter(out io.Writer) BlindAlerterFunc {
 }
 ```
 
-Run it:
+Запускаем:
 
 ```
 === RUN   TestStdOutAlerter
@@ -126,11 +126,11 @@ PASS
 ok  	github.com/quii/learn-go-with-tests/synctest/v1	6.191s
 ```
 
-It passes. It also takes six real seconds, for one alert. Our actual game schedules eleven of them, some as far as an hour and forty minutes apart. Nobody is going to wait for that on every test run, so in practice this test would either get skipped, or written with unrealistically tiny durations that only vaguely resemble the real thing. This is the problem `synctest` exists to solve.
+Проходит. А ещё занимает шесть реальных секунд — на одно оповещение. Наша настоящая игра планирует их одиннадцать, и некоторые отстоят друг от друга на час сорок. Никто не станет ждать этого при каждом прогоне тестов. Так что на практике такой тест либо пропустят, либо напишут с нереально крошечными промежутками, которые лишь отдалённо похожи на настоящие. Именно эту проблему и решает `synctest`.
 
-## Introducing synctest
+## Знакомимся с synctest
 
-Let's wrap the same test in a bubble and see what happens if we're a bit too optimistic about what a "fake clock" does for us:
+Обернём тот же тест в пузырь и посмотрим, что будет, если слишком оптимистично рассчитывать на «фейковые часы»:
 
 ```go
 func TestStdOutAlerter(t *testing.T) {
@@ -148,7 +148,7 @@ func TestStdOutAlerter(t *testing.T) {
 }
 ```
 
-We dropped the sleep entirely: surely the fake clock handles that for us now? It doesn't:
+Мы совсем убрали сон: фейковые часы ведь теперь сами со всем разберутся? Нет:
 
 ```
 === RUN   TestStdOutAlerter
@@ -157,7 +157,7 @@ We dropped the sleep entirely: surely the fake clock handles that for us now? It
 FAIL
 ```
 
-A bubble's fake clock doesn't run itself forward on a timer of its own. It only advances when something in the bubble durably blocks, waiting for it to. We still have to say what we're waiting for; we just don't have to pay for it in real seconds any more. Let's put the sleep back:
+Фейковые часы пузыря не идут сами по себе, по собственному таймеру. Они сдвигаются, только когда что-то в пузыре устойчиво блокируется, дожидаясь этого. Нам всё равно нужно сказать, чего мы ждём, — просто платить за это реальными секундами больше не придётся. Вернём сон на место:
 
 ```go
 func TestStdOutAlerter(t *testing.T) {
@@ -184,7 +184,7 @@ PASS
 ok  	github.com/quii/learn-go-with-tests/synctest/v2	0.133s
 ```
 
-Passes, and instantly: `time.Sleep(6 * time.Second)` inside a bubble costs nothing in real time. Looks done. Let's just double-check it holds up under `-race`, out of habit:
+Проходит, причём мгновенно: `time.Sleep(6 * time.Second)` внутри пузыря ничего не стоит в реальном времени. Похоже, готово. Давайте по привычке проверим ещё и под `-race`:
 
 ```
 go test -race ./...
@@ -220,13 +220,13 @@ Goroutine 11 (finished) created at:
 FAIL
 ```
 
-Ouch. Notice "Goroutine 11 (finished)": the write genuinely happened before our read, every single time we ran it. Functionally, the test can never actually fail on the assertion. But the race detector isn't asking "did this go wrong this time?"; it's asking "is there anything that *guarantees* it can't?" `time.Sleep` on our goroutine and `time.AfterFunc`'s callback on its own goroutine are just two independently-scheduled goroutines. Nothing about "I slept for a while" promises another goroutine has finished touching shared memory, no matter how generous the sleep. Sleeping longer doesn't fix this, no matter how long; it just makes it fail less often outside of `-race`.
+Ой. Обратите внимание на «Goroutine 11 (finished)»: запись и правда произошла раньше нашего чтения, причём при каждом запуске. С точки зрения поведения тест вообще не может упасть на проверке. Но детектор гонок не спрашивает: «Сломалось ли что-то на этот раз?» Он спрашивает: «Есть ли хоть что-то, что *гарантирует*, что сломаться не может?» `time.Sleep` в нашей горутине и колбэк `time.AfterFunc` в своей — это просто две горутины, которые планировщик запускает независимо друг от друга. Фраза «я поспал какое-то время» ничего не обещает насчёт того, что другая горутина закончила работать с общей памятью, как бы щедро мы ни спали. Спать дольше бесполезно, сколько ни спи: вне `-race` тест просто будет падать реже.
 
-Worth sitting with for a second: this exact race was already lurking in our very first, plain real-time version too, with a real `time.Sleep`. We just never thought to check: who runs `-race`, repeatedly, on a test that already takes six real seconds to run?
+Стоит на секунду остановиться на этом: ровно та же гонка уже пряталась в нашей самой первой версии на реальном времени, с настоящим `time.Sleep`. Мы просто не догадались проверить. Кто же станет гонять под `-race`, да ещё по многу раз, тест, который и так идёт шесть реальных секунд?
 
-## Write the test first
+## Сначала пишем тест
 
-What we need is a real synchronization point: something that doesn't just make the write *probably* happen first, but actually establishes it did. That's exactly what `synctest.Wait()` is for:
+Нам нужна настоящая точка синхронизации — такая, которая не просто делает так, что запись *скорее всего* случится первой, а гарантирует, что так и было. Именно для этого и нужен `synctest.Wait()`:
 
 ```go
 func TestStdOutAlerter(t *testing.T) {
@@ -247,9 +247,9 @@ func TestStdOutAlerter(t *testing.T) {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-There's nothing to change in the production code, but let's make sure this one actually holds up, repeatedly, under `-race`:
+В продакшен-коде менять нечего, но давайте убедимся, что этот вариант действительно выдерживает многократные прогоны под `-race`:
 
 ```
 ok  	github.com/quii/learn-go-with-tests/synctest/v3	1.153s
@@ -259,11 +259,11 @@ ok  	github.com/quii/learn-go-with-tests/synctest/v3	1.147s
 ok  	github.com/quii/learn-go-with-tests/synctest/v3	1.143s
 ```
 
-Clean, every time. Very nice.
+Чисто, каждый раз. Отлично.
 
-## Write the test first
+## Сначала пишем тест
 
-There's another thing worth testing: that nothing has happened yet. With real time, that means guessing at a sleep that's long enough to be confident, but not so long the test drags. synctest doesn't need the guess:
+Есть ещё кое-что, что стоит проверить: что пока ничего не произошло. На реальном времени для этого пришлось бы угадывать длительность сна — достаточно долгую, чтобы быть уверенным, но не настолько, чтобы тест тянулся. synctest угадывать не нужно:
 
 ```go
 func TestStdOutAlerter(t *testing.T) {
@@ -289,7 +289,7 @@ func TestStdOutAlerter(t *testing.T) {
 }
 ```
 
-Nothing else in the bubble is doing anything at the point we schedule the alert, so `Wait()` should return straight away: nothing to wait *for* yet, so `out` should still be empty. Run it:
+В момент, когда мы планируем оповещение, больше никто в пузыре ничего не делает, поэтому `Wait()` должен вернуться сразу: ждать *пока* нечего, значит, `out` всё ещё должен быть пустым. Запускаем:
 
 ```
 === RUN   TestStdOutAlerter
@@ -297,7 +297,7 @@ Nothing else in the bubble is doing anything at the point we schedule the alert,
 PASS
 ```
 
-Passes. Let's check `-race`, as we now know we should:
+Проходит. Теперь проверим `-race`, раз уж мы знаем, что надо:
 
 ```
 ==================
@@ -329,15 +329,15 @@ Goroutine 11 (running) created at:
 FAIL
 ```
 
-The race is at line 18: our very first check, the one we were confident about, because there was "nothing to wait for yet". Reliably, every run.
+Гонка на строке 18 — в нашей самой первой проверке, в той, в которой мы были так уверены, потому что «ждать пока нечего». Стабильно, при каждом запуске.
 
-The issue is that `Wait()` alone has nothing bounding how far it's willing to let the fake clock run. There's no other goroutine in the bubble at that point, and no upcoming deadline for *us* to wait on. Only the alert's 5-second timer, sitting there in the runtime's timer heap, is left. So the runtime does the only useful thing it can: it fires the timer to make progress, spawning goroutine 11 to run our callback, *while* `Wait()` is still deciding whether to return. Goroutine 11 is genuinely running concurrently with our check, not before it. Sometimes that write finishes first; sometimes it doesn't. The `bytes.Buffer` we're both touching has no lock, so there's nothing making that safe either way.
+Проблема в том, что сам по себе `Wait()` ничем не ограничивает, насколько далеко он готов промотать фейковые часы. Других горутин в пузыре в этот момент нет, и никакого близкого дедлайна, которого ждали бы *мы*, тоже нет. Остался только 5-секундный таймер оповещения, который лежит в куче таймеров рантайма. Поэтому рантайм делает единственное полезное, что может: чтобы продвинуться, он заставляет таймер сработать и запускает горутину 11 с нашим колбэком — *пока* `Wait()` ещё решает, возвращаться ли. Горутина 11 по-настоящему работает одновременно с нашей проверкой, а не до неё. Иногда её запись заканчивается первой, иногда нет. А у `bytes.Buffer`, который трогают обе стороны, нет никакой блокировки, так что безопасным это не делает ничто.
 
-We could fix this the way we'd fix any data race: wrap `out` in a `sync.Mutex`, or use `sync/atomic`'s `atomic.Pointer[T]` for a lighter touch. But look at what `StdOutAlerter` is actually being asked to do: decide the message *and* perform the side effect of printing it. Nothing about scheduling a poker blind alert requires knowing about `io.Writer`; that's the caller's business. That's the shape of tension this book keeps coming back to: [if your tests are causing you pain, listen to that signal and think about the design of your code](http-handlers-revisited.md). Let's have the alerter just produce the message when it's due, and let the caller decide what to do with it.
+Можно было бы исправить это так же, как любую гонку данных: обернуть `out` в `sync.Mutex` или, если хочется полегче, взять `atomic.Pointer[T]` из `sync/atomic`. Но посмотрите, чего мы на самом деле требуем от `StdOutAlerter`: решить, какое будет сообщение, *и* выполнить побочный эффект — напечатать его. Для того чтобы запланировать оповещение о блайнде в покере, знать про `io.Writer` вовсе не нужно — это забота вызывающей стороны. Это тот самый тип напряжения, к которому книга возвращается снова и снова: [если тесты причиняют вам боль, прислушайтесь к этому сигналу и подумайте о дизайне кода](http-handlers-revisited.md). Пусть оповещатель просто выдаёт сообщение, когда подходит время, а что с ним делать, решает вызывающий код.
 
-## Refactor
+## Рефакторинг
 
-Crossing a goroutine boundary is exactly what channels are for. As the Go proverb goes, [don't communicate by sharing memory; share memory by communicating](https://go.dev/blog/codelab-share). Instead of writing into a shared `out`, our alerter can send the finished message down a channel:
+Каналы как раз и придуманы для того, чтобы пересекать границу между горутинами. Как гласит Go-поговорка, [не общайтесь через общую память — делитесь памятью, общаясь](https://go.dev/blog/codelab-share). Вместо того чтобы писать в общий `out`, оповещатель может отправить готовое сообщение в канал:
 
 ```go
 func NewAlerter() (BlindAlerterFunc, <-chan string) {
@@ -353,9 +353,9 @@ func NewAlerter() (BlindAlerterFunc, <-chan string) {
 }
 ```
 
-`BlindAlerter` and `BlindAlerterFunc` stay exactly as they were. Only `StdOutAlerter` (which, tellingly, no longer had anything to do with stdout) is gone, replaced by `NewAlerter`, handing back both the alerter and a channel to receive from. Whatever wants these alerts printed (`main`, say) can range over that channel and print them; that's no longer this package's problem.
+`BlindAlerter` и `BlindAlerterFunc` остаются в точности как были. Пропал только `StdOutAlerter` (который, что показательно, уже никакого отношения к stdout не имел). Его место занял `NewAlerter`, который возвращает и оповещатель, и канал, из которого можно читать. Тот, кому нужно печатать эти оповещения (скажем, `main`), может пройтись по каналу через range и печатать их. Нашего пакета это больше не касается.
 
-The test gets simpler too:
+Тест тоже упрощается:
 
 ```go
 func TestNewAlerter(t *testing.T) {
@@ -379,43 +379,43 @@ func TestNewAlerter(t *testing.T) {
 }
 ```
 
-Notice what's gone: no `synctest.Wait()` anywhere, no custom type to guard a shared value, no `time.Sleep` at all. We don't need any of them any more.
+Посмотрите, чего не стало: ни одного `synctest.Wait()`, никакого своего типа для защиты общего значения, вообще никакого `time.Sleep`. Ничего из этого нам больше не нужно.
 
-The `select` with a `default` case, straight out of [the chapter on select](select.md), never blocks: it either takes a ready case or falls through to `default` immediately. At this point virtual time is still sitting at zero, five whole (fake) seconds shy of the alert, so there's nothing to synchronize: of course nothing's arrived yet. And `got := <-alerts` doesn't need a nudge either: it's a plain blocking receive, so the bubble does exactly what it's designed to do: since the only thing anyone in the bubble is waiting on is that timer, fake time jumps straight to the moment it fires, wakes the `time.AfterFunc` goroutine, and unblocks our receive.
+`select` с веткой `default`, прямо как в [главе про select](select.md), никогда не блокируется: он либо берёт готовую ветку, либо сразу проваливается в `default`. В этот момент виртуальное время всё ещё стоит на нуле, целых пять (фейковых) секунд до оповещения, так что синхронизировать нечего: разумеется, ничего ещё не пришло. И `got := <-alerts` подталкивать тоже не надо. Это обычное блокирующее чтение, так что пузырь делает ровно то, для чего задуман: единственное, чего кто-либо в пузыре ждёт, — это таймер, поэтому фейковое время прыгает прямо к моменту его срабатывания, будит горутину `time.AfterFunc` и разблокирует наше чтение.
 
-Run this with `-race`, repeatedly. It stays green: there's no shared memory left to race over.
+Запустите это под `-race`, и не один раз. Тест остаётся зелёным: общей памяти, за которую можно было бы гоняться, больше нет.
 
-Compare this to the `SpyBlindAlerter` approach from the earlier chapter. That's still a perfectly good tool for a different job: it checks *what* gets scheduled (for a given player count, are the right amounts scheduled at the right offsets?) without caring about real timing at all (useful when you're testing arithmetic, not timing). `synctest` didn't replace that need; it fills the coverage gap that a pure "what was I asked to do" spy always leaves behind: does the scheduling mechanism itself actually work?
+Сравните это с подходом через `SpyBlindAlerter` из прошлой главы. Это по-прежнему отличный инструмент, только для другой задачи. Он проверяет, *что* запланировано (правильные ли суммы стоят на правильных отметках при заданном числе игроков), и вообще не заботится о реальном времени (это полезно, когда вы тестируете арифметику, а не тайминги). `synctest` эту потребность не отменил. Он закрывает дыру в покрытии, которую шпион в духе «что меня попросили сделать» всегда оставляет: а работает ли сам механизм планирования?
 
-## Wrapping up
+## Подводим итоги
 
-### What we've covered
+### Что мы разобрали
 
-* `synctest.Test` and the idea of a bubble with an isolated fake clock, one that only advances when something durably blocks, not on its own.
-* "Durably blocked": the condition that lets fake time advance, and why `sync.Mutex` deliberately doesn't count (but a channel receive does).
-* Sleeping "long enough" is not the same as synchronizing: even a generous, always-in-practice-correct sleep is still a real data race if nothing enforces the ordering.
-* `synctest.Wait()` fixes that for a single check, but calling it with nothing else in the bubble to bound it can let the fake clock run further than you intended, which is exactly what happened testing the "nothing has happened yet" case.
-* A test surfacing a design problem, not just a bug, and fixing the design instead of reaching for a lock.
+* `synctest.Test` и идею пузыря с изолированными фейковыми часами, которые сдвигаются, только когда что-то устойчиво блокируется, а не сами по себе.
+* «Устойчиво заблокирована»: условие, при котором фейковое время может сдвинуться, и почему `sync.Mutex` намеренно не считается (а чтение из канала — считается).
+* Поспать «достаточно долго» — не то же самое, что синхронизироваться: даже щедрый сон, который на практике всегда срабатывает, — это всё равно настоящая гонка данных, если порядок ничто не гарантирует.
+* `synctest.Wait()` исправляет это для отдельной проверки. Но если в пузыре больше нет ничего, что его ограничивает, фейковые часы могут убежать дальше, чем вы рассчитывали. Именно это и случилось, когда мы тестировали случай «пока ничего не произошло».
+* Тест, который вскрыл проблему в дизайне, а не просто баг, — и исправление дизайна вместо того, чтобы хвататься за блокировку.
 
-### Gotchas to watch for
+### Подводные камни
 
-* If a goroutine in the bubble is still durably blocked when the bubble's root function returns, `synctest.Test` fails the test as a deadlock rather than hanging; make sure background goroutines actually finish.
-* Channels, timers, and tickers are tied to the bubble they were created in; using one from outside its bubble panics.
-* Real network and file I/O are not durably blocking, so you can't drive them through `synctest`'s fake clock directly; reach for something like `net.Pipe` if you need an in-memory stand-in.
-* `time.AfterFunc`'s callback runs in a goroutine of its own, with none of the synchronization guarantees a channel gives you. If it has to touch shared state directly, that state needs its own lock, same as any other concurrent code.
+* Если какая-то горутина в пузыре всё ещё устойчиво заблокирована, когда корневая функция пузыря возвращается, `synctest.Test` роняет тест с дедлоком, а не зависает. Убедитесь, что фоновые горутины действительно завершаются.
+* Каналы, таймеры и тикеры привязаны к пузырю, в котором их создали. Если использовать их снаружи пузыря, будет паника.
+* Реальный сетевой и файловый ввод-вывод не блокирует устойчиво, поэтому напрямую управлять им через фейковые часы `synctest` не получится. Если нужна замена в памяти, возьмите что-нибудь вроде `net.Pipe`.
+* Колбэк `time.AfterFunc` работает в собственной горутине, без каких-либо гарантий синхронизации, которые даёт канал. Если ему приходится напрямую трогать общее состояние, этому состоянию нужна своя блокировка — как и в любом другом конкурентном коде.
 
-### Additional material
+### Дополнительные материалы
 
-* [Go blog: Testing concurrent code with testing/synctest](https://go.dev/blog/synctest)
-* [`testing/synctest` package documentation](https://pkg.go.dev/testing/synctest)
-* [Go 1.25 release notes](https://go.dev/doc/go1.25)
+* [Блог Go: тестирование конкурентного кода с testing/synctest](https://go.dev/blog/synctest)
+* [Документация пакета `testing/synctest`](https://pkg.go.dev/testing/synctest)
+* [Заметки к релизу Go 1.25](https://go.dev/doc/go1.25)
 
-### A note on how this chapter was written
+### Пара слов о том, как написана эта глава
 
-This is the first chapter in the book written with AI assistance (Claude). I want to be upfront about that, and about what "assistance" actually meant here, because it wasn't "describe a chapter, get a chapter".
+Это первая глава книги, написанная с помощью ИИ (Claude). Хочу честно об этом сказать — и о том, что здесь на самом деле значила «помощь». Это было вовсе не «описал главу — получил главу».
 
-The process looked a lot like the TDD loop this book has been teaching the whole way through: research the real `testing/synctest` documentation and source rather than guessing, spike small throwaway programs to check claims before writing a single word of prose, and treat every claim from the docs as something to verify with a real `go test -race` run, not trust outright. Several of the gotchas in this chapter, the `Wait()` and race detector interaction chief among them, only exist here because a test genuinely failed in a way that wasn't expected, over several rounds of actually running it, and the reason had to be dug into before deciding what to write.
+Процесс очень напоминал цикл TDD, которому книга учит с самого начала. Изучить настоящую документацию и исходники `testing/synctest`, а не гадать. Набросать маленькие одноразовые программы и проверить утверждения ещё до того, как написано хоть слово текста. Относиться к каждому утверждению из документации как к тому, что нужно проверить настоящим прогоном `go test -race`, а не принимать на веру. Несколько подводных камней из этой главы — в первую очередь взаимодействие `Wait()` с детектором гонок — появились здесь только потому, что тест действительно упал, причём не так, как ожидалось, и так несколько раундов подряд. Прежде чем решать, что писать, пришлось докапываться до причины.
 
-The design itself changed shape partway through, too. The first draft had `StdOutAlerter` writing straight into an `io.Writer`, which is exactly the kind of thing this book has always pushed back on when a test starts hurting: [if your tests are causing you pain, listen to that signal and think about the design of your code](http-handlers-revisited.md). So we did, and ended up with the channel-based version above, and a shorter, better chapter for it.
+Да и сам дизайн по ходу дела поменялся. В первом черновике `StdOutAlerter` писал прямо в `io.Writer` — ровно то, против чего книга всегда выступала, когда тест начинает причинять боль: [если тесты причиняют вам боль, прислушайтесь к этому сигналу и подумайте о дизайне кода](http-handlers-revisited.md). Так мы и сделали — и пришли к версии на каналах, что выше, а заодно к более короткой и удачной главе.
 
-Everything here was reviewed and edited, and pushed back on more than once: when the tone didn't sound right, when a section had ballooned past what the actual lesson warranted, when an explanation reached for jargon where a shown, real test failure would do a better job. If something in here still reads oddly, that's on me, not the tool.
+Всё здесь вычитано и отредактировано, и не раз отправлялось на доработку: когда тон звучал не так, когда какой-то раздел раздувался больше, чем того заслуживал сам урок, когда объяснение хваталось за жаргон там, где показанное, настоящее падение теста справилось бы лучше. Если что-то здесь всё ещё читается странно, это на мне, а не на инструменте.

@@ -4,16 +4,16 @@
   <img src="red-green-blue-gophers-smaller.png" />
 </p>
 
-[Art by Denise](https://github.com/deniseyu)
+[Иллюстрация — Дениз](https://github.com/deniseyu)
 
 [![Go Report Card](https://goreportcard.com/badge/github.com/quii/learn-go-with-tests)](https://goreportcard.com/report/github.com/quii/learn-go-with-tests)
 
-## Formats
+## Форматы
 
 - [Gitbook](https://quii.gitbook.io/learn-go-with-tests)
-- [EPUB or PDF](https://github.com/quii/learn-go-with-tests/releases)
+- [EPUB или PDF](https://github.com/quii/learn-go-with-tests/releases)
 
-## Translations
+## Переводы
 
 - [中文](https://studygolang.gitbook.io/learn-go-with-tests)
 - [Português](https://larien.gitbook.io/aprenda-go-com-testes/)
@@ -26,158 +26,158 @@
 - [Tiếng Việt](https://sons-organization-15.gitbook.io/learn-go-with-tests)
 - [Русский](https://eda-1.gitbook.io/lgwt/)
 
-## Support me
+## Поддержать автора
 
-I am proud to offer this resource for free, but if you wish to give some appreciation:
+Я с гордостью делюсь этим ресурсом бесплатно, но если хотите выразить благодарность:
 
-- [Tweet me @quii](https://twitter.com/quii)
+- [Напишите мне в Twitter @quii](https://twitter.com/quii)
 - <a rel="me" href="https://mastodon.cloud/@quii">Mastodon</a>
-- [Buy me a coffee :coffee:](https://www.buymeacoffee.com/quii)
-- [Sponsor me on GitHub](https://github.com/sponsors/quii)
+- [Угостите меня кофе :coffee:](https://www.buymeacoffee.com/quii)
+- [Станьте моим спонсором на GitHub](https://github.com/sponsors/quii)
 
-## Why
+## Зачем
 
-* Explore the Go language by writing tests
-* **Get a grounding with TDD**. Go is a good language for learning TDD because it is a simple language to learn and testing is built-in
-* Be confident that you'll be able to start writing robust, well-tested systems in Go
-* [Watch a video, or read about why unit testing and TDD is important](why.md)
+* Изучайте язык Go через написание тестов
+* **Освойте основы TDD**. Go хорошо подходит для изучения TDD: это простой язык, а тестирование встроено прямо в него
+* Обретите уверенность, что сможете писать на Go надёжные, хорошо протестированные системы
+* [Посмотрите видео или почитайте, почему юнит-тесты и TDD так важны](why.md)
 
-## Table of contents
+## Содержание
 
-### Go fundamentals
+### Основы Go
 
-1. [Install Go](install-go.md) - Set up environment for productivity.
-2. [Hello, world](hello-world.md) - Declaring variables, constants, if/else statements, switch, write your first go program and write your first test. Sub-test syntax and closures.
-3. [Integers](integers.md) - Further Explore function declaration syntax and learn new ways to improve the documentation of your code.
-4. [Iteration](iteration.md) - Learn about `for` and benchmarking.
-5. [Arrays and slices](arrays-and-slices.md) - Learn about arrays, slices, `len`, varargs, `range` and test coverage.
-6. [Structs, methods & interfaces](structs-methods-and-interfaces.md) - Learn about `struct`, methods, `interface` and table driven tests.
-7. [Pointers & errors](pointers-and-errors.md) - Learn about pointers and errors.
-8. [Maps](maps.md) - Learn about storing values in the map data structure.
-9. [Dependency Injection](dependency-injection.md) - Learn about dependency injection, how it relates to using interfaces and a primer on io.
-10. [Mocking](mocking.md) - Take some existing untested code and use DI with mocking to test it.
-11. [Concurrency](concurrency.md) - Learn how to write concurrent code to make your software faster.
-12. [Select](select.md) - Learn how to synchronise asynchronous processes elegantly.
-13. [Reflection](reflection.md) - Learn about reflection
-14. [Sync](sync.md) - Learn some functionality from the sync package including `WaitGroup` and `Mutex`
-15. [Context](context.md) - Use the context package to manage and cancel long-running processes
-16. [Intro to property based tests](roman-numerals.md) - Practice some TDD with the Roman Numerals kata and get a brief intro to property based tests
-17. [Maths](math.md) - Use the `math` package to draw an SVG clock
-18. [Reading files](reading-files.md) - Read files and process them
-19. [Templating](html-templates.md) - Use Go's html/template package to render html from data, and also learn about approval testing
-20. [Generics](generics.md) - Learn how to write functions that take generic arguments and make your own generic data-structure
-21. [Revisiting arrays and slices with generics](revisiting-arrays-and-slices-with-generics.md) - Generics are very useful when working with collections. Learn how to write your own `Reduce` function and tidy up some common patterns.
+1. [Установка Go](install-go.md) — настраиваем окружение для продуктивной работы.
+2. [Привет, мир](hello-world.md) — объявляем переменные и константы, пишем if/else и switch, первую программу на Go и первый тест. Синтаксис подтестов и замыкания.
+3. [Целые числа](integers.md) — подробнее разбираем синтаксис объявления функций и узнаём новые способы улучшить документацию кода.
+4. [Итерации](iteration.md) — знакомимся с `for` и бенчмарками.
+5. [Массивы и слайсы](arrays-and-slices.md) — знакомимся с массивами, слайсами, `len`, вариативными аргументами, `range` и покрытием тестами.
+6. [Структуры, методы и интерфейсы](structs-methods-and-interfaces.md) — знакомимся со `struct`, методами, `interface` и табличными тестами.
+7. [Указатели и ошибки](pointers-and-errors.md) — знакомимся с указателями и ошибками.
+8. [Мапы](maps.md) — учимся хранить значения в такой структуре данных, как мапа.
+9. [Внедрение зависимостей](dependency-injection.md) — разбираемся с внедрением зависимостей, его связью с интерфейсами и бегло знакомимся с io.
+10. [Мокирование](mocking.md) — берём существующий код без тестов и тестируем его с помощью внедрения зависимостей и моков.
+11. [Конкурентность](concurrency.md) — учимся писать конкурентный код, чтобы ускорить программу.
+12. [Select](select.md) — учимся элегантно синхронизировать асинхронные процессы.
+13. [Рефлексия](reflection.md) — знакомимся с рефлексией
+14. [Sync](sync.md) — осваиваем кое-что из пакета sync, в том числе `WaitGroup` и `Mutex`
+15. [Контекст](context.md) — с помощью пакета context управляем долгими процессами и отменяем их
+16. [Введение в тесты на основе свойств](roman-numerals.md) — тренируем TDD на ката «Римские цифры» и коротко знакомимся с тестами на основе свойств
+17. [Математика](math.md) — рисуем SVG-часы с помощью пакета `math`
+18. [Чтение файлов](reading-files.md) — читаем файлы и обрабатываем их
+19. [Шаблоны](html-templates.md) — рендерим HTML из данных с помощью пакета html/template, а заодно знакомимся с approval-тестами
+20. [Дженерики](generics.md) — учимся писать функции с обобщёнными аргументами и делаем собственную обобщённую структуру данных
+21. [Снова о массивах и слайсах: дженерики](revisiting-arrays-and-slices-with-generics.md) — дженерики очень полезны при работе с коллекциями. Учимся писать свою функцию `Reduce` и приводим в порядок несколько типичных приёмов.
 
-### Build an application
+### Пишем приложение
 
-Now that you have hopefully digested the _Go Fundamentals_ section you have a solid grounding of a majority of Go's language features and how to do TDD.
+Надеемся, раздел _Основы Go_ вы уже переварили. Теперь у вас есть прочная база: вы знаете большую часть возможностей языка и умеете работать по TDD.
 
-This next section will involve building an application.
+В следующем разделе мы будем писать приложение.
 
-Each chapter will iterate on the previous one, expanding the application's functionality as our product owner dictates.
+Каждая глава развивает предыдущую и расширяет функциональность приложения так, как велит наш продакт-оунер.
 
-New concepts will be introduced to help facilitate writing great code but most of the new material will be learning what can be accomplished from Go's standard library.
+По ходу дела появятся новые идеи, которые помогут писать отличный код, но в основном новый материал будет о том, чего можно добиться с помощью стандартной библиотеки Go.
 
-By the end of this, you should have a strong grasp as to how to iteratively write an application in Go, backed by tests.
+К концу раздела вы должны хорошо понимать, как итеративно писать приложение на Go, опираясь на тесты.
 
-* [HTTP server](http-server.md) - We will create an application which listens to HTTP requests and responds to them.
-* [JSON, routing and embedding](json.md) - We will make our endpoints return JSON and explore how to do routing.
-* [IO and sorting](io.md) - We will persist and read our data from disk and we'll cover sorting data.
-* [Command line & project structure](command-line.md) - Support multiple applications from one code base and read input from command line.
-* [Time](time.md) - using the `time` package to schedule activities.
-* [Revisiting time, with testing/synctest](revisiting-time-with-synctest.md) - Use Go 1.25's `testing/synctest` package to properly test the real timer-based code from the Time chapter, without slow or flaky tests.
-* [WebSockets](websockets.md) - learn how to write and test a server that uses WebSockets.
+* [HTTP-сервер](http-server.md) — создадим приложение, которое слушает HTTP-запросы и отвечает на них.
+* [JSON, маршрутизация и встраивание](json.md) — научим эндпоинты возвращать JSON и разберёмся с маршрутизацией.
+* [Ввод-вывод и сортировка](io.md) — будем сохранять данные на диск и читать их оттуда, а заодно разберёмся с сортировкой.
+* [Командная строка и структура проекта](command-line.md) — поддержим несколько приложений в одной кодовой базе и будем читать ввод из командной строки.
+* [Время](time.md) — планируем действия с помощью пакета `time`.
+* [Снова о времени: testing/synctest](revisiting-time-with-synctest.md) — с помощью пакета `testing/synctest` из Go 1.25 как следует тестируем настоящий код на таймерах из главы «Время», без медленных и нестабильных тестов.
+* [WebSockets](websockets.md) — учимся писать и тестировать сервер на WebSocket.
 
-### Testing fundamentals
+### Основы тестирования
 
-Covering other subjects around testing.
+Другие темы, связанные с тестированием.
 
-* [Introduction to acceptance tests](intro-to-acceptance-tests.md) - Learn how to write acceptance tests for your code, with a real-world example for gracefully shutting down a HTTP server
-* [Scaling acceptance tests](scaling-acceptance-tests.md) - Learn techniques to manage the complexity of writing acceptance tests for non-trivial systems.
-* [Working without mocks, stubs and spies](working-without-mocks.md) - Learn about how to use fakes and contracts to create more realistic and maintainable tests.
-* [Refactoring Checklist](refactoring-checklist.md) - Some discussion on what refactoring is, and some basic tips on how to do it.
+* [Введение в приёмочные тесты](intro-to-acceptance-tests.md) — учимся писать приёмочные тесты для своего кода на реальном примере: корректное завершение HTTP-сервера
+* [Масштабирование приёмочных тестов](scaling-acceptance-tests.md) — приёмы, которые помогают справиться со сложностью приёмочных тестов для нетривиальных систем.
+* [Работа без моков, заглушек и шпионов](working-without-mocks.md) — учимся с помощью фейков и контрактов писать более реалистичные и удобные в сопровождении тесты.
+* [Чек-лист рефакторинга](refactoring-checklist.md) — немного о том, что такое рефакторинг, и несколько базовых советов, как его делать.
 
-### Questions and answers
+### Вопросы и ответы
 
-I often run in to questions on the internets like
+Мне в интернетах часто попадаются вопросы вроде
 
-> How do I test my amazing function that does x, y and z
+> Как протестировать мою замечательную функцию, которая делает x, y и z
 
-If you have such a question raise it as an issue on github and I'll try and find time to write a short chapter to tackle the issue. I feel like content like this is valuable as it is tackling people's _real_ questions around testing.
+Если у вас есть такой вопрос, заведите issue на GitHub, и я постараюсь найти время и написать короткую главу на эту тему. Мне кажется, такой контент ценен: он отвечает на _настоящие_ вопросы людей о тестировании.
 
-* [OS exec](os-exec.md) - An example of how we can reach out to the OS to execute commands to fetch data and keep our business logic testable/
-* [Error types](error-types.md) - Example of creating your own error types to improve your tests and make your code easier to work with.
-* [Context-aware Reader](context-aware-reader.md) - Learn how to TDD augmenting `io.Reader` with cancellation. Based on [Context-aware io.Reader for Go](https://pace.dev/blog/2020/02/03/context-aware-ioreader-for-golang-by-mat-ryer)
-* [Revisiting HTTP Handlers](http-handlers-revisited.md) - Testing HTTP handlers seems to be the bane of many a developer's existence. This chapter explores the issues around designing handlers correctly.
+* [OS exec](os-exec.md) — пример того, как обращаться к ОС, чтобы выполнять команды и получать данные, сохраняя бизнес-логику тестируемой/
+* [Типы ошибок](error-types.md) — пример того, как собственные типы ошибок улучшают тесты и делают код удобнее.
+* [Ридер с поддержкой контекста](context-aware-reader.md) — учимся через TDD дополнять `io.Reader` отменой. По мотивам статьи [Context-aware io.Reader for Go](https://pace.dev/blog/2020/02/03/context-aware-ioreader-for-golang-by-mat-ryer)
+* [Снова об HTTP-обработчиках](http-handlers-revisited.md) — тестирование HTTP-обработчиков, похоже, отравляет жизнь многим разработчикам. В этой главе разбираемся, как правильно проектировать обработчики.
 
-### Meta / Discussion
+### Мета и обсуждение
 
-* [Why unit tests and how to make them work for you](why.md) - Watch a video, or read about why unit testing and TDD is important
-* [Anti-patterns](anti-patterns.md) - A short chapter on TDD and unit testing anti-patterns
+* [Зачем нужны юнит-тесты и как заставить их работать на вас](why.md) — посмотрите видео или почитайте, почему юнит-тесты и TDD так важны
+* [Антипаттерны](anti-patterns.md) — короткая глава об антипаттернах TDD и юнит-тестирования
 
-## Contributing
+## Как помочь проекту
 
-* _This project is work in progress_ If you would like to contribute, please do get in touch.
-* Read [contributing.md](contributing.md) for guidelines
-* Any ideas? Create an issue
+* _Проект ещё в работе._ Если хотите поучаствовать, обязательно свяжитесь со мной.
+* Правила описаны в [contributing.md](contributing.md)
+* Есть идеи? Заведите issue
 
-## Background
+## Предыстория
 
-I have some experience introducing Go to development teams and have tried different approaches as to how to grow a team from some people curious about Go into highly effective writers of Go systems.
+У меня есть кое-какой опыт знакомства команд разработки с Go. Я пробовал разные подходы к тому, как превратить команду из нескольких людей, которым просто интересен Go, в очень эффективных авторов систем на Go.
 
-### What didn't work
+### Что не сработало
 
-#### Read _the_ book
+#### Прочитать _ту самую_ книгу
 
-An approach we tried was to take [the blue book](https://www.amazon.co.uk/Programming-Language-Addison-Wesley-Professional-Computing/dp/0134190440) and every week discuss the next chapter along with the exercises.
+Мы пробовали взять [синюю книгу](https://www.amazon.co.uk/Programming-Language-Addison-Wesley-Professional-Computing/dp/0134190440) и каждую неделю обсуждать очередную главу вместе с упражнениями.
 
-I love this book but it requires a high level of commitment. The book is very detailed in explaining concepts, which is obviously great but it means that the progress is slow and steady - this is not for everyone.
+Я люблю эту книгу, но она требует серьёзной вовлечённости. Понятия в ней объясняются очень подробно — это, конечно, здорово, но и продвигаешься медленно и размеренно. Такое подходит не всем.
 
-I found that whilst a small number of people would read chapter X and do the exercises, many people didn't.
+Оказалось, что главу X читают и делают упражнения лишь немногие, а большинство — нет.
 
-#### Solve some problems
+#### Решать задачки
 
-Katas are fun but they are usually limited in their scope for learning a language; you're unlikely to use goroutines to solve a kata.
+Каты — это весело, но для изучения языка их возможности обычно ограничены: вряд ли вы станете решать кату с помощью горутин.
 
-Another problem is when you have varying levels of enthusiasm. Some people just learn way more of the language than others and when demonstrating what they have done end up confusing people with features the others are not familiar with.
+Ещё одна проблема — разный уровень энтузиазма. Кто-то просто изучает язык гораздо глубже остальных и, показывая, что сделал, сбивает людей с толку возможностями, с которыми те ещё не знакомы.
 
-This ends up making the learning feel quite _unstructured_ and _ad hoc_.
+В итоге обучение выходит довольно _бессистемным_ и _стихийным_.
 
-### What did work
+### Что сработало
 
-By far the most effective way was by slowly introducing the fundamentals of the language by reading through [go by example](https://gobyexample.com/), exploring them with examples and discussing them as a group. This was a more interactive approach than "read chapter x for homework".
+Самым эффективным оказалось постепенно знакомить людей с основами языка: читать [go by example](https://gobyexample.com/), разбирать примеры и обсуждать их всей группой. Этот подход был куда интерактивнее, чем «дома прочитайте главу X».
 
-Over time the team gained a solid foundation of the _grammar_ of the language so we could then start to build systems.
+Со временем у команды сложилось прочное понимание _грамматики_ языка, и можно было переходить к созданию систем.
 
-This to me seems analogous to practicing scales when trying to learn guitar.
+По-моему, это похоже на игру гамм, когда учишься играть на гитаре.
 
-It doesn't matter how artistic you think you are, you are unlikely to write good music without understanding the fundamentals and practicing the mechanics.
+Каким бы творческим человеком вы себя ни считали, вряд ли у вас получится хорошая музыка без понимания основ и отработки техники.
 
-### What works for me
+### Что работает для меня
 
-When _I_ learn a new programming language I usually start by messing around in a REPL but eventually, I need more structure.
+Когда _я_ изучаю новый язык программирования, то обычно начинаю с того, что балуюсь в REPL, но рано или поздно мне нужно больше структуры.
 
-What I like to do is explore concepts and then solidify the ideas with tests. Tests verify the code I write is correct and documents the feature I have learned.
+Мне нравится изучать идеи, а потом закреплять их тестами. Тесты проверяют, что мой код правильный, и документируют возможность, которую я изучил.
 
-Taking my experience of learning with a group and my own personal way I am going to try and create something that hopefully proves useful to other teams. Learning the fundamentals by writing small tests so that you can then take your existing software design skills and ship some great systems.
+Опираясь на опыт обучения в группе и на свой личный способ, я попробую сделать что-то, что, надеюсь, пригодится другим командам. Изучайте основы, пишите маленькие тесты, а потом применяйте уже имеющиеся навыки проектирования и выпускайте отличные системы.
 
-## Who this is for
+## Для кого это
 
-* People who are interested in picking up Go.
-* People who already know some Go, but want to explore testing with TDD.
+* Для тех, кто хочет освоить Go.
+* Для тех, кто уже немного знает Go, но хочет разобраться с тестированием через TDD.
 
-## What you'll need
+## Что понадобится
 
-* A computer!
-* [Installed Go](https://golang.org/)
-* A text editor
-* Some experience with programming. Understanding of concepts like `if`, variables, functions etc.
-* Comfortable using the terminal
+* Компьютер!
+* [Установленный Go](https://golang.org/)
+* Текстовый редактор
+* Какой-то опыт программирования. Понимание таких вещей, как `if`, переменные, функции и т. д.
+* Уверенная работа с терминалом
 
-## Feedback
+## Обратная связь
 
-* Add issues/submit PRs [here](https://github.com/quii/learn-go-with-tests) or [tweet me @quii](https://twitter.com/quii)
+* Заводите issue и присылайте PR [сюда](https://github.com/quii/learn-go-with-tests) или [пишите мне в Twitter @quii](https://twitter.com/quii)
 
-[MIT license](LICENSE.md)
+[Лицензия MIT](LICENSE.md)
 
-[Logo is by egonelbre](https://github.com/egonelbre) What a star!
+[Логотип нарисовал egonelbre](https://github.com/egonelbre). Какая же он звезда!

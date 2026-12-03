@@ -1,9 +1,9 @@
-# Concurrency
+# Конкурентность
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/concurrency)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/concurrency)**
 
-Here's the setup: a colleague has written a function, `CheckWebsites`, that
-checks the status of a list of URLs.
+Ситуация такая: коллега написал функцию `CheckWebsites`, которая
+проверяет статус списка URL-адресов.
 
 ```go
 package concurrency
@@ -21,16 +21,16 @@ func CheckWebsites(wc WebsiteChecker, urls []string) map[string]bool {
 }
 ```
 
-It returns a map of each URL checked to a boolean value: `true` for a good
-response; `false` for a bad response.
+Она возвращает мапу, где каждому проверенному URL соответствует булево значение: `true` — если
+ответ хороший, `false` — если плохой.
 
-You also have to pass in a `WebsiteChecker` which takes a single URL and returns
-a boolean. This is used by the function to check all the websites.
+Ещё в неё нужно передать `WebsiteChecker` — функцию, которая принимает один URL и возвращает
+булево значение. С её помощью функция и проверяет все сайты.
 
-Using [dependency injection][DI] has allowed them to test the function without
-making real HTTP calls, making it reliable and fast.
+Благодаря [внедрению зависимостей][DI] коллега смог протестировать функцию, не
+делая настоящих HTTP-запросов, — тесты получились надёжными и быстрыми.
 
-Here's the test they've written:
+Вот тест, который он написал:
 
 ```go
 package concurrency
@@ -65,14 +65,14 @@ func TestCheckWebsites(t *testing.T) {
 }
 ```
 
-The function is in production and being used to check hundreds of websites. But
-your colleague has started to get complaints that it's slow, so they've asked
-you to help speed it up.
+Функция уже работает в продакшене и проверяет сотни сайтов. Но
+коллеге начали жаловаться, что она медленная, и он попросил
+вас помочь её ускорить.
 
-## Write a test
+## Пишем тест
 
-Let's use a benchmark to test the speed of `CheckWebsites` so that we can see the
-effect of our changes.
+Измерим скорость `CheckWebsites` бенчмарком, чтобы видеть,
+как на неё влияют наши изменения.
 
 ```go
 package concurrency
@@ -99,13 +99,13 @@ func BenchmarkCheckWebsites(b *testing.B) {
 }
 ```
 
-The benchmark tests `CheckWebsites` using a slice of one hundred urls and uses
-a new fake implementation of `WebsiteChecker`. `slowStubWebsiteChecker` is
-deliberately slow. It uses `time.Sleep` to wait exactly twenty milliseconds and
-then it returns true.
+Бенчмарк гоняет `CheckWebsites` на слайсе из ста URL и использует
+новую фейковую реализацию `WebsiteChecker`. `slowStubWebsiteChecker`
+нарочно медленная: она ждёт ровно двадцать миллисекунд с помощью `time.Sleep`,
+а потом возвращает true.
 
 
-When we run the benchmark using `go test -bench=.` (or if you're in Windows Powershell `go test -bench="."`):
+Запускаем бенчмарк командой `go test -bench=.` (или `go test -bench="."`, если вы в Windows PowerShell):
 
 ```sh
 pkg: github.com/gypsydave5/learn-go-with-tests/concurrency/v0
@@ -114,41 +114,41 @@ PASS
 ok      github.com/gypsydave5/learn-go-with-tests/concurrency/v0        2.268s
 ```
 
-`CheckWebsites` has been benchmarked at 2249228637 nanoseconds - about two and
-a quarter seconds.
+Бенчмарк показал, что `CheckWebsites` работает 2249228637 наносекунд — примерно две
+с четвертью секунды.
 
-Let's try and make this faster.
+Давайте попробуем это ускорить.
 
-### Write enough code to make it pass
+### Пишем ровно столько кода, чтобы тест прошёл
 
-Now we can finally talk about concurrency which, for the purposes of the
-following, means "having more than one thing in progress." This is something
-that we do naturally everyday.
+Вот теперь наконец можно поговорить о конкурентности. Для наших целей
+это значит «одновременно в работе больше одного дела». Мы каждый день
+делаем так, даже не задумываясь.
 
-For instance, this morning I made a cup of tea. I put the kettle on and then,
-while I was waiting for it to boil, I got the milk out of the fridge, got the
-tea out of the cupboard, found my favourite mug, put the teabag into the cup and
-then, when the kettle had boiled, I put the water in the cup.
+Например, сегодня утром я заваривал чай. Я поставил чайник и,
+пока ждал, когда он закипит, достал молоко из холодильника, достал
+чай из шкафа, нашёл любимую кружку, положил в неё чайный пакетик,
+а когда чайник вскипел, налил в кружку воду.
 
-What I _didn't_ do was put the kettle on and then stand there blankly staring at
-the kettle until it boiled, then do everything else once the kettle had boiled.
+Я _не_ стал ставить чайник, чтобы потом стоять и тупо пялиться
+на него, пока он не закипит, и только после этого браться за всё остальное.
 
-If you can understand why it's faster to make tea the first way, then you can
-understand how we will make `CheckWebsites` faster. Instead of waiting for
-a website to respond before sending a request to the next website, we will tell
-our computer to make the next request while it is waiting.
+Если вы понимаете, почему первым способом чай заваривается быстрее, то поймёте
+и то, как мы ускорим `CheckWebsites`. Вместо того чтобы ждать ответа
+от одного сайта, прежде чем отправить запрос следующему, мы скажем
+компьютеру делать следующий запрос, пока он ждёт.
 
-Normally in Go when we call a function `doSomething()` we wait for it to return
-(even if it has no value to return, we still wait for it to finish). We say that
-this operation is *blocking* - it makes us wait for it to finish. An operation
-that does not block in Go will run in a separate *process* called a *goroutine*.
-Think of a process as reading down the page of Go code from top to bottom, going
-'inside' each function when it gets called to read what it does. When a separate
-process starts, it's like another reader begins reading inside the function,
-leaving the original reader to carry on going down the page.
+Обычно, когда мы в Go вызываем функцию `doSomething()`, мы ждём, пока она вернёт управление
+(даже если возвращать ей нечего, мы всё равно ждём, пока она закончит). Про такую
+операцию говорят, что она *блокирующая*: она заставляет нас ждать своего завершения. Неблокирующая
+операция в Go выполняется в отдельном *процессе*, который называется *горутиной*.
+Представьте себе процесс как чтение страницы кода на Go сверху вниз: при вызове
+очередной функции читатель «заходит» в неё, чтобы прочитать, что она делает. Когда запускается
+отдельный процесс, это как если бы внутри функции начал читать ещё один читатель,
+а первый продолжил бы спускаться по странице дальше.
 
-To tell Go to start a new goroutine we turn a function call into a `go`
-statement by putting the keyword `go` in front of it: `go doSomething()`.
+Чтобы попросить Go запустить новую горутину, мы превращаем вызов функции в инструкцию `go`,
+поставив перед ним ключевое слово `go`: `go doSomething()`.
 
 ```go
 package concurrency
@@ -168,25 +168,25 @@ func CheckWebsites(wc WebsiteChecker, urls []string) map[string]bool {
 }
 ```
 
-Because the only way to start a goroutine is to put `go` in front of a function
-call, we often use *anonymous functions* when we want to start a goroutine. An
-anonymous function literal looks just the same as a normal function declaration,
-but without a name (unsurprisingly). You can see one above in the body of the
-`for` loop.
+Запустить горутину можно, только поставив `go` перед вызовом функции,
+поэтому для запуска горутин часто используют *анонимные функции*.
+Литерал анонимной функции выглядит точно так же, как обычное объявление функции,
+только без имени (что неудивительно). Одну такую функцию вы видите выше, в теле
+цикла `for`.
 
-Anonymous functions have a number of features which make them useful, two of
-which we're using above. Firstly, they can be executed at the same time that
-they're declared - this is what the `()` at the end of the anonymous function is
-doing. Secondly they maintain access to the lexical scope in which they are
-defined - all the variables that are available at the point when you declare the
-anonymous function are also available in the body of the function.
+У анонимных функций есть несколько полезных особенностей, и две из них
+мы используем выше. Во-первых, их можно выполнить прямо там же, где
+они объявлены, — именно это делают `()` в конце анонимной функции.
+Во-вторых, у них сохраняется доступ к лексической области видимости, в которой они
+объявлены: все переменные, доступные в момент объявления
+анонимной функции, доступны и в её теле.
 
-The body of the anonymous function above is just the same as the loop body was
-before. The only difference is that each iteration of the loop will start a new
-goroutine, concurrent with the current process (the `WebsiteChecker` function).
-Each goroutine will add its result to the results map.
+Тело анонимной функции выше точно такое же, каким раньше было тело цикла.
+Разница лишь в том, что каждая итерация цикла запускает новую
+горутину, которая работает конкурентно с текущим процессом (функцией `WebsiteChecker`).
+Каждая горутина записывает свой результат в мапу results.
 
-But when we run `go test`:
+Но когда мы запускаем `go test`:
 
 ```sh
 --- FAIL: TestCheckWebsites (0.00s)
@@ -197,26 +197,26 @@ FAIL    github.com/gypsydave5/learn-go-with-tests/concurrency/v1        0.010s
 
 ```
 
-### A quick aside into the concurrency universe...
+### Небольшое отступление во вселенную конкурентности...
 
-You might not get this result. You might get a panic message that
-we're going to talk about in a bit. Don't worry if you got that, just keep
-running the test until you _do_ get the result above. Or pretend that you did.
-Up to you. Welcome to concurrency: when it's not handled correctly it's hard to
-predict what's going to happen. Don't worry - that's why we're writing tests, to
-help us know when we're handling concurrency predictably.
+Возможно, у вас получится другой результат. Например, сообщение о панике,
+о котором мы поговорим чуть позже. Если так вышло — не переживайте, просто
+запускайте тест, пока _не_ получите результат как выше. Или сделайте вид, что получили.
+Решать вам. Добро пожаловать в мир конкурентности: если с ней обращаться неправильно,
+предсказать, что произойдёт, очень сложно. Не волнуйтесь — именно для этого мы и пишем тесты:
+они подскажут, когда конкурентность у нас под контролем.
 
-### ... and we're back.
+### ...и мы вернулись.
 
-We are caught by the original test `CheckWebsites`, it's now returning an
-empty map. What went wrong?
+Нас поймал исходный тест `CheckWebsites`: теперь функция возвращает
+пустую мапу. Что пошло не так?
 
-None of the goroutines that our `for` loop started had enough time to add
-their result to the `results` map; the `CheckWebsites` function is too fast for
-them, and it returns the still empty map.
+Ни одна из горутин, запущенных в цикле `for`, не успела записать
+свой результат в мапу `results`: функция `CheckWebsites` для них слишком быстрая,
+и она возвращает мапу, которая всё ещё пуста.
 
-To fix this we can just wait while all the goroutines do their work, and then
-return. Two seconds ought to do it, right?
+Чтобы это исправить, можно просто подождать, пока все горутины сделают свою работу, и только потом
+возвращать результат. Двух секунд ведь должно хватить, правда?
 
 ```go
 package concurrency
@@ -240,14 +240,14 @@ func CheckWebsites(wc WebsiteChecker, urls []string) map[string]bool {
 }
 ```
 
-Now if you're lucky you'll get:
+Если повезёт, вы получите:
 
 ```sh
 PASS
 ok      github.com/gypsydave5/learn-go-with-tests/concurrency/v1        2.012s
 ```
 
-But if you're unlucky (this is more likely if you run them with the benchmark as you'll get more tries)
+А если не повезёт (а это вероятнее, если запускать тесты вместе с бенчмарком — попыток будет больше)
 
 ```sh
 fatal error: concurrent map writes
@@ -267,18 +267,18 @@ created by github.com/gypsydave5/learn-go-with-tests/concurrency/v3.WebsiteCheck
         ... many more scary lines of text ...
 ```
 
-This is long and scary, but all we need to do is take a breath and read the
-stacktrace: `fatal error: concurrent map writes`. Sometimes, when we run our
-tests, two of the goroutines write to the results map at exactly the same time.
-Maps in Go don't like it when more than one thing tries to write to them at
-once, and so `fatal error`.
+Длинно и страшно, но нужно просто выдохнуть и прочитать
+стектрейс: `fatal error: concurrent map writes`. Иногда при запуске
+тестов две горутины пишут в мапу results в один и тот же момент.
+Мапы в Go не любят, когда в них пишут сразу несколько желающих,
+отсюда и `fatal error`.
 
-This is a _data race_, a bug that occurs when two or more goroutines access the same memory location concurrently, and at least one of those accesses is a write. Because we cannot control exactly when each goroutine executes, we are vulnerable to multiple goroutines trying to write to the `results` map at the exact same time. Go maps are not safe for concurrent writes, so the runtime throws a fatal error to prevent memory corruption.
+Это _гонка данных_ — ошибка, которая возникает, когда две или более горутины конкурентно обращаются к одному и тому же участку памяти и хотя бы одно из обращений — запись. Мы не можем точно контролировать, когда выполняется каждая горутина, поэтому несколько горутин могут попытаться записать в мапу `results` в один и тот же момент. Мапы в Go не рассчитаны на конкурентную запись, поэтому среда выполнения аварийно завершает программу, чтобы не допустить повреждения памяти.
 
-Go can help us to spot race conditions with its built in [_race detector_][godoc_race_detector].
-To enable this feature, run the tests with the `race` flag: `go test -race`.
+Находить состояния гонки Go помогает встроенный [_детектор гонок_][godoc_race_detector].
+Чтобы его включить, запустите тесты с флагом `race`: `go test -race`.
 
-You should get some output that looks like this:
+Вывод будет примерно таким:
 
 ```sh
 ==================
@@ -313,37 +313,37 @@ Goroutine 7 (finished) created at:
 ==================
 ```
 
-The details are, again, hard to read - but `WARNING: DATA RACE` is pretty
-unambiguous. Reading into the body of the error we can see two different
-goroutines performing writes on a map:
+Подробности опять читаются с трудом, но `WARNING: DATA RACE` говорит само за себя.
+Вчитавшись в текст ошибки, мы увидим две разные
+горутины, которые пишут в мапу:
 
 `Write at 0x00c420084d20 by goroutine 8:`
 
-is writing to the same block of memory as
+пишет в тот же участок памяти, что и
 
 `Previous write at 0x00c420084d20 by goroutine 7:`
 
-On top of that, we can see the line of code where the write is happening:
+Вдобавок видно строку кода, где происходит запись:
 
 `/Users/gypsydave5/go/src/github.com/gypsydave5/learn-go-with-tests/concurrency/v3/websiteChecker.go:12`
 
-and the line of code where goroutines 7 and 8 are started:
+и строку, где запускаются горутины 7 и 8:
 
 `/Users/gypsydave5/go/src/github.com/gypsydave5/learn-go-with-tests/concurrency/v3/websiteChecker.go:11`
 
-Everything you need to know is printed to your terminal - all you have to do is
-be patient enough to read it.
+Всё, что нужно знать, выведено в терминал, — осталось только набраться
+терпения и прочитать.
 
-### Channels
+### Каналы
 
-We can solve this data race by coordinating our goroutines using _channels_.
-Channels are a Go data structure that can both receive and send values. These
-operations, along with their details, allow communication between different
-processes.
+Эту гонку данных можно устранить, если согласовать работу горутин с помощью _каналов_.
+Канал — это структура данных в Go, через которую можно и получать, и отправлять значения.
+Эти операции со всеми их тонкостями позволяют разным процессам
+общаться друг с другом.
 
-In this case we want to think about the communication between the parent process
-and each of the goroutines that it makes to do the work of running the
-`WebsiteChecker` function with the url.
+В нашем случае нужно продумать общение между родительским процессом
+и каждой горутиной, которую он запускает, чтобы вызвать
+функцию `WebsiteChecker` с очередным URL.
 
 ```go
 package concurrency
@@ -373,53 +373,53 @@ func CheckWebsites(wc WebsiteChecker, urls []string) map[string]bool {
 }
 ```
 
-> **A note on `url` inside the goroutine.** Each iteration of the loop starts a new goroutine referencing `url`, without passing it in explicitly. Since Go 1.22, this is safe: the language spec was changed so that `url` is a fresh variable on every iteration, so each goroutine captures its own copy.
+> **Об `url` внутри горутины.** Каждая итерация цикла запускает новую горутину, которая обращается к `url`, хотя мы явно его не передаём. Начиная с Go 1.22 это безопасно: в спецификацию языка внесли изменение, и теперь `url` — новая переменная на каждой итерации, так что каждая горутина захватывает свою копию.
 >
-> If you run this on a project whose `go.mod` declares a `go` version *older* than `1.22`, you'll get the old behaviour instead: `url` is a single variable shared and reused by every iteration, so by the time the goroutines run, they'll likely all see the same (probably final) value of `url`. This trips people up because your Go *toolchain* can be new while your `go.mod`'s `go` directive is old — the toolchain honours whichever loop variable semantics the declared version implies. The fix on an older `go.mod` is to pass `url` into the goroutine explicitly: `go func(url string) { ... }(url)`.
+> Но если запустить этот код в проекте, где в `go.mod` указана версия `go` *старше* `1.22`, вы получите старое поведение: `url` — одна переменная на все итерации, и к моменту запуска горутин все они, скорее всего, увидят одно и то же (вероятно, последнее) значение `url`. На этом многие спотыкаются: *тулчейн* Go у вас может быть свежим, а директива `go` в `go.mod` — старой, и тулчейн следует той семантике переменных цикла, которую подразумевает объявленная версия. Со старым `go.mod` проблема решается явной передачей `url` в горутину: `go func(url string) { ... }(url)`.
 
-Alongside the `results` map we now have a `resultChannel`, which we `make` in
-the same way. `chan result` is the type of the channel - a channel of `result`.
-The new type, `result` has been made to associate the return value of the
-`WebsiteChecker` with the url being checked - it's a struct of `string` and
-`bool`. As we don't need either value to be named, each of them is anonymous
-within the struct; this can be useful when it's hard to know what to name
-a value.
+Рядом с мапой `results` у нас теперь есть `resultChannel`, который мы создаём через `make`
+точно так же. `chan result` — это тип канала: канал значений `result`.
+Новый тип `result` нужен, чтобы связать значение, которое вернула
+`WebsiteChecker`, с проверяемым URL. Это структура из `string` и
+`bool`. Имена полям не нужны, поэтому оба поля
+в структуре анонимные. Это бывает удобно, когда непонятно, как назвать
+значение.
 
-Now when we iterate over the urls, instead of writing to the `map` directly
-we're sending a `result` struct for each call to `wc` to the `resultChannel`
-with a _send statement_. This uses the `<-` operator, taking a channel on the
-left and a value on the right:
+Теперь, проходя по URL, мы не пишем в `map` напрямую,
+а отправляем в `resultChannel` структуру `result` для каждого вызова `wc`
+с помощью _инструкции отправки_. В ней используется оператор `<-`: слева
+канал, справа значение:
 
 ```go
 // Send statement
 resultChannel <- result{url, wc(url)}
 ```
 
-The next `for` loop iterates once for each of the urls. Inside we're using
-a _receive expression_, which assigns a value received from a channel to
-a variable. This also uses the `<-` operator, but with the two operands now
-reversed: the channel is now on the right and the variable that
-we're assigning to is on the left:
+Следующий цикл `for` делает по одной итерации на каждый URL. Внутри мы используем
+_выражение получения_, которое присваивает переменной значение, полученное из канала.
+Здесь тоже используется оператор `<-`, но операнды поменялись местами:
+теперь канал справа, а переменная, которой
+мы присваиваем значение, — слева:
 
 ```go
 // Receive expression
 r := <-resultChannel
 ```
 
-We then use the `result` received to update the map.
+Затем полученным `result` мы обновляем мапу.
 
-By sending the results into a channel, we can control the timing of each write
-into the results map, ensuring that it happens one at a time. Although each of
-the calls of `wc`, and each send to the result channel, is happening concurrently
-inside its own process, each of the results is being dealt with one at a time as
-we take values out of the result channel with the receive expression.
+Отправляя результаты в канал, мы управляем тем, когда происходит каждая запись
+в мапу results, и гарантируем, что записи идут по одной. Каждый
+вызов `wc` и каждая отправка в канал результатов выполняются конкурентно,
+в своём процессе, но результаты мы обрабатываем по одному, по мере того как
+забираем значения из канала выражением получения.
 
-We have used concurrency for the part of the code that we wanted to make faster, while
-making sure that the part that cannot happen simultaneously still happens linearly.
-And we have communicated across the multiple processes involved by using
-channels.
+Мы применили конкурентность к той части кода, которую хотели ускорить,
+и при этом позаботились, чтобы то, что не может происходить одновременно, по-прежнему выполнялось последовательно.
+А общаться между несколькими задействованными процессами нам помогли
+каналы.
 
-When we run the benchmark:
+Запускаем бенчмарк:
 
 ```sh
 pkg: github.com/gypsydave5/learn-go-with-tests/concurrency/v2
@@ -427,44 +427,43 @@ BenchmarkCheckWebsites-8             100          23406615 ns/op
 PASS
 ok      github.com/gypsydave5/learn-go-with-tests/concurrency/v2        2.377s
 ```
-23406615 nanoseconds - 0.023 seconds, about one hundred times as fast as
-original function. A great success.
+23406615 наносекунд — 0,023 секунды, примерно в сто раз быстрее
+исходной функции. Оглушительный успех.
 
-## Wrapping up
+## Подводим итоги
 
-This exercise has been a little lighter on the TDD than usual. In a way we've
-been taking part in one long refactoring of the `CheckWebsites` function; the
-inputs and outputs never changed, it just got faster. But the tests we had in
-place, as well as the benchmark we wrote, allowed us to refactor `CheckWebsites`
-in a way that maintained confidence that the software was still working, while
-demonstrating that it had actually become faster.
+TDD в этом упражнении было меньше, чем обычно. В каком-то смысле мы
+занимались одним долгим рефакторингом функции `CheckWebsites`: входные
+и выходные данные не менялись, она просто стала быстрее. Но уже готовые
+тесты и написанный нами бенчмарк позволили отрефакторить `CheckWebsites`,
+не теряя уверенности, что софт по-прежнему работает, и заодно
+показать, что он действительно стал быстрее.
 
-In making it faster we learned about
+Ускоряя функцию, мы узнали о
 
-- *goroutines*, the basic unit of concurrency in Go, which let us manage more
-  than one website check request.
-- *anonymous functions*, which we used to start each of the concurrent processes
-  that check websites.
-- *channels*, to help organize and control the communication between the
-  different processes, allowing us to avoid a *race condition* bug.
-- *the race detector* which helped us debug problems with concurrent code
+- *горутинах* — базовой единице конкурентности в Go, которая позволила нам
+  выполнять больше одного запроса на проверку сайта;
+- *анонимных функциях*, с помощью которых мы запускали каждый из конкурентных процессов,
+  проверяющих сайты;
+- *каналах*, которые помогают организовать и контролировать общение между
+  разными процессами и позволили нам избежать ошибки *состояния гонки*;
+- *детекторе гонок*, который помог нам отладить проблемы в конкурентном коде.
 
-### Make it fast
+### Сделайте это быстрым
 
-One formulation of an agile way of building software, often misattributed to Kent
-Beck, is:
+Одна из формулировок гибкого подхода к разработке софта, которую часто ошибочно приписывают Кенту
+Беку, звучит так:
 
-> [Make it work, make it right, make it fast][wrf]
+> [Сделай, чтобы работало; сделай правильно; сделай быстро][wrf]
 
-Where 'work' is making the tests pass, 'right' is refactoring the code, and
-'fast' is optimizing the code to make it, for example, run quickly. We can only
-'make it fast' once we've made it work and made it right. We were lucky that the
-code we were given was already demonstrated to be working, and didn't need to be
-refactored. We should never try to 'make it fast' before the other two steps
-have been performed because
+«Работало» — это когда тесты проходят, «правильно» — это рефакторинг кода, а
+«быстро» — оптимизация кода, чтобы он, например, быстрее выполнялся. «Сделать
+быстро» можно только после того, как код работает и написан правильно. Нам повезло: код,
+который нам достался, уже работал, и это было доказано тестами, а рефакторить его было не нужно.
+Никогда не пытайтесь «сделать быстро», пока не пройдены два других шага, потому что
 
-> [Premature optimization is the root of all evil][popt]
-> -- Donald Knuth
+> [Преждевременная оптимизация — корень всех зол][popt]
+> -- Дональд Кнут
 
 [DI]: dependency-injection.md
 [wrf]: http://wiki.c2.com/?MakeItWorkMakeItRightMakeItFast

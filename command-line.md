@@ -1,16 +1,16 @@
-# Command line and project structure
+# Командная строка и структура проекта
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/command-line)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/command-line)**
 
-Our product owner now wants to _pivot_ by introducing a second application - a command line application.
+Наш продакт-оунер решил сделать _пивот_ и завести второе приложение — консольное.
 
-For now, it will just need to be able to record a player's win when the user types `Ruth wins`. The intention is to eventually be a tool for helping users play poker.
+Пока ему нужно уметь только одно: записывать победу игрока, когда пользователь вводит `Ruth wins`. В будущем это должен стать инструмент, который помогает играть в покер.
 
-The product owner wants the database to be shared amongst the two applications so that the league updates according to wins recorded in the new application.
+Продакт-оунер хочет, чтобы оба приложения работали с одной базой данных и лига обновлялась с учётом побед, записанных в новом приложении.
 
-## A reminder of the code
+## Вспомним код
 
-We have an application with a `main.go` file that launches an HTTP server. The HTTP server won't be interesting to us for this exercise but the abstraction it uses will. It depends on a `PlayerStore`.
+У нас есть приложение с файлом `main.go`, который запускает HTTP-сервер. Сам HTTP-сервер в этом упражнении нам неинтересен, а вот абстракция, которую он использует, — очень даже. Он зависит от `PlayerStore`.
 
 ```go
 type PlayerStore interface {
@@ -20,31 +20,31 @@ type PlayerStore interface {
 }
 ```
 
-In the previous chapter, we made a `FileSystemPlayerStore` which implements that interface. We should be able to re-use some of this for our new application.
+В предыдущей главе мы написали `FileSystemPlayerStore`, который реализует этот интерфейс. Часть этого кода наверняка пригодится и в новом приложении.
 
-## Some project refactoring first
+## Сначала немного перестроим проект
 
-Our project now needs to create two binaries, our existing web server and the command line app.
+Теперь наш проект должен собирать два бинарника: уже существующий веб-сервер и консольное приложение.
 
-Before we get stuck into our new work we should structure our project to accommodate this.
+Прежде чем браться за новую работу, нужно перестроить проект под это.
 
-So far all the code has lived in one folder, in a path looking like this
+До сих пор весь код жил в одной папке по такому пути
 
 `$GOPATH/src/github.com/your-name/my-app`
 
-In order for you to make an application in Go, you need a `main` function inside a `package main`. So far all of our "domain" code has lived inside `package main` and our `func main` can reference everything.
+Чтобы сделать приложение на Go, нужна функция `main` внутри `package main`. Пока весь наш «доменный» код жил в `package main`, и `func main` могла обращаться к чему угодно.
 
-This was fine so far and it is good practice not to go over-the-top with package structure. If you take the time to look through the standard library you will see very little in the way of lots of folders and structure.
+До сих пор нас это устраивало, и вообще не стоит перебарщивать со структурой пакетов. Если полистать стандартную библиотеку, вы увидите там совсем немного вложенных папок и сложной структуры.
 
-Thankfully it's pretty straightforward to add structure _when you need it_.
+К счастью, добавить структуру _когда она понадобится_ довольно просто.
 
-Inside the existing project create a `cmd` directory with a `webserver` directory inside that (e.g `mkdir -p cmd/webserver`).
+Внутри существующего проекта создайте каталог `cmd`, а в нём — каталог `webserver` (например, `mkdir -p cmd/webserver`).
 
-`cmd` is a widely used Go convention for holding the `main` packages of the applications a project builds, keeping them separate from the importable library code that lives at the project root.
+`cmd` — распространённое в Go соглашение: там лежат пакеты `main` приложений, которые собирает проект. Так они отделены от импортируемого библиотечного кода в корне проекта.
 
-Move the `main.go` inside there.
+Перенесите туда `main.go`.
 
-If you have `tree` installed you should run it and your structure should look like this
+Если у вас установлен `tree`, запустите его — структура должна выглядеть так
 
 ```
 .
@@ -61,13 +61,13 @@ If you have `tree` installed you should run it and your structure should look li
 |-- tape_test.go
 ```
 
-We now effectively have a separation between our application and the library code but we now need to change some package names. Remember when you build a Go application its package _must_ be `main`.
+Теперь приложение и библиотечный код у нас фактически разделены, но придётся поменять имена некоторых пакетов. Помните: когда вы собираете приложение на Go, его пакет _обязан_ называться `main`.
 
-Change all the other code to have a package called `poker`.
+Весь остальной код переведите в пакет `poker`.
 
-Finally, we need to import this package into `main.go` so we can use it to create our web server. Then we can use our library code by using `poker.FunctionName`.
+Наконец, нужно импортировать этот пакет в `main.go`, чтобы создать с его помощью веб-сервер. Тогда библиотечным кодом можно пользоваться через `poker.FunctionName`.
 
-The paths will be different on your computer, but it should be similar to this:
+На вашем компьютере пути будут другими, но выглядеть это должно примерно так:
 
 ```go
 // cmd/webserver/main.go
@@ -101,25 +101,25 @@ func main() {
 }
 ```
 
-`dbFileName` is a relative path, so `game.db.json` will be created (or read) relative to whatever directory you run the resulting binary _from_, not the directory the binary lives in. Since our product owner wants the CLI and web server to share the same database, this matters: running both from different directories will silently give each one its own, separate `game.db.json`. We'll come back to this in "Final checks" below.
+`dbFileName` — относительный путь, поэтому `game.db.json` создаётся (или читается) относительно каталога, _из_ которого вы запускаете собранный бинарник, а не каталога, где этот бинарник лежит. Продакт-оунер хочет, чтобы консольное приложение и веб-сервер делили одну базу, так что это важно: если запускать их из разных каталогов, каждый молча получит свой отдельный `game.db.json`. Мы вернёмся к этому ниже, в разделе «Последние проверки».
 
-The full path may seem a bit jarring, but this is how you can import _any_ publicly available library into your code.
+Полный путь может немного смутить, но именно так в свой код импортируется _любая_ общедоступная библиотека.
 
-By separating our domain code into a separate package and committing it to a public repo like GitHub any Go developer can write their own code which imports that package the features we've written available. The first time you try and run it will complain it is not existing but all you need to do is run `go get`.
+Если вынести доменный код в отдельный пакет и закоммитить его в публичный репозиторий вроде GitHub, любой Go-разработчик сможет импортировать этот пакет в свой код и пользоваться написанными нами фичами. При первом запуске Go пожалуется, что пакета нет, но достаточно выполнить `go get`.
 
-In addition, users can view [the documentation at pkg.go.dev](https://pkg.go.dev/github.com/quii/learn-go-with-tests/command-line/v1).
+Кроме того, пользователи могут посмотреть [документацию на pkg.go.dev](https://pkg.go.dev/github.com/quii/learn-go-with-tests/command-line/v1).
 
-### Final checks
+### Последние проверки
 
-- Inside the root run `go test` and check they're still passing
-- Go inside our `cmd/webserver` and do `go run main.go`
-  - Visit `http://localhost:5000/league` and you should see it's still working
+- В корне проекта выполните `go test` и убедитесь, что тесты по-прежнему проходят
+- Перейдите в `cmd/webserver` и выполните `go run main.go`
+  - Откройте `http://localhost:5000/league` — всё должно по-прежнему работать
 
-Later in this chapter we'll build a second application, `cmd/cli`, which is meant to share the same `game.db.json` as the web server. Because `dbFileName` is resolved relative to the current working directory, you'll need to run both binaries _from the same directory_ for them to see each other's updates, for example by building them first and running the binaries from the project root (`go build -o webserver ./cmd/webserver && go build -o cli ./cmd/cli`, then `./webserver` and `./cli`), rather than using `go run main.go` from inside each `cmd` subfolder.
+Дальше в этой главе мы соберём второе приложение, `cmd/cli`, которое должно делить с веб-сервером один и тот же `game.db.json`. Поскольку `dbFileName` считается относительно текущего рабочего каталога, оба бинарника нужно запускать _из одного каталога_, иначе они не увидят изменений друг друга. Например, сначала соберите их и запускайте бинарники из корня проекта (`go build -o webserver ./cmd/webserver && go build -o cli ./cmd/cli`, затем `./webserver` и `./cli`), а не через `go run main.go` из каждой подпапки `cmd`.
 
-### Walking skeleton
+### Ходячий скелет
 
-Before we get stuck into writing tests, let's add a new application that our project will build. Create another directory inside `cmd` called `cli` (command line interface) and add a `main.go` with the following
+Прежде чем садиться за тесты, добавим новое приложение, которое будет собирать наш проект. Создайте внутри `cmd` ещё один каталог — `cli` (command line interface, интерфейс командной строки) — и положите в него `main.go` со следующим содержимым
 
 ```go
 // cmd/cli/main.go
@@ -132,15 +132,15 @@ func main() {
 }
 ```
 
-The first requirement we'll tackle is recording a win when the user types `{PlayerName} wins`.
+Первое требование, за которое мы возьмёмся, — записывать победу, когда пользователь вводит `{PlayerName} wins`.
 
-## Write the test first
+## Сначала пишем тест
 
-We know we need to make something called `CLI` which will allow us to `Play` poker. It'll need to read user input and then record wins to a `PlayerStore`.
+Мы знаем, что нам понадобится `CLI` — штука, через которую можно играть (`Play`) в покер. Она будет читать ввод пользователя и записывать победы в `PlayerStore`.
 
-Before we jump too far ahead though, let's just write a test to check it integrates with the `PlayerStore` how we'd like.
+Но не будем забегать слишком далеко вперёд. Для начала напишем тест, который проверит, что она взаимодействует с `PlayerStore` так, как мы хотим.
 
-Inside `CLI_test.go` (in the root of the project, not inside `cmd`)
+В `CLI_test.go` (в корне проекта, а не в `cmd`)
 
 ```go
 // CLI_test.go
@@ -159,23 +159,23 @@ func TestCLI(t *testing.T) {
 }
 ```
 
-- We can use our `StubPlayerStore` from other tests
-- We pass in our dependency into our not yet existing `CLI` type
-- Trigger the game by an unwritten `PlayPoker` method
-- Check that a win is recorded
+- Мы можем взять `StubPlayerStore` из других тестов
+- Передаём зависимость в ещё не существующий тип `CLI`
+- Запускаем игру ещё не написанным методом `PlayPoker`
+- Проверяем, что победа записана
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 # github.com/quii/learn-go-with-tests/command-line/v2
 ./cli_test.go:25:10: undefined: CLI
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-At this point, you should be comfortable enough to create our new `CLI` struct with the respective field for our dependency and add a method.
+К этому моменту вы уже без труда создадите новую структуру `CLI` с полем для зависимости и добавите ей метод.
 
-You should end up with code like this
+Должен получиться примерно такой код
 
 ```go
 // CLI.go
@@ -188,7 +188,7 @@ type CLI struct {
 func (cli *CLI) PlayPoker() {}
 ```
 
-Remember we're just trying to get the test running so we can check the test fails how we'd hope
+Помните: мы просто хотим, чтобы тест запустился и упал так, как мы ожидаем
 
 ```
 --- FAIL: TestCLI (0.00s)
@@ -196,7 +196,7 @@ Remember we're just trying to get the test running so we can check the test fail
 FAIL
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 //CLI.go
@@ -205,13 +205,13 @@ func (cli *CLI) PlayPoker() {
 }
 ```
 
-That should make it pass.
+Этого хватит, чтобы тест прошёл.
 
-Next, we need to simulate reading from `Stdin` (the input from the user) so that we can record wins for specific players.
+Дальше нужно сымитировать чтение из `Stdin` (ввода пользователя), чтобы записывать победы конкретных игроков.
 
-Let's extend our test to exercise this.
+Расширим тест, чтобы это проверить.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 //CLI_test.go
@@ -235,17 +235,17 @@ func TestCLI(t *testing.T) {
 }
 ```
 
-`os.Stdin` is what we'll use in `main` to capture the user's input. It is a `*File` under the hood which means it implements `io.Reader` which as we know by now is a handy way of capturing text.
+`os.Stdin` — то, через что мы в `main` будем получать ввод пользователя. Под капотом это `*File`, а значит, он реализует `io.Reader`, а это, как мы уже знаем, удобный способ получать текст.
 
-We create an `io.Reader` in our test using the handy `strings.NewReader`, filling it with what we expect the user to type.
+В тесте мы создаём `io.Reader` с помощью удобного `strings.NewReader` и кладём в него то, что, по нашим ожиданиям, введёт пользователь.
 
-## Try to run the test
+## Пробуем запустить тест
 
 `./CLI_test.go:12:32: too many values in struct initializer`
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-We need to add our new dependency into `CLI`.
+Нужно добавить в `CLI` новую зависимость.
 
 ```go
 //CLI.go
@@ -261,9 +261,9 @@ type CLI struct {
 FAIL
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Remember to do the strictly easiest thing first
+Не забываем: сначала делаем самое простое, что только можно
 
 ```go
 func (cli *CLI) PlayPoker() {
@@ -271,11 +271,11 @@ func (cli *CLI) PlayPoker() {
 }
 ```
 
-The test passes. We'll add another test to force us to write some real code next, but first, let's refactor.
+Тест проходит. Следующим тестом мы заставим себя написать настоящий код, но сначала — рефакторинг.
 
-## Refactor
+## Рефакторинг
 
-In `server_test` we earlier did checks to see if wins are recorded as we have here. Let's DRY that assertion up into a helper
+В `server_test` мы уже проверяли, что победы записываются, — точно так же, как здесь. Уберём дублирование и вынесем эту проверку в хелпер
 
 ```go
 //server_test.go
@@ -292,9 +292,9 @@ func assertPlayerWin(t testing.TB, store *StubPlayerStore, winner string) {
 }
 ```
 
-Now replace the assertions in both `server_test.go` and `CLI_test.go`.
+Теперь замените проверки и в `server_test.go`, и в `CLI_test.go`.
 
-The test should now read like so
+Тест теперь должен выглядеть так
 
 ```go
 //CLI_test.go
@@ -309,9 +309,9 @@ func TestCLI(t *testing.T) {
 }
 ```
 
-Now let's write _another_ test with different user input to force us into actually reading it.
+Теперь напишем _ещё один_ тест с другим вводом пользователя, чтобы пришлось действительно его читать.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 //CLI_test.go
@@ -340,7 +340,7 @@ func TestCLI(t *testing.T) {
 }
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestCLI
@@ -353,13 +353,13 @@ func TestCLI(t *testing.T) {
 FAIL
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We'll use a [`bufio.Scanner`](https://golang.org/pkg/bufio/) to read the input from the `io.Reader`.
+Чтобы читать ввод из `io.Reader`, возьмём [`bufio.Scanner`](https://golang.org/pkg/bufio/).
 
-> Package bufio implements buffered I/O. It wraps an io.Reader or io.Writer object, creating another object (Reader or Writer) that also implements the interface but provides buffering and some help for textual I/O.
+> Пакет bufio реализует буферизованный ввод-вывод. Он оборачивает объект io.Reader или io.Writer и создаёт другой объект (Reader или Writer), который тоже реализует этот интерфейс, но добавляет буферизацию и кое-какую помощь при текстовом вводе-выводе.
 
-Update the code to the following
+Обновите код вот так
 
 ```go
 //CLI.go
@@ -379,14 +379,14 @@ func extractWinner(userInput string) string {
 }
 ```
 
-The tests will now pass.
+Теперь тесты проходят.
 
-- `Scanner.Scan()` will read up to a newline.
-- We then use `Scanner.Text()` to return the `string` the scanner read to.
+- `Scanner.Scan()` читает до символа новой строки.
+- Затем через `Scanner.Text()` получаем `string`, которую прочитал сканер.
 
-Now that we have some passing tests, we should wire this up into `main`. Remember we should always strive to have fully-integrated working software as quickly as we can.
+Раз у нас есть проходящие тесты, пора подключить всё это в `main`. Помните: всегда стоит как можно быстрее получить полностью интегрированный работающий софт.
 
-In `main.go` add the following and run it. (you may have to adjust the path of the second dependency to match what's on your computer)
+Добавьте в `main.go` следующее и запустите. (Возможно, путь ко второй зависимости придётся подправить под ваш компьютер.)
 
 ```go
 package main
@@ -421,34 +421,34 @@ func main() {
 }
 ```
 
-You should get an error
+Вы должны получить ошибку
 
 ```
 command-line/v3/cmd/cli/main.go:32:25: implicit assignment of unexported field 'playerStore' in poker.CLI literal
 command-line/v3/cmd/cli/main.go:32:34: implicit assignment of unexported field 'in' in poker.CLI literal
 ```
 
-What's happening here is because we are trying to assign to the fields `playerStore` and `in` in `CLI`. These are unexported (private) fields. We _could_ do this in our test code because our test is in the same package as `CLI` (`poker`). But our `main` is in package `main` so it does not have access.
+Дело в том, что мы пытаемся присвоить значения полям `playerStore` и `in` в `CLI`. Это неэкспортируемые (приватные) поля. В тестовом коде мы _могли_ так делать, потому что тест лежит в том же пакете, что и `CLI` (`poker`). Но наш `main` находится в пакете `main`, поэтому доступа к ним у него нет.
 
-This highlights the importance of _integrating your work_. We rightfully made the dependencies of our `CLI` private (because we don't want them exposed to users of `CLI`s) but haven't made a way for users to construct it.
+Вот почему так важно _интегрировать свою работу_. Мы совершенно правильно сделали зависимости `CLI` приватными (не хотим показывать их тем, кто пользуется `CLI`), но не дали пользователям способа его создать.
 
-Is there a way to have caught this problem earlier?
+Можно ли было поймать эту проблему раньше?
 
 ### `package mypackage_test`
 
-In all other examples so far, when we make a test file we declare it as being in the same package that we are testing.
+До сих пор во всех примерах, создавая тестовый файл, мы объявляли его в том же пакете, который тестируем.
 
-This is fine and it means on the odd occasion where we want to test something internal to the package we have access to the unexported types.
+Это нормально: в тех редких случаях, когда хочется протестировать что-то внутреннее, у нас есть доступ к неэкспортируемым типам.
 
-But given we have advocated for _not_ testing internal things _generally_, can Go help enforce that? What if we could test our code where we only have access to the exported types (like our `main` does)?
+Но раз уж мы выступаем за то, чтобы _как правило_ _не_ тестировать внутренности, может ли Go помочь нам придерживаться этого? Что, если тестировать код, имея доступ только к экспортируемым типам (как наш `main`)?
 
-When you're writing a project with multiple packages I would strongly recommend that your test package name has `_test` at the end. When you do this you will only be able to have access to the public types in your package. This would help with this specific case but also helps enforce the discipline of only testing public APIs. If you still wish to test internals you can make a separate test with the package you want to test.
+Если в проекте несколько пакетов, я настоятельно рекомендую добавлять к имени тестового пакета суффикс `_test`. Тогда вам будут доступны только публичные типы вашего пакета. Это помогло бы в нашем конкретном случае, а заодно приучает к дисциплине — тестировать только публичный API. Если всё же хочется протестировать внутренности, можно написать отдельный тест в том пакете, который вы тестируете.
 
-An adage with TDD is that if you cannot test your code then it is probably hard for users of your code to integrate with it. Using `package foo_test` will help with this by forcing you to test your code as if you are importing it like users of your package will.
+В TDD есть поговорка: если ваш код трудно протестировать, то и пользователям, скорее всего, будет трудно с ним интегрироваться. `package foo_test` помогает с этим: он заставляет тестировать код так, будто вы импортируете его, как это будут делать пользователи вашего пакета.
 
-Before fixing `main` let's change the package of our test inside `CLI_test.go` to `poker_test`.
+Прежде чем чинить `main`, поменяем пакет нашего теста в `CLI_test.go` на `poker_test`.
 
-If you have a well-configured IDE you will suddenly see a lot of red! If you run the compiler you'll get the following errors
+Если ваша IDE хорошо настроена, вы вдруг увидите море красного! Если запустить компилятор, получим такие ошибки
 
 ```
 ./CLI_test.go:12:19: undefined: StubPlayerStore
@@ -457,17 +457,17 @@ If you have a well-configured IDE you will suddenly see a lot of red! If you run
 ./CLI_test.go:27:3: undefined: assertPlayerWin
 ```
 
-We have now stumbled into more questions on package design. In order to test our software we made unexported stubs and helper functions which are no longer available for us to use in our `CLI_test` because the helpers are defined in the `_test.go` files in the `poker` package.
+Мы наткнулись на новые вопросы о дизайне пакетов. Чтобы тестировать софт, мы написали неэкспортируемые заглушки и хелперы. В `CLI_test` они больше недоступны, потому что объявлены в файлах `_test.go` пакета `poker`.
 
-#### Do we want to have our stubs and helpers 'public'?
+#### Хотим ли мы сделать заглушки и хелперы «публичными»?
 
-This is a subjective discussion. One could argue that you do not want to pollute your package's API with code to facilitate tests.
+Вопрос субъективный. Можно возразить, что не стоит засорять API пакета кодом, который нужен только для тестов.
 
-In the presentation ["Advanced Testing with Go"](https://speakerdeck.com/mitchellh/advanced-testing-with-go?slide=53) by Mitchell Hashimoto, it is described how at HashiCorp they advocate doing this so that users of the package can write tests without having to re-invent the wheel writing stubs. In our case, this would mean anyone using our `poker` package won't have to create their own stub `PlayerStore` if they wish to work with our code.
+В докладе Митчелла Хашимото ["Advanced Testing with Go"](https://speakerdeck.com/mitchellh/advanced-testing-with-go?slide=53) рассказывается, что в HashiCorp как раз советуют так делать: тогда пользователи пакета могут писать тесты, не изобретая велосипед с заглушками. В нашем случае это значит, что тем, кто использует пакет `poker`, не придётся писать собственную заглушку `PlayerStore`, если они захотят работать с нашим кодом.
 
-Anecdotally I have used this technique in other shared packages and it has proved extremely useful in terms of users saving time when integrating with our packages.
+По личному опыту: я применял этот приём в других общих пакетах, и он оказался крайне полезен — пользователи экономили немало времени при интеграции с нашими пакетами.
 
-So let's create a file called `testing.go` and add our stub and our helpers.
+Так что создадим файл `testing.go` и положим туда заглушку и хелперы.
 
 ```go
 // testing.go
@@ -509,9 +509,9 @@ func AssertPlayerWin(t testing.TB, store *StubPlayerStore, winner string) {
 // todo for you - the rest of the helpers
 ```
 
-You'll need to make the helpers public (remember exporting is done with a capital letter at the start) if you want them to be exposed to importers of our package.
+Если хотите, чтобы хелперы были доступны тем, кто импортирует наш пакет, их нужно сделать публичными (помните: экспорт в Go — это заглавная буква в начале имени).
 
-In our `CLI` test you'll need to call the code as if you were using it within a different package.
+В тесте `CLI` придётся вызывать код так, будто вы используете его из другого пакета.
 
 ```go
 //CLI_test.go
@@ -540,7 +540,7 @@ func TestCLI(t *testing.T) {
 }
 ```
 
-You'll now see we have the same problems as we had in `main`
+Теперь вы увидите те же проблемы, что и в `main`
 
 ```
 ./CLI_test.go:15:26: implicit assignment of unexported field 'playerStore' in poker.CLI literal
@@ -549,7 +549,7 @@ You'll now see we have the same problems as we had in `main`
 ./CLI_test.go:25:39: implicit assignment of unexported field 'in' in poker.CLI literal
 ```
 
-The easiest way to get around this is to make a constructor as we have for other types. We'll also change `CLI` so it stores a `bufio.Scanner` instead of the reader as it's now automatically wrapped at construction time.
+Проще всего обойти это, написав конструктор, как мы делали для других типов. Заодно изменим `CLI`, чтобы он хранил `bufio.Scanner` вместо ридера: теперь ридер оборачивается автоматически при создании.
 
 ```go
 //CLI.go
@@ -566,7 +566,7 @@ func NewCLI(store PlayerStore, in io.Reader) *CLI {
 }
 ```
 
-By doing this, we can then simplify and refactor our reading code
+Благодаря этому можно упростить и отрефакторить код чтения
 
 ```go
 //CLI.go
@@ -585,20 +585,20 @@ func (cli *CLI) readLine() string {
 }
 ```
 
-Change the test to use the constructor instead and we should be back to the tests passing.
+Перепишите тест на использование конструктора — и тесты снова должны проходить.
 
-Finally, we can go back to our new `main.go` and use the constructor we just made
+Наконец, вернёмся к новому `main.go` и воспользуемся только что написанным конструктором
 
 ```go
 //cmd/cli/main.go
 game := poker.NewCLI(store, os.Stdin)
 ```
 
-Try and run it, type "Bob wins".
+Запустите и введите "Bob wins".
 
-### Refactor
+### Рефакторинг
 
-We have some repetition in our respective applications where we are opening a file and creating a `file_system_store` from its contents. This feels like a slight weakness in our package's design so we should make a function in it to encapsulate opening a file from a path and returning you the `PlayerStore`.
+В наших приложениях есть повторяющийся код: оба открывают файл и создают из его содержимого `file_system_store`. Это похоже на небольшую слабость в дизайне пакета, так что стоит добавить в него функцию, которая откроет файл по пути и вернёт `PlayerStore`.
 
 ```go
 //file_system_store.go
@@ -623,9 +623,9 @@ func FileSystemPlayerStoreFromFile(path string) (*FileSystemPlayerStore, func(),
 }
 ```
 
-Now refactor both of our applications to use this function to create the store.
+Теперь перепишите оба приложения так, чтобы они создавали хранилище через эту функцию.
 
-#### CLI application code
+#### Код консольного приложения
 
 ```go
 // cmd/cli/main.go
@@ -654,7 +654,7 @@ func main() {
 }
 ```
 
-#### Web server application code
+#### Код веб-сервера
 
 ```go
 // cmd/webserver/main.go
@@ -684,23 +684,23 @@ func main() {
 }
 ```
 
-Notice the symmetry: despite being different user interfaces the setup is almost identical. This feels like good validation of our design so far.
-And notice also that `FileSystemPlayerStoreFromFile` returns a closing function, so we can close the underlying file once we are done using the Store.
+Заметьте симметрию: хотя пользовательские интерфейсы разные, настройка почти одинаковая. Похоже, это хорошее подтверждение того, что наш дизайн пока на верном пути.
+И ещё заметьте: `FileSystemPlayerStoreFromFile` возвращает функцию закрытия, так что, закончив работу с хранилищем, мы можем закрыть файл, который за ним стоит.
 
-## Wrapping up
+## Подводим итоги
 
-### Package structure
+### Структура пакетов
 
-This chapter meant we wanted to create two applications, re-using the domain code we've written so far. In order to do this, we needed to update our package structure so that we had separate folders for our respective `main`s.
+В этой главе мы захотели сделать два приложения и переиспользовать уже написанный доменный код. Для этого пришлось перестроить структуру пакетов, чтобы у каждого `main` была своя папка.
 
-By doing this we ran into integration problems due to unexported values so this further demonstrates the value of working in small "slices" and integrating often.
+По ходу мы упёрлись в проблемы интеграции из-за неэкспортируемых значений. Это лишний раз показывает, как важно работать маленькими «кусочками» и почаще интегрироваться.
 
-We learned how `mypackage_test` helps us create a testing environment which is the same experience for other packages integrating with your code, to help you catch integration problems and see how easy (or not!) your code is to work with.
+Мы узнали, как `mypackage_test` помогает создать тестовое окружение, в котором ваш код видится так же, как другим пакетам, которые с ним интегрируются. Это помогает ловить проблемы интеграции и видеть, насколько легко (или нет!) работать с вашим кодом.
 
-### Reading user input
+### Читаем ввод пользователя
 
-We saw how reading from `os.Stdin` is very easy for us to work with as it implements `io.Reader`. We used `bufio.Scanner` to easily read line by line user input.
+Мы увидели, что читать из `os.Stdin` очень просто, потому что он реализует `io.Reader`. С помощью `bufio.Scanner` мы легко читали ввод пользователя построчно.
 
-### Simple abstractions leads to simpler code re-use
+### Простые абстракции упрощают переиспользование кода
 
-It was almost no effort to integrate `PlayerStore` into our new application (once we had made the package adjustments) and subsequently testing was very easy too because we decided to expose our stub version too.
+Подключить `PlayerStore` к новому приложению почти ничего не стоило (после того как мы поправили структуру пакетов). И тестировать тоже было очень легко, потому что мы решили открыть доступ и к нашей заглушке.

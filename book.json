@@ -1,4 +1,6 @@
 {
+    "title": "Изучаем Go с тестами",
+    "language": "ru",
     "structure": {
         "readme": "gb-readme.md"
     }

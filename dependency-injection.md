@@ -1,19 +1,19 @@
-# Dependency Injection
+# Внедрение зависимостей
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/di)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/di)**
 
-It is assumed that you have read the [structs section](./structs-methods-and-interfaces.md) before as some understanding of interfaces will be needed for this.
+Предполагается, что вы уже прочитали [главу про структуры](./structs-methods-and-interfaces.md): здесь понадобится хоть какое-то понимание интерфейсов.
 
-There are _a lot_ of misunderstandings around dependency injection around the programming community. Hopefully, this guide will show you how
+Вокруг внедрения зависимостей в сообществе программистов _куча_ заблуждений. Надеюсь, эта глава покажет вам, что
 
-* You don't need a framework
-* It does not overcomplicate your design
-* It facilitates testing
-* It allows you to write great, general-purpose functions.
+* Фреймворк не нужен
+* Дизайн от этого не становится переусложнённым
+* Тестировать становится проще
+* Можно писать отличные универсальные функции.
 
-We want to write a function that greets someone, just like we did in the hello-world chapter but this time we are going to be testing the _actual printing_.
+Мы хотим написать функцию, которая кого-нибудь приветствует, — как в главе hello-world, но на этот раз будем тестировать _саму печать_.
 
-Just to recap, here is what that function could look like
+Напомним, как могла бы выглядеть такая функция
 
 ```go
 func Greet(name string) {
@@ -21,15 +21,15 @@ func Greet(name string) {
 }
 ```
 
-But how can we test this? Calling `fmt.Printf` prints to stdout, which is pretty hard for us to capture using the testing framework.
+Но как это протестировать? `fmt.Printf` печатает в stdout, а перехватить stdout средствами тестового фреймворка довольно трудно.
 
-What we need to do is to be able to **inject** \(which is just a fancy word for pass in\) the dependency of printing.
+Нам нужно уметь **внедрять** \(это просто модное слово для «передавать»\) зависимость — то, через что идёт печать.
 
-**Our function doesn't need to care _where_ or _how_ the printing happens, so we should accept an _interface_ rather than a concrete type.**
+**Нашей функции всё равно, _куда_ и _как_ идёт печать, поэтому она должна принимать _интерфейс_, а не конкретный тип.**
 
-If we do that, we can then change the implementation to print to something we control so that we can test it. In "real life" you would inject in something that writes to stdout.
+Тогда можно подменить реализацию на что-то, что мы контролируем, и протестировать функцию. А в «настоящей жизни» вы внедрите что-то, что пишет в stdout.
 
-If you look at the source code of [`fmt.Printf`](https://pkg.go.dev/fmt#Printf) you can see a way for us to hook in
+Если заглянуть в исходники [`fmt.Printf`](https://pkg.go.dev/fmt#Printf), видно, за что можно зацепиться
 
 ```go
 // It returns the number of bytes written and any write error encountered.
@@ -38,9 +38,9 @@ func Printf(format string, a ...interface{}) (n int, err error) {
 }
 ```
 
-Interesting! Under the hood `Printf` just calls `Fprintf` passing in `os.Stdout`.
+Интересно! Под капотом `Printf` просто вызывает `Fprintf` и передаёт ей `os.Stdout`.
 
-What exactly _is_ an `os.Stdout`? What does `Fprintf` expect to get passed to it for the 1st argument?
+А что такое, собственно, `os.Stdout`? Что `Fprintf` ожидает получить первым аргументом?
 
 ```go
 func Fprintf(w io.Writer, format string, a ...interface{}) (n int, err error) {
@@ -52,7 +52,7 @@ func Fprintf(w io.Writer, format string, a ...interface{}) (n int, err error) {
 }
 ```
 
-An `io.Writer`
+`io.Writer`
 
 ```go
 type Writer interface {
@@ -60,13 +60,13 @@ type Writer interface {
 }
 ```
 
-From this we can infer that `os.Stdout` implements `io.Writer`; `Printf` passes `os.Stdout` to `Fprintf` which expects an `io.Writer`.
+Отсюда понятно, что `os.Stdout` реализует `io.Writer`: `Printf` передаёт `os.Stdout` в `Fprintf`, а та ожидает `io.Writer`.
 
-As you write more Go code you will find this interface popping up a lot because it's a great general purpose interface for "put this data somewhere".
+Чем больше кода на Go вы будете писать, тем чаще будете встречать этот интерфейс. Это отличный универсальный интерфейс для «положи эти данные куда-нибудь».
 
-So we know under the covers we're ultimately using `Writer` to send our greeting somewhere. Let's use this existing abstraction to make our code testable and more reusable.
+Итак, мы знаем, что в итоге приветствие куда-то отправляется через `Writer`. Давайте воспользуемся этой готовой абстракцией и сделаем код тестируемым и пригодным для переиспользования.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 func TestGreet(t *testing.T) {
@@ -82,21 +82,21 @@ func TestGreet(t *testing.T) {
 }
 ```
 
-The `Buffer` type from the `bytes` package implements the `Writer` interface, because it has the method `Write(p []byte) (n int, err error)`.
+Тип `Buffer` из пакета `bytes` реализует интерфейс `Writer`: у него есть метод `Write(p []byte) (n int, err error)`.
 
-So we'll use it in our test to send in as our `Writer` and then we can check what was written to it after we invoke `Greet`
+Так что в тесте передадим его в качестве `Writer`, а после вызова `Greet` проверим, что в него записалось
 
-## Try and run the test
+## Пробуем запустить тест
 
-The test will not compile
+Тест не скомпилируется
 
 ```text
 ./di_test.go:10:2: undefined: Greet
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-_Listen to the compiler_ and fix the problem.
+_Прислушайтесь к компилятору_ и исправьте проблему.
 
 ```go
 func Greet(writer *bytes.Buffer, name string) {
@@ -106,11 +106,11 @@ func Greet(writer *bytes.Buffer, name string) {
 
 `Hello, Chris di_test.go:16: got '' want 'Hello, Chris'`
 
-The test fails. Notice that the name is getting printed out, but it's going to stdout.
+Тест падает. Заметьте: имя печатается, но уходит в stdout.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Use the writer to send the greeting to the buffer in our test. Remember `fmt.Fprintf` is like `fmt.Printf` but instead takes a `Writer` to send the string to, whereas `fmt.Printf` defaults to stdout.
+Отправим приветствие через writer в буфер из теста. Напомним: `fmt.Fprintf` похожа на `fmt.Printf`, только принимает `Writer`, в который и отправляет строку, а `fmt.Printf` всегда пишет в stdout.
 
 ```go
 func Greet(writer *bytes.Buffer, name string) {
@@ -118,13 +118,13 @@ func Greet(writer *bytes.Buffer, name string) {
 }
 ```
 
-The test now passes.
+Теперь тест проходит.
 
-## Refactor
+## Рефакторинг
 
-Earlier the compiler told us to pass in a pointer to a `bytes.Buffer`. This is technically correct but not very useful.
+Раньше компилятор подсказал нам передавать указатель на `bytes.Buffer`. Формально это верно, но толку немного.
 
-To demonstrate this, try wiring up the `Greet` function into a Go application where we want it to print to stdout.
+Чтобы в этом убедиться, попробуйте подключить функцию `Greet` к приложению на Go, которое должно печатать в stdout.
 
 ```go
 func main() {
@@ -134,9 +134,9 @@ func main() {
 
 `./di.go:14:7: cannot use os.Stdout (type *os.File) as type *bytes.Buffer in argument to Greet`
 
-As discussed earlier `fmt.Fprintf` allows you to pass in an `io.Writer` which we know both `os.Stdout` and `bytes.Buffer` implement.
+Как мы уже выяснили, `fmt.Fprintf` принимает `io.Writer`, а его реализуют и `os.Stdout`, и `bytes.Buffer`.
 
-If we change our code to use the more general purpose interface we can now use it in both tests and in our application.
+Если перевести код на более универсальный интерфейс, им можно будет пользоваться и в тестах, и в приложении.
 
 ```go
 package main
@@ -156,13 +156,13 @@ func main() {
 }
 ```
 
-## More on io.Writer
+## Ещё про io.Writer
 
-What other places can we write data to using `io.Writer`? Just how general purpose is our `Greet` function?
+Куда ещё можно писать данные через `io.Writer`? Насколько вообще универсальна наша функция `Greet`?
 
-### The Internet
+### Интернет
 
-Run the following
+Запустите вот это
 
 ```go
 package main
@@ -187,32 +187,32 @@ func main() {
 }
 ```
 
-Run the program and go to [http://localhost:5001](http://localhost:5001). You'll see your greeting function being used.
+Запустите программу и откройте [http://localhost:5001](http://localhost:5001). Там будет работать наша функция приветствия.
 
-HTTP servers will be covered in a later chapter so don't worry too much about the details.
+HTTP-серверы мы разберём в одной из следующих глав, так что в детали пока не вникайте.
 
-When you write an HTTP handler, you are given an `http.ResponseWriter` and the `http.Request` that was used to make the request. When you implement your server you _write_ your response using the writer.
+Когда вы пишете HTTP-обработчик, вам передают `http.ResponseWriter` и `http.Request`, с которым пришёл запрос. Реализуя сервер, вы _записываете_ ответ через этот writer.
 
-You can probably guess that `http.ResponseWriter` also implements `io.Writer` so this is why we could re-use our `Greet` function inside our handler.
+Вы, наверное, уже догадались, что `http.ResponseWriter` тоже реализует `io.Writer`. Поэтому мы и смогли переиспользовать `Greet` внутри обработчика.
 
-## Wrapping up
+## Подводим итоги
 
-Our first round of code was not easy to test because it wrote data to somewhere we couldn't control.
+Первую версию кода было непросто тестировать: она писала данные туда, что мы не контролируем.
 
-_Motivated by our tests_ we refactored the code so we could control _where_ the data was written by **injecting a dependency** which allowed us to:
+_По подсказке тестов_ мы отрефакторили код так, чтобы самим решать, _куда_ пишутся данные, — **внедрили зависимость**. Это позволило:
 
-* **Test our code** If you can't test a function _easily_, it's usually because of dependencies hard-wired into a function _or_ global state. If you have a global database connection pool for instance that is used by some kind of service layer, it is likely going to be difficult to test and they will be slow to run. DI will motivate you to inject in a database dependency \(via an interface\) which you can then mock out with something you can control in your tests.
-* **Separate our concerns**, decoupling _where the data goes_ from _how to generate it_. If you ever feel like a method/function has too many responsibilities \(generating data _and_ writing to a db? handling HTTP requests _and_ doing domain level logic?\) DI is probably going to be the tool you need.
-* **Allow our code to be re-used in different contexts** The first "new" context our code can be used in is inside tests. But further on if someone wants to try something new with your function they can inject their own dependencies.
+* **Протестировать код.** Если функцию не получается _легко_ протестировать, обычно виноваты зависимости, жёстко зашитые в функцию, _или_ глобальное состояние. Например, если глобальный пул соединений с базой данных используется каким-нибудь сервисным слоем, тестировать такой код будет трудно, а тесты будут медленными. DI подталкивает внедрять зависимость от базы данных \(через интерфейс\), которую в тестах потом можно замокать чем-то, что вы контролируете.
+* **Разделить ответственность**: отвязать то, _куда идут данные_, от того, _как они получаются_. Если вам кажется, что у метода или функции слишком много обязанностей \(генерировать данные _и_ писать в БД? обрабатывать HTTP-запросы _и_ выполнять логику предметной области?\), скорее всего, вам нужен именно DI.
+* **Переиспользовать код в разных контекстах.** Первый «новый» контекст, в котором используется наш код, — это тесты. А дальше, если кто-то захочет применить вашу функцию по-новому, он сможет внедрить свои зависимости.
 
-### What about mocking? I hear you need that for DI and also it's evil
+### А как же моки? Говорят, без них DI не обходится, да и вообще они — зло
 
-Mocking will be covered in detail later \(and it's not evil\). You use mocking to replace real things you inject with a pretend version that you can control and inspect in your tests. In our case though, the standard library had something ready for us to use.
+О мокировании мы подробно поговорим позже \(и нет, это не зло\). С помощью моков реальные внедряемые зависимости подменяют поддельными, которые можно контролировать и проверять в тестах. Но в нашем случае в стандартной библиотеке нашлось готовое решение.
 
-### The Go standard library is really good, take time to study it
+### Стандартная библиотека Go очень хороша — найдите время её изучить
 
-By having some familiarity with the `io.Writer` interface we are able to use `bytes.Buffer` in our test as our `Writer` and then we can use other `Writer`s from the standard library to use our function in a command line app or in web server.
+Немного зная интерфейс `io.Writer`, мы смогли использовать в тесте `bytes.Buffer` в качестве `Writer`, а с другими `Writer` из стандартной библиотеки — запустить нашу функцию в консольном приложении или в веб-сервере.
 
-The more familiar you are with the standard library the more you'll see these general purpose interfaces which you can then re-use in your own code to make your software reusable in a number of contexts.
+Чем лучше вы знаете стандартную библиотеку, тем чаще замечаете такие универсальные интерфейсы. Их можно переиспользовать в своём коде, чтобы ваши программы работали в самых разных контекстах.
 
-This example is heavily influenced by a chapter in [The Go Programming language](https://www.amazon.co.uk/Programming-Language-Addison-Wesley-Professional-Computing/dp/0134190440), so if you enjoyed this, go buy it!
+Этот пример во многом навеян главой из книги [The Go Programming language](https://www.amazon.co.uk/Programming-Language-Addison-Wesley-Professional-Computing/dp/0134190440). Если вам понравилось — купите её!

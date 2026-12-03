@@ -1,12 +1,12 @@
-# Integers
+# Целые числа
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/integers)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/integers)**
 
-Integers work as you would expect. Let's write an `Add` function to try things out. Create a test file called `adder_test.go` and write this code.
+Целые числа работают ровно так, как вы ожидаете. Чтобы попробовать их в деле, напишем функцию `Add`. Создайте тестовый файл `adder_test.go` и напишите в нём вот такой код.
 
-**Note:** Go source files can only have one `package` per directory. Make sure that your files are organised into their own packages. [Here is a good explanation on this.](https://dave.cheney.net/2014/12/01/five-suggestions-for-setting-up-a-go-project)
+**Примечание:** в одной директории все исходники Go должны относиться к одному `package`. Следите, чтобы файлы были разложены по своим пакетам. [Вот хорошее объяснение на эту тему.](https://dave.cheney.net/2014/12/01/five-suggestions-for-setting-up-a-go-project)
 
-Your project directory might look something like this:
+Директория проекта может выглядеть примерно так:
 
 ```
 learnGoWithTests
@@ -22,7 +22,7 @@ learnGoWithTests
     |- README.md
 ```
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 package integers
@@ -39,21 +39,21 @@ func TestAdder(t *testing.T) {
 }
 ```
 
-You will notice that we're using `%d` as our format strings rather than `%q`. That's because we want it to print an integer rather than a string.
+Заметьте: в строке формата мы используем `%d`, а не `%q`. Всё потому, что печатать нужно целое число, а не строку.
 
-Also note that we are no longer using the main package, instead we've defined a package named `integers`, as the name suggests this will group functions for working with integers such as `Add`.
+И ещё: пакет main нам больше не нужен. Вместо него мы объявили пакет `integers`. Как понятно из названия, в нём будут собраны функции для работы с целыми числами, например `Add`.
 
-## Try and run the test
+## Пробуем запустить тест
 
-Run the test `go test`
+Запустите тест командой `go test`
 
-Inspect the compilation error
+Посмотрите на ошибку компиляции
 
 `./adder_test.go:6:9: undefined: Add`
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Write enough code to satisfy the compiler _and that's all_ - remember we want to check that our tests fail for the correct reason.
+Напишите столько кода, чтобы компилятор успокоился, — _и больше ничего_. Помните: мы хотим убедиться, что тест падает по правильной причине.
 
 ```go
 package integers
@@ -63,17 +63,17 @@ func Add(x, y int) int {
 }
 ```
 
-Remember, when you have more than one argument of the same type \(in our case two integers\) rather than having `(x int, y int)` you can shorten it to `(x, y int)`.
+Напомню: если у функции несколько аргументов одного типа \(у нас это два целых числа\), то вместо `(x int, y int)` можно написать короче — `(x, y int)`.
 
-Now run the tests, and we should be happy that the test is correctly reporting what is wrong.
+Теперь запустите тесты. Тест честно сообщает, что не так, — этого мы и добивались.
 
 `adder_test.go:10: expected '4' but got '0'`
 
-If you have noticed we learnt about _named return value_ in the [last](hello-world.md#onelastrefactor) section but aren't using the same here. It should generally be used when the meaning of the result isn't clear from context, in our case it's pretty much clear that `Add` function will add the parameters. You can refer [this](https://go.dev/wiki/CodeReviewComments#named-result-parameters) wiki for more details.
+Вы могли заметить, что в [прошлой](hello-world.md#последний-рефакторинг-честно) главе мы познакомились с _именованным возвращаемым значением_, а здесь его не используем. Обычно его стоит применять, когда смысл результата неочевиден из контекста. У нас и так ясно, что `Add` складывает параметры. Подробнее — в [этой](https://go.dev/wiki/CodeReviewComments#named-result-parameters) статье вики.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-In the strictest sense of TDD we should now write the _minimal amount of code to make the test pass_. A pedantic programmer may do this
+Если следовать TDD совсем строго, сейчас нужно написать _минимум кода, чтобы тест прошёл_. Программист-педант мог бы сделать так
 
 ```go
 func Add(x, y int) int {
@@ -81,13 +81,13 @@ func Add(x, y int) int {
 }
 ```
 
-Ah hah! Foiled again, TDD is a sham right?
+Ага! Опять провал. TDD — сплошное надувательство, да?
 
-We could write another test, with some different numbers to force that test to fail but that feels like [a game of cat and mouse](https://en.m.wikipedia.org/wiki/Cat_and_mouse).
+Можно написать ещё один тест с другими числами, чтобы такой код упал, но это уже похоже на [игру в кошки-мышки](https://en.m.wikipedia.org/wiki/Cat_and_mouse).
 
-Once we're more familiar with Go's syntax I will introduce a technique called _"Property Based Testing"_, which would stop annoying developers and help you find bugs.
+Когда мы получше освоимся с синтаксисом Go, я расскажу о технике под названием _«тестирование на основе свойств»_ (property based testing). Она не даст вредным разработчикам схитрить и поможет находить баги.
 
-For now, let's fix it properly
+А пока исправим всё по-человечески
 
 ```go
 func Add(x, y int) int {
@@ -95,17 +95,17 @@ func Add(x, y int) int {
 }
 ```
 
-If you re-run the tests they should pass.
+Перезапустите тесты — они должны пройти.
 
-## Refactor
+## Рефакторинг
 
-There's not a lot in the _actual_ code we can really improve on here.
+В _самом_ коде улучшать тут особо нечего.
 
-We explored earlier how by naming the return argument it appears in the documentation but also in most developer's text editors.
+Раньше мы видели, что именованный возвращаемый аргумент появляется в документации, а заодно и в большинстве редакторов кода.
 
-This is great because it aids the usability of code you are writing. It is preferable that a user can understand the usage of your code by just looking at the type signature and documentation.
+Это здорово: так вашим кодом удобнее пользоваться. Хорошо, когда пользователю достаточно взглянуть на сигнатуру и документацию, чтобы понять, как с кодом работать.
 
-You can add documentation to functions with comments, and these will appear in Go Doc just like when you look at the standard library's documentation.
+Документацию к функциям можно писать в комментариях. Она появится в Go Doc — точно так же, как документация стандартной библиотеки.
 
 ```go
 // Add takes two integers and returns the sum of them.
@@ -114,15 +114,15 @@ func Add(x, y int) int {
 }
 ```
 
-### Testable Examples
+### Тестируемые примеры
 
-If you really want to go the extra mile you can make [Testable Examples](https://blog.golang.org/examples). You will find many examples in the standard library documentation.
+Если хочется сделать чуть больше, чем нужно, можно написать [тестируемые примеры](https://blog.golang.org/examples). Их полно в документации стандартной библиотеки.
 
-Often code examples that can be found outside the codebase, such as a readme file, become out of date and incorrect compared to the actual code because they don't get checked.
+Примеры кода, которые живут вне кодовой базы, например в README, часто устаревают и перестают соответствовать настоящему коду: их ведь никто не проверяет.
 
-Example functions are compiled whenever tests are executed. Because such examples are validated by the Go compiler, you can be confident your documentation's examples always reflect current code behavior.
+Функции-примеры компилируются при каждом запуске тестов. Раз их проверяет компилятор Go, можно не сомневаться: примеры в документации всегда отражают текущее поведение кода.
 
-Example functions begin with `Example` (much like test functions begin with `Test`), and reside in a package's `_test.go` files. Add the following `ExampleAdd` function to the `adder_test.go` file.
+Имена функций-примеров начинаются с `Example` (так же, как имена тестов начинаются с `Test`), а сами они лежат в файлах пакета `_test.go`. Добавьте в файл `adder_test.go` вот такую функцию `ExampleAdd`.
 
 ```go
 func ExampleAdd() {
@@ -132,11 +132,11 @@ func ExampleAdd() {
 }
 ```
 
-(If your editor doesn't automatically import packages for you, the compilation step will fail because you will be missing `import "fmt"` in `adder_test.go`. It is strongly recommended you research how to have these kind of errors fixed for you automatically in whatever editor you are using.)
+(Если ваш редактор не добавляет импорты сам, код не скомпилируется: в `adder_test.go` не будет `import "fmt"`. Очень советую разобраться, как настроить ваш редактор, чтобы он исправлял такие ошибки автоматически.)
 
-Adding this code will cause the example to appear in your documentation, making your code even more accessible. If ever your code changes so that the example is no longer valid, your build will fail.
+Теперь пример появится в документации, и разобраться в вашем коде станет ещё проще. А если код когда-нибудь изменится так, что пример станет неверным, сборка упадёт.
 
-Running the package's test suite, we can see the example `ExampleAdd` function is executed with no further arrangement from us:
+Запустим тесты пакета и увидим, что пример `ExampleAdd` выполняется безо всяких дополнительных усилий с нашей стороны:
 
 ```bash
 $ go test -v
@@ -146,19 +146,19 @@ $ go test -v
 --- PASS: ExampleAdd (0.00s)
 ```
 
-Notice the special format of the comment, `// Output: 6`. While the example will always be compiled, adding this comment means the example will also be executed. Go ahead and temporarily remove the comment `// Output: 6`, then run `go test`, and you will see `ExampleAdd` is no longer executed.
+Обратите внимание на особый комментарий `// Output: 6`. Компилируется пример в любом случае, а вот выполняется — только если есть такой комментарий. Попробуйте ненадолго убрать `// Output: 6` и запустить `go test`: `ExampleAdd` больше не выполнится.
 
-Examples without output comments are useful for demonstrating code that cannot run as unit tests, such as that which accesses the network, while guaranteeing the example at least compiles.
+Примеры без комментария с выводом пригодятся, чтобы показать код, который нельзя запустить как юнит-тест, — например, тот, что ходит в сеть. Зато вы хотя бы уверены, что пример компилируется.
 
-To view example documentation, let's take a quick look at `pkgsite`. Before navigating to your project's directory, make sure you have installed `pkgsite` by running the following command: `go install golang.org/x/pkgsite/cmd/pkgsite@latest`, then run `pkgsite -open .`, which should open a web browser for you, pointing to `http://localhost:8080`. Inside here you'll see a list of all of Go's Standard Library packages, plus Third Party packages you have installed, under which you should see your example documentation for `github.com/quii/learn-go-with-tests`. Follow that link, and then look under `Integers`, then under `func Add`, then expand `Example` and you should see the example you added for `sum := Add(1, 5)`.
+Чтобы посмотреть на документацию с примерами, заглянем в `pkgsite`. Сначала установите `pkgsite` командой `go install golang.org/x/pkgsite/cmd/pkgsite@latest`, затем перейдите в директорию проекта и запустите `pkgsite -open .`. Откроется браузер с адресом `http://localhost:8080`. Там вы увидите список всех пакетов стандартной библиотеки Go и установленных сторонних пакетов, а среди них — документацию к вашему `github.com/quii/learn-go-with-tests`. Перейдите по этой ссылке, найдите `Integers`, затем `func Add`, раскройте `Example` — и увидите пример, который вы добавили для `sum := Add(1, 5)`.
 
-If you publish your code with examples to a public URL, you can share the documentation of your code at [pkg.go.dev](https://pkg.go.dev/). For example, [here](https://pkg.go.dev/github.com/quii/learn-go-with-tests/integers/v2) is the finalised API for this chapter. This web interface allows you to search for documentation of standard library packages and third-party packages.
+Если опубликовать код с примерами по публичному адресу, его документацией можно поделиться на [pkg.go.dev](https://pkg.go.dev/). Например, [вот](https://pkg.go.dev/github.com/quii/learn-go-with-tests/integers/v2) итоговый API этой главы. Там же можно искать документацию по пакетам стандартной библиотеки и сторонним пакетам.
 
-## Wrapping up
+## Подводим итоги
 
-What we have covered:
+Что мы разобрали:
 
-*   More practice of the TDD workflow
-*   Integers, addition
-*   Writing better documentation so users of our code can understand its usage quickly
-*   Examples of how to use our code, which are checked as part of our tests
+*   Ещё немного практики в TDD
+*   Целые числа, сложение
+*   Как писать документацию получше, чтобы пользователи нашего кода быстро понимали, как с ним работать
+*   Примеры использования кода, которые проверяются вместе с тестами

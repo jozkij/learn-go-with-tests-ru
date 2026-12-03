@@ -1,12 +1,12 @@
-# Chapter template
+# Шаблон главы
 
-Some intro
+Небольшое вступление
 
-## Write the test first
-## Try to run the test
-## Write the minimal amount of code for the test to run and check the failing test output
-## Write enough code to make it pass
-## Refactor
+## Сначала пишем тест
+## Пробуем запустить тест
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
+## Пишем ровно столько кода, чтобы тест прошёл
+## Рефакторинг
 
-## Repeat for new requirements
-## Wrapping up
+## Повторяем для новых требований
+## Подводим итоги

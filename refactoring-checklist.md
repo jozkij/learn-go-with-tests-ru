@@ -1,32 +1,32 @@
-# Refactoring step, starting checklist
+# Шаг рефакторинга: стартовый чек-лист
 
-Refactoring is a skill that, once practised enough, becomes, in most cases, second nature reasonably easy.
+Рефакторинг — это навык, который при достаточной практике в большинстве случаев становится второй натурой и даётся довольно легко.
 
-The activity often gets conflated with more significant design changes, but they are separate. Delineating between refactoring and other programming activities is helpful because it allows me to work with clarity and discipline.
+Его часто путают с более серьёзными изменениями дизайна, но это разные вещи. Мне полезно разграничивать рефакторинг и другие виды программистской работы: так я работаю ясно и дисциплинированно.
 
-## Refactoring vs other activities
+## Рефакторинг и всё остальное
 
-Refactoring is just improving existing code and <u>not changing behaviour</u>; therefore, tests shouldn't have to change.
+Рефакторинг — это просто улучшение существующего кода <u>без изменения поведения</u>, а значит, тесты меняться не должны.
 
-This is why it's the 3rd step of the TDD cycle. Once you have added a behaviour and a test to back it up, refactoring should be an activity which requires no change to your test code. **You're doing something else** if you are "refactoring" some code and having to change tests at the same time.
+Поэтому он и стоит третьим шагом в цикле TDD. Когда вы добавили поведение и подкрепили его тестом, рефакторинг не должен требовать никаких изменений в тестовом коде. Если вы «рефакторите» код и одновременно вынуждены менять тесты — **вы занимаетесь чем-то другим**.
 
-Many very helpful refactorings are simple to learn and easy to do (your IDE almost entirely automates many) but, over time, become hugely impactful to the quality of our system.
+Многие очень полезные рефакторинги легко выучить и легко сделать (многие ваша IDE автоматизирует почти полностью), но со временем они сильно влияют на качество системы.
 
-### Other activities, such as "big" design
+### Другие занятия, например «большой» дизайн
 
-> So I'm not changing the "real" behaviour, but I must change my tests? What is that?
+> То есть «настоящее» поведение я не меняю, а тесты менять приходится? Что же это тогда?
 
-Let's say you're working on a type and want to improve its code's quality. *Refactoring shouldn't require you to change the tests*, so you can't:
+Допустим, вы работаете над типом и хотите улучшить качество его кода. *Рефакторинг не должен требовать изменения тестов*, поэтому нельзя:
 
-- Change behaviour
-- Change method signatures
+- Менять поведение
+- Менять сигнатуры методов
 
-...as your tests are coupled to those two things, but you can:
+...ведь тесты завязаны на эти две вещи. Зато можно:
 
-- Introduce private methods, fields and even new types & interfaces
-- Change the internals of public methods
+- Добавлять приватные методы, поля и даже новые типы и интерфейсы
+- Менять внутренности публичных методов
 
-What if you want to change the signature of a method?
+А что, если хочется изменить сигнатуру метода?
 
 ```go
 func (b BirthdayGreeter) WishHappyBirthday(age int, firstname, lastname string, email Email) {
@@ -34,90 +34,90 @@ func (b BirthdayGreeter) WishHappyBirthday(age int, firstname, lastname string, 
 }
 ```
 
-You may feel its argument list is too long and want to bring more cohesion and meaning to the code.
+Может показаться, что список аргументов слишком длинный, и захочется сделать код более связным и осмысленным.
 
 ```go
 func (b BirthdayGreeter) WishHappyBirthday(person Person)
 ```
 
-Well, you're **designing** now and must ensure you tread carefully. If you don't do this with discipline, you can make a mess of your code, the test behind it, *and* probably the things that depend on it - remember, it's not just your tests using `WishHappyBirthday`. Hopefully, it's used by "real" code too!
+Что ж, теперь вы **проектируете**, и действовать нужно осторожно. Без должной дисциплины можно наломать дров в коде, в тесте за ним *и*, скорее всего, во всём, что от этого кода зависит. Помните: `WishHappyBirthday` пользуются не только ваши тесты. Надеюсь, им пользуется и «настоящий» код!
 
-**You should still be able to drive this change with a test first**. You can split hairs over whether this is a "behaviour" change, but you want your method to behave differently.
+**Такое изменение всё равно можно начать с теста**. Можно спорить до хрипоты, считается ли это изменением «поведения», но вы ведь хотите, чтобы метод вёл себя иначе.
 
-As this is a behaviour change, apply the TDD process here too. One benefit of TDD is that it gives you a simple, safe, repeatable way of driving behaviour change in your system; why abandon it in these situations just because it *feels* different?
+Раз это изменение поведения, применяйте и здесь процесс TDD. Одно из преимуществ TDD в том, что он даёт простой, безопасный и воспроизводимый способ менять поведение системы. Зачем отказываться от него в таких ситуациях только потому, что они *ощущаются* иначе?
 
-In this case, you'll change your existing tests to use the new type. The iterative, small steps you usually do with TDD to reduce risk and bring discipline & clarity will help you in these situations, too.
+В этом случае вы поменяете существующие тесты так, чтобы они использовали новый тип. Маленькие итеративные шаги, которые вы обычно делаете в TDD, чтобы снизить риск и сохранить дисциплину и ясность, помогут и здесь.
 
-Chances are you'll have several tests that call `WishHappyBirthday`; in these scenarios, I'd suggest commenting out all but one of the tests, driving out the change, and then working through the rest of the tests as you see fit.
+Скорее всего, у вас найдётся несколько тестов, которые вызывают `WishHappyBirthday`. В таких случаях я советую закомментировать все тесты, кроме одного, провести изменение через него, а потом разобраться с остальными тестами так, как сочтёте нужным.
 
-### Big design
+### Большой дизайн
 
-Design can require more significant changes and more extensive conversations and usually has a level of subjectivity to it. Changing the design of parts of your system is usually a longer process than refactoring; nonetheless, you should still endeavour to reduce risk by thinking about how to do it in small steps.
+Дизайн может потребовать более серьёзных изменений и более обстоятельных обсуждений, и в нём обычно есть доля субъективности. Менять дизайн частей системы, как правило, дольше, чем рефакторить. И всё же стоит снижать риск, продумывая, как сделать это маленькими шагами.
 
-### Seeing the wood for the trees
+### За деревьями увидеть лес
 
-> [If someone can't **see the wood for the trees** in British English, or can't see the forest for the trees in American English, they are very involved in the details of something and so they do not notice what is important about the thing as a whole.](https://www.collinsdictionary.com/dictionary/english/cant-see-the-wood-for-the-trees)
+> [Если кто-то **за деревьями не видит леса** (в британском английском — wood, в американском — forest), значит, он настолько погружён в детали, что не замечает главного в целом.](https://www.collinsdictionary.com/dictionary/english/cant-see-the-wood-for-the-trees)
 
-Talking about the "big" design issues is more accessible when the **underlying code is well-factored**. If you and your colleagues have to spend a significant amount of time mentally parsing a mess of code every time they open a file, what chance do you have to think about the design of the code?
+Говорить о «больших» вопросах дизайна гораздо проще, когда **сам код хорошо структурирован**. Если вы с коллегами каждый раз, открывая файл, тратите кучу времени на то, чтобы мысленно продраться через мешанину кода, какие у вас шансы подумать о его дизайне?
 
-This is why **constant refactoring is so significant in the TDD process**. If we fail to address the minor design issues, we'll find it hard to engineer the overall design of our more extensive system.
+Вот почему **постоянный рефакторинг так важен в процессе TDD**. Если не разбираться с мелкими проблемами дизайна, будет трудно выстроить общий дизайн системы покрупнее.
 
-Sadly, badly-factored code gets exponentially worse as engineers pile on complexity on top of shaky foundations.
+К сожалению, плохо структурированный код портится по экспоненте: инженеры громоздят сложность на шатком фундаменте.
 
-## Starting mental-checklist
+## Стартовый мысленный чек-лист
 
-**Get in the habit of running through a mental checklist every TDD cycle.** The more you force yourself to practice, the easier it gets. **It is a skill that needs practice.** Remember, each of these changes should not require any change in your tests.
+**Возьмите в привычку на каждом цикле TDD мысленно пробегаться по чек-листу.** Чем больше вы себя заставляете практиковаться, тем легче это даётся. **Это навык, и ему нужна практика.** Помните: ни одно из этих изменений не должно требовать правок в тестах.
 
-I have included shortcuts for IntelliJ/GoLand, which my colleagues and I use. Whenever I coach a new engineer, I encourage them to try and gain the muscle memory and habit of using these tools to refactor quickly and safely.
+Я добавил горячие клавиши IntelliJ/GoLand, которыми пользуемся мы с коллегами. Когда я наставляю нового инженера, то всегда советую выработать мышечную память и привычку рефакторить быстро и безопасно с помощью этих инструментов.
 
-### Inline variables
+### Встраивайте переменные
 
-If you create a variable, only for it to be passed on to another method/function:
+Если вы создаёте переменную только для того, чтобы передать её в другой метод или функцию:
 
 ```go
 url := baseURL + "/user/" + id
 res, err := client.Get(url)
 ```
 
-Consider inlining it (`command+option+n`) *unless* the variable name adds significant meaning.
+Подумайте, не встроить ли её (`command+option+n`), — *если только* имя переменной не добавляет существенного смысла.
 
 ```go
 res, err := client.Get(baseURL + "/user/" + id)
 ```
 
-Don't be _too_ clever about inlining; the goal is not to have zero variables and instead have ridiculous one-liners that no one can read. If you can add significant naming to a value, it might be best to leave it be.
+Не перемудрите со встраиванием: цель не в том, чтобы избавиться от всех переменных и получить нелепые однострочники, которые никто не может прочитать. Если значению можно дать говорящее имя, возможно, лучше его оставить.
 
-### DRY up values with extract variables
+### Убирайте повторы значений, извлекая переменные
 
-"Don't repeat yourself" (DRY). Using the same value multiple times in a function? Consider extracting and capturing a variable in a meaningful variable name (`command+option+v`).
+«Не повторяйся» (Don't repeat yourself, DRY). Используете одно и то же значение в функции несколько раз? Подумайте, не извлечь ли его в переменную с осмысленным именем (`command+option+v`).
 
-This helps with readability and makes changing the value easier in future, as you won't have to remember to update multiple occurrences of the same value.
+Это помогает читаемости и упрощает будущие изменения: не придётся помнить, что одно и то же значение нужно обновить в нескольких местах.
 
-### DRY up stuff in general
+### Убирайте повторы вообще
 
-[DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself) gets a bad rep these days, with some justification. DRY is one of those concepts that is *too* easy to understand at a superficial level and then gets misapplied.
+У [DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself) сейчас неважная репутация, и отчасти заслуженно. DRY — одна из тех идей, которые *слишком* легко понять поверхностно, а потом применить не к месту.
 
-An engineer can easily take DRY too far, creating baffling, entangled abstractions to save some lines of code rather than the *real* idea of DRY, which is capturing an _idea_ in one place. Reducing the number of lines of code is often a side-effect of DRY, **but it is not the actual goal**.
+Инженер легко может перегнуть палку с DRY и нагородить запутанных, сбивающих с толку абстракций ради экономии нескольких строк кода. А *настоящая* идея DRY в том, чтобы зафиксировать _идею_ в одном месте. Сокращение числа строк часто оказывается побочным эффектом DRY, **но это не настоящая цель**.
 
-So yes, DRY can be misapplied, but the extreme opposite of refusing to DRY up anything is also evil. Repeated code adds noise and increases maintenance costs. A refusal to gather related concepts or values into one thing due to fear of DRY misuse causes *different* problems.
+Так что да, DRY можно применить неправильно. Но и противоположная крайность — наотрез отказываться убирать повторы — тоже зло. Повторяющийся код добавляет шума и увеличивает стоимость сопровождения. Если из страха злоупотребить DRY не собирать связанные понятия или значения в одно целое, возникают *другие* проблемы.
 
-So rather than being extremist on either side of "must DRY everything" or "DRY is bad", engage your brain and think about the code you see in front of you. What is repeated? Does it need to be? Does the parameter list look sensible if you encapsulate some repeated code into a method? Does it feel self-documenting and encapsulate the "idea" clearly?
+Поэтому вместо того, чтобы впадать в одну из крайностей — «всё нужно сделать DRY» или «DRY — это плохо», — включайте голову и думайте о коде, который у вас перед глазами. Что здесь повторяется? Должно ли оно повторяться? Разумно ли выглядит список параметров, если упаковать повторяющийся код в метод? Говорит ли код сам за себя и ясно ли передаёт «идею»?
 
-Nine times out of 10, you can look at the argument list of a function, and if it looks messy and confusing, then it is likely to be a poor application of DRY.
+В девяти случаях из десяти достаточно взглянуть на список аргументов функции: если он выглядит запутанно и неряшливо, то, скорее всего, DRY применили неудачно.
 
-If making some code DRY feels hard, you're probably making things more complex; consider stopping.
+Если убрать повторы в каком-то коде трудно, вы, вероятно, всё усложняете — подумайте, не остановиться ли.
 
-DRY with care, **but practising this frequently will improve your judgement**. I encourage my colleagues to "just try it" and use source control to get back to safety if it is wrong.
+Применяйте DRY с осторожностью, **но частая практика улучшит ваше чутьё**. Я советую коллегам «просто попробовать», а если не получится — откатиться с помощью системы контроля версий.
 
-<u>**Trying these things will teach you more than discussing it**</u>, and source control coupled with good automated tests gives you the perfect setup to experiment and learn.
+<u>**Пробуя, вы научитесь большему, чем обсуждая**</u>, а система контроля версий вместе с хорошими автотестами — идеальная среда, чтобы экспериментировать и учиться.
 
-### Extract "Magic" values.
+### Извлекайте «магические» значения.
 
-> [Unique values with unexplained meaning or multiple occurrences which could (preferably) be replaced with named constants](https://en.wikipedia.org/wiki/Magic_number_(programming))
+> [Уникальные значения с необъяснённым смыслом или многократно встречающиеся значения, которые можно (и предпочтительно) заменить именованными константами](https://en.wikipedia.org/wiki/Magic_number_(programming))
 
-Use extract variable (command+option+v) or constant (command+option+c) to give meaning to magic values. This can be seen as the inverse of the inlining refactor. I often find myself "toggling" the code with inline and extract to help me judge what I think reads better.
+С помощью извлечения переменной (command+option+v) или константы (command+option+c) придайте магическим значениям смысл. Это можно считать обратным рефакторингом к встраиванию. Я частенько «переключаю» код туда-обратно — встраиваю и извлекаю, — чтобы понять, как, по-моему, читается лучше.
 
-Remember that extracting repeated values also adds a level of _coupling_. Everything that uses that value is now coupled. Consider the following code:
+Помните, что извлечение повторяющихся значений добавляет _связанности_. Всё, что использует это значение, теперь связано между собой. Взгляните на такой код:
 
 ```go
 func main() {
@@ -134,11 +134,11 @@ func main() {
 }
 ```
 
-We are setting up some HTTP clients for our application. There are some _magic values_ here, and we could DRY up the `Timeout` by extracting a variable and giving it a meaningful name.
+Мы настраиваем несколько HTTP-клиентов для приложения. Тут есть _магические значения_, и можно убрать повторы `Timeout`, извлекая переменную и дав ей осмысленное имя.
 
-![A screenshot of me extracting variable](https://i.imgur.com/4sgUG7L.png)
+![Скриншот: я извлекаю переменную](https://i.imgur.com/4sgUG7L.png)
 
-Now the code looks like this
+Теперь код выглядит так
 
 ```go
 func main() {
@@ -156,17 +156,17 @@ func main() {
 }
 ```
 
-We no longer have a magic value; we have given it a meaningful name, but we have also made it so all three clients **share the same timeout**. That _may_ be what you want; refactors are quite context-specific, but it's something to be wary of.
+Магического значения больше нет, мы дали ему осмысленное имя, но заодно сделали так, что все три клиента **используют один и тот же таймаут**. _Возможно_, это ровно то, что вам нужно: рефакторинги сильно зависят от контекста. Но к этому стоит относиться настороженно.
 
-If you can use your IDE well, you can do the _inline_ refactor to let the clients have separate `Timeout` values again.
+Если вы хорошо владеете IDE, то рефакторингом _встраивания_ можно снова дать клиентам отдельные значения `Timeout`.
 
-### Make public methods/functions easy to scan
+### Сделайте публичные методы и функции удобными для беглого чтения
 
-Does your code have excessively long public methods or functions?
+Есть ли в вашем коде слишком длинные публичные методы или функции?
 
-Encapsulate the steps in private methods/functions with the extract method (`command+option+m`) refactor.
+Упакуйте шаги в приватные методы или функции с помощью рефакторинга «извлечь метод» (`command+option+m`).
 
-The code below has some boring, distracting ceremony around creating a JSON string and turning it into an `io.Reader` so that we can `POST` it in an HTTP request.
+В коде ниже есть скучная, отвлекающая церемония: мы создаём JSON-строку и превращаем её в `io.Reader`, чтобы отправить её `POST`-запросом по HTTP.
 
 ```go
 func (ws *WidgetService) CreateWidget(name string) error {
@@ -182,7 +182,7 @@ func (ws *WidgetService) CreateWidget(name string) error {
 }
 ```
 
-First, use the inline variable refactor (command+option+n) to put the `payload` into the buffer creation.
+Сначала с помощью рефакторинга «встроить переменную» (command+option+n) перенесём `payload` прямо туда, где создаётся буфер.
 
 ```go
 func (ws *WidgetService) CreateWidget(name string) error {
@@ -196,7 +196,7 @@ func (ws *WidgetService) CreateWidget(name string) error {
 }
 ```
 
-Now, we can extract the creation of the JSON payload into a function using the extract method refactor (`command+option+m`) to remove the noise from the method.
+Теперь рефакторингом «извлечь метод» (`command+option+m`) вынесем создание JSON-тела в функцию и уберём шум из метода.
 
 ```go
 func (ws *WidgetService) CreateWidget(name string) error {
@@ -210,33 +210,33 @@ func (ws *WidgetService) CreateWidget(name string) error {
 }
 ```
 
-Public methods and functions should describe *what* they do rather than *how* they do it.
+Публичные методы и функции должны описывать, *что* они делают, а не *как*.
 
-> **Whenever I have to think to understand what the code is doing, I ask myself if I can refactor the code to make that understanding more immediately apparent**
+> **Всякий раз, когда мне приходится думать, чтобы понять, что делает код, я спрашиваю себя, нельзя ли отрефакторить его так, чтобы это стало понятно сразу**
 
--- Martin Fowler
+-- Мартин Фаулер
 
-This helps you understand the overall design better, and it then allows you to ask questions about responsibilities:
+Это помогает лучше понять общий дизайн и позволяет задавать вопросы об ответственности:
 
->  Why does this method do X? Shouldn't that live in Y?
+>  Почему этот метод делает X? Разве это не должно быть в Y?
 
-> Why does this method do so many tasks? Can we consolidate this elsewhere?
+> Почему этот метод делает так много всего? Нельзя ли перенести часть в другое место?
 
-Private functions and methods are great; they let you wrap up irrelevant hows into whats.
+Приватные функции и методы — отличная вещь: они позволяют упаковать несущественные «как» в понятные «что».
 
-#### But now I don't know how it works!
+#### Но теперь я не понимаю, как это работает!
 
-A common objection to this refactoring, favouring smaller functions and methods composed of others, is that it can make understanding how the code works difficult. My blunt reply to this is
+Частое возражение против такого рефакторинга, когда предпочтение отдаётся небольшим функциям и методам, составленным из других, — мол, так сложнее понять, как работает код. На это я прямо отвечаю
 
-> Have you learned how to navigate codebases using your tooling effectively?
+> А вы научились эффективно перемещаться по кодовой базе с помощью своих инструментов?
 
-Quite deliberately, as the _writer_ of `CreateWidget`, I do not want the creation of a specific string to be an essential character in the narration of the method. It is distracting, irrelevant noise for the reader 99% of the time.
+Как _автор_ `CreateWidget`, я совершенно сознательно не хочу, чтобы создание какой-то конкретной строки было важным действующим лицом в повествовании метода. В 99 % случаев для читателя это отвлекающий, не относящийся к делу шум.
 
-However, if someone _does_ care, you press `command+b`  (or whatever "navigate to symbol" is for you) on `createWidgetPayload` ... and read it. Press `command+left-arrow` to go back again.
+Но если кому-то это _действительно_ интересно, он нажмёт `command+b`  (или что там у вас отвечает за «перейти к символу») на `createWidgetPayload`... и прочитает. А `command+left-arrow` вернёт обратно.
 
-### Move value creation to construction time.
+### Переносите создание значений в конструктор.
 
-Methods often have to create value and use them, like the `url` in our `CreateWidget` method from before.
+Методам часто приходится создавать значения и использовать их — как `url` в нашем методе `CreateWidget` выше.
 
 ```go
 type WidgetService struct {
@@ -262,7 +262,7 @@ func (ws *WidgetService) CreateWidget(name string) error {
 }
 ```
 
-A refactoring technique you could apply here is, if a value is being created **that is not dependant on the arguments to the method**, then you can instead create a _field_ in your type and calculate it in your constructor function.
+Здесь можно применить такой приём: если создаваемое значение **не зависит от аргументов метода**, можно завести в типе _поле_ и вычислять его в функции-конструкторе.
 
 ```go
 type WidgetService struct {
@@ -290,11 +290,11 @@ func (ws *WidgetService) CreateWidget(name string) error {
 }
 ```
 
-By moving them to construction time, you can simplify your methods.
+Перенося создание значений в конструктор, вы упрощаете методы.
 
-#### Comparing and contrasting `CreateWidget`
+#### Сравним, каким был `CreateWidget` и каким стал
 
-Starting with
+Начали мы с
 
 ```go
 func (ws *WidgetService) CreateWidget(name string) error {
@@ -310,7 +310,7 @@ func (ws *WidgetService) CreateWidget(name string) error {
 
 ```
 
-With a few basic refactors, driven almost entirely using automated tooling, we resulted in
+После нескольких простых рефакторингов, почти полностью выполненных автоматическими инструментами, получили
 
 ```go
 func (ws *WidgetService) CreateWidget(name string) error {
@@ -323,51 +323,50 @@ func (ws *WidgetService) CreateWidget(name string) error {
 }
 ```
 
-This is a small improvement, but it undoubtedly reads better. If you are well-practised, this kind of improvement will barely take you a minute, and so long as you have applied TDD well, you'll have the safety net of tests to ensure you're not breaking anything. These continuous minor improvements are vital to the long-term health of a codebase.
+Улучшение небольшое, но читается код несомненно лучше. Если вы хорошо натренированы, такое улучшение займёт у вас от силы минуту, а если вы как следует применяли TDD, тесты подстрахуют и не дадут ничего сломать. Такие непрерывные мелкие улучшения жизненно важны для долгосрочного здоровья кодовой базы.
 
-### Try to remove comments.
+### Старайтесь избавляться от комментариев.
 
-> A heuristic we follow is that whenever we feel the need to comment something, we write a method instead.
+> Мы следуем эвристике: всякий раз, когда хочется что-то прокомментировать, мы вместо этого пишем метод.
 
--- Martin Fowler
+-- Мартин Фаулер
 
-Again, the extract method refactor can be your friend here.
+И здесь вашим другом снова может стать рефакторинг «извлечь метод».
 
-## Exceptions to the rule
+## Исключения из правила
 
-There are improvements you can make to your code that require a change in your tests, which I would still be happy to put into the "refactoring" bucket, even though it breaks the rule.
+Бывают улучшения кода, которые требуют изменений в тестах, но я всё равно с удовольствием отнёс бы их к «рефакторингу», хоть они и нарушают правило.
 
-A simple example would be renaming a public symbol (e.g., a method, type, or function) with `shift+F6`. This will, of course, change the production and test codes.
+Простой пример — переименование публичного символа (метода, типа или функции) через `shift+F6`. Разумеется, это изменит и продакшен-код, и тесты.
 
-However, as it is an **automated and safe** change, the risk of going into a spiral of breaking tests and production code that so many fall into with other kinds of *design* changes is minimal.
+Но поскольку это **автоматическое и безопасное** изменение, риск угодить в спираль, где ломаются то тесты, то продакшен-код, — а в неё попадают очень многие при других *дизайнерских* изменениях, — минимален.
 
-For that reason, any changes you can safely perform with your IDE/editor, I would still happily call refactoring.
+Поэтому любые изменения, которые можно безопасно сделать средствами IDE или редактора, я всё равно с удовольствием называю рефакторингом.
 
-## Use your tools to help you practice refactoring.
+## Пусть инструменты помогают вам практиковать рефакторинг.
 
-- You should run your unit tests every time you do one of these small changes. We invest time in making our code unit-testable, and the feedback loop of a few milliseconds is one of the significant benefits; use it!
-- Lean on source control. You shouldn't feel shy about trying out ideas. If you're happy, commit it; if not, revert. This should feel comfortable and easy and not a big deal.
-- The better you leverage your unit tests and source control, the easier to *practice* refactoring. Once you master this discipline, **your design skills increase quickly** because you have a reliable and effective feedback loop and safety net.
-- Too often in my career, I've heard developers complain about not having time to refactor; unfortunately, it is clear that it takes so much time for them because they don't do it with discipline - and they have not practised it enough.
-- Whilst typing is never the bottleneck, you should be able to use whatever editor/IDE you use to refactor safely and quickly. For instance, if your tool doesn't let you extract variables at a keystroke, you'll do it less because it's more labour-intensive and risky.
+- Запускайте юнит-тесты после каждого такого маленького изменения. Мы вкладываем время в то, чтобы код можно было покрыть юнит-тестами, и обратная связь за несколько миллисекунд — одно из главных преимуществ. Пользуйтесь им!
+- Опирайтесь на систему контроля версий. Не стесняйтесь пробовать идеи. Нравится результат — коммитьте, нет — откатывайте. Это должно быть привычно, легко и совсем не страшно.
+- Чем лучше вы используете юнит-тесты и систему контроля версий, тем легче *практиковать* рефакторинг. Освоив эту дисциплину, **вы быстро прокачаете навыки дизайна**, потому что у вас будут надёжная и эффективная обратная связь и страховка.
+- За свою карьеру я слишком часто слышал, как разработчики жалуются, что им некогда рефакторить. К сожалению, очевидно, что рефакторинг отнимает у них столько времени именно потому, что они делают его недисциплинированно — и недостаточно практиковались.
+- Хотя скорость набора текста никогда не бывает узким местом, вы должны уметь быстро и безопасно рефакторить в любом редакторе или IDE, которым пользуетесь. Например, если инструмент не позволяет извлечь переменную одним нажатием клавиш, вы будете делать это реже, потому что так больше ручной работы и выше риск.
 
-## Don't ask permission to refactor
+## Не спрашивайте разрешения на рефакторинг
 
-Refactoring should be a frequent occurrence in your work, something you're doing all the time. It also, shouldn't be a time-sink, especially if it's done little and often.
+Рефакторинг должен быть частым явлением в вашей работе — тем, что вы делаете постоянно. И он не должен пожирать время, особенно если делать его понемногу и часто.
 
-If you don't refactor, your internal quality will suffer, your team's capacity will drop, and pressure will increase.
+Если не рефакторить, внутреннее качество пострадает, производительность команды упадёт, а давление вырастет.
 
-Martin Fowler has one more fantastic quote for us.
+У Мартина Фаулера есть для нас ещё одна замечательная цитата.
 
-> Other than when you are very close to a deadline, however, you should not put off refactoring because you haven’t got time. Experience with several projects has shown that a bout of refactoring results in increased productivity. Not having enough time usually is a sign that you need to do some refactoring.
+> Однако, если только вы не находитесь в двух шагах от дедлайна, не стоит откладывать рефакторинг из-за нехватки времени. Опыт нескольких проектов показал, что рефакторинг приводит к росту производительности. Нехватка времени обычно и есть признак того, что пора немного отрефакторить.
 
-## Wrap up
+## Подводим итоги
 
-This is not an extensive list, just a start. Read Martin Fowler's Refactoring book (2nd ed) to become a pro.
+Это далеко не исчерпывающий список — только начало. Чтобы стать профи, прочитайте книгу Мартина Фаулера «Рефакторинг» (2-е издание).
 
-Refactoring should be extremely quick and safe when you're well-practised, so there's little excuse not to do it. Too many view refactoring as a decision for others to make rather than a skill to learn to where it's a regular part of your work.
+Когда у вас есть практика, рефакторинг получается очень быстрым и безопасным, так что оправданий его не делать почти нет. Слишком многие считают рефакторинг решением, которое принимают другие, а не навыком, который нужно освоить настолько, чтобы он стал обычной частью работы.
 
-We should always strive to leave code in an *exemplary* state.
+Мы всегда должны стремиться оставлять код в *образцовом* состоянии.
 
-Good refactoring leads to code that is easier to understand. An understanding of the code means better designs are easier to spot. It is much harder to find designs in systems with massive functions, needlessly duplicated code, deep nesting, etc. **Frequent, small refactoring is necessary for better design**.
-
+Хороший рефакторинг даёт код, который проще понять. А когда код понятен, легче разглядеть дизайн получше. В системах с огромными функциями, бессмысленно дублированным кодом, глубокой вложенностью и так далее найти хороший дизайн гораздо труднее. **Частый мелкий рефакторинг необходим для лучшего дизайна**.

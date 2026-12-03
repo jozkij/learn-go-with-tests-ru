@@ -1,20 +1,20 @@
-# Generics
+# Дженерики
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/generics)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/generics)**
 
-This chapter will give you an introduction to generics, dispel reservations you may have about them, and give you an idea how to simplify some of your code in the future. After reading this you'll know how to write:
+Эта глава познакомит вас с дженериками, развеет сомнения, которые у вас могут быть на их счёт, и подскажет, как в будущем упростить часть вашего кода. Прочитав её, вы научитесь писать:
 
-- A function that takes generic arguments
-- A generic data-structure
+- Функцию, которая принимает обобщённые аргументы
+- Обобщённую структуру данных
 
 
-## Our own test helpers (`AssertEqual`, `AssertNotEqual`)
+## Собственные хелперы для тестов (`AssertEqual`, `AssertNotEqual`)
 
-To explore generics we'll write some test helpers.
+Чтобы разобраться с дженериками, напишем несколько хелперов для тестов.
 
-### Assert on integers
+### Проверяем целые числа
 
-Let's start with something basic and iterate toward our goal
+Начнём с чего-нибудь простого и будем итерациями двигаться к цели
 
 ```go
 import "testing"
@@ -42,9 +42,9 @@ func AssertNotEqual(t *testing.T, got, want int) {
 ```
 
 
-### Assert on strings
+### Проверяем строки
 
-Being able to assert on the equality of integers is great but what if we want to assert on `string` ?
+Проверять на равенство целые числа — это здорово, но что если мы хотим проверять `string`?
 
 ```go
 t.Run("asserting on strings", func(t *testing.T) {
@@ -53,7 +53,7 @@ t.Run("asserting on strings", func(t *testing.T) {
 })
 ```
 
-You'll get an error
+Получим ошибку
 
 ```
 # github.com/quii/learn-go-with-tests/generics [github.com/quii/learn-go-with-tests/generics.test]
@@ -62,26 +62,26 @@ You'll get an error
 ./generics_test.go:13:30: cannot use "Grace" (untyped string constant) as int value in argument to AssertNotEqual
 ```
 
-If you take your time to read the error, you'll see the compiler is complaining that we're trying to pass a `string` to a function that expects an `integer`.
+Если внимательно прочитать ошибку, станет видно, что компилятор жалуется: мы пытаемся передать `string` в функцию, которая ждёт `integer`.
 
-#### Recap on type-safety
+#### Вспомним про типобезопасность
 
-If you've read the previous chapters of this book, or have experience with statically typed languages, this should not surprise you. The Go compiler expects you to write your functions, structs e.t.c. by describing what types you wish to work with.
+Если вы читали предыдущие главы книги или работали со статически типизированными языками, это не должно вас удивить. Компилятор Go ожидает, что, когда вы пишете функции, структуры и т. д., вы описываете, с какими типами хотите работать.
 
-You can't pass a `string` to a function that expects an `integer`.
+Нельзя передать `string` в функцию, которая ждёт `integer`.
 
-Whilst this can feel like ceremony, it can be extremely helpful. By describing these constraints you,
+Это может показаться лишними церемониями, но на деле очень помогает. Описывая эти ограничения, вы:
 
-- Make function implementation simpler. By describing to the compiler what types you work with, you **constrain the number of possible valid implementations**. You can't "add" a `Person` and a `BankAccount`. You can't capitalise an `integer`. In software, constraints are often extremely helpful.
-- Are prevented from accidentally passing data to a function you didn't mean to.
+- Упрощаете реализацию функции. Сообщая компилятору, с какими типами вы работаете, вы **сужаете число возможных корректных реализаций**. Нельзя «сложить» `Person` и `BankAccount`. Нельзя перевести `integer` в верхний регистр. В разработке ограничения часто очень полезны.
+- Не рискуете случайно передать в функцию не те данные.
 
-Go offers you a way to be more abstract with your types with [interfaces](./structs-methods-and-interfaces.md), so that you can design functions that do not take concrete types but instead, types that offer the behaviour you need. This gives you some flexibility whilst maintaining type-safety.
+Go позволяет абстрагироваться от конкретных типов с помощью [интерфейсов](./structs-methods-and-interfaces.md): можно проектировать функции, которые принимают не конкретные типы, а типы с нужным вам поведением. Это даёт некоторую гибкость и сохраняет типобезопасность.
 
-### A function that takes a string or an integer? (or indeed, other things)
+### Функция, которая принимает строку или целое число? (Да и вообще что угодно)
 
-Another option Go has to make your functions more flexible is by declaring the type of your argument as `interface{}` which means "anything".
+Ещё один способ сделать функции гибче — объявить тип аргумента как `interface{}`, то есть «что угодно».
 
-Try changing the signatures to use this type instead.
+Попробуйте поменять сигнатуры на этот тип.
 
 ```go
 func AssertEqual(got, want interface{})
@@ -90,37 +90,37 @@ func AssertNotEqual(got, want interface{})
 
 ```
 
-The tests should now compile and pass. If you try making them fail you'll see the output is a bit ropey because we're using the integer `%d` format string to print our messages, so change them to the general `%+v` format for a better output of any kind of value.
+Теперь тесты должны компилироваться и проходить. Если попробовать их сломать, вывод получится так себе: мы печатаем сообщения через целочисленный формат `%d`. Поменяйте его на универсальный `%+v`, чтобы любое значение выводилось нормально.
 
-### The problem with `interface{}`
+### Проблема с `interface{}`
 
-Our `AssertX` functions are quite naive but conceptually aren't too different to how other [popular libraries offer this functionality](https://github.com/matryer/is/blob/master/is.go#L160)
+Наши функции `AssertX` довольно наивны, но по идее не так уж сильно отличаются от того, как [эту возможность предлагают другие популярные библиотеки](https://github.com/matryer/is/blob/master/is.go#L160)
 
 ```go
 func (is *I) Equal(a, b interface{})
 ```
 
-So what's the problem?
+Так в чём же проблема?
 
-By using `interface{}` the compiler can't help us when writing our code, because we're not telling it anything useful about the types of things passed to the function. Try comparing two different types.
+С `interface{}` компилятор не может помочь нам при написании кода: мы ничего полезного не сообщаем ему о типах того, что передаём в функцию. Попробуйте сравнить два разных типа.
 
 ```go
 AssertEqual(1, "1")
 ```
 
-In this case, we get away with it; the test compiles, and it fails as we'd hope, although the error message `got 1, want 1` is unclear; but do we want to be able to compare strings with integers? What about comparing a `Person` with an `Airport`?
+Здесь нам это сходит с рук: тест компилируется и, как мы и рассчитывали, падает, хотя сообщение об ошибке `got 1, want 1` невнятное. Но хотим ли мы вообще уметь сравнивать строки с целыми числами? А `Person` с `Airport`?
 
-Writing functions that take `interface{}` can be extremely challenging and bug-prone because we've _lost_ our constraints, and we have no information at compile time as to what kinds of data we're dealing with.
+Писать функции, которые принимают `interface{}`, бывает очень непросто, и в них легко наделать ошибок: мы _потеряли_ ограничения, и на этапе компиляции понятия не имеем, с какими данными имеем дело.
 
-This means **the compiler can't help us** and we're instead more likely to have **runtime errors** which could affect our users, cause outages, or worse.
+А значит, **компилятор нам не помощник**, и куда вероятнее появятся **ошибки во время выполнения**. Они могут задеть пользователей, привести к сбоям или к чему похуже.
 
-Often developers have to use reflection to implement these *ahem* generic functions, which can get complicated to read and write, and can hurt the performance of your program.
+Часто разработчикам приходится использовать рефлексию, чтобы реализовать такие, кхм, обобщённые функции. Такой код сложно читать и писать, и он может ударить по производительности программы.
 
-## Our own test helpers with generics
+## Собственные хелперы для тестов на дженериках
 
-Ideally, we don't want to have to make specific `AssertX` functions for every type we ever deal with. We'd like to be able to have _one_ `AssertEqual` function that works with _any_ type but does not let you compare [apples and oranges](https://en.wikipedia.org/wiki/Apples_and_oranges).
+В идеале мы не хотим писать отдельную функцию `AssertX` для каждого типа, с которым сталкиваемся. Хочется иметь _одну_ функцию `AssertEqual`, которая работает с _любым_ типом, но не даёт сравнивать [яблоки с апельсинами](https://en.wikipedia.org/wiki/Apples_and_oranges).
 
-Generics offer us a way to make abstractions (like interfaces) by letting us **describe our constraints**. They allow us to write functions that have a similar level of flexibility that `interface{}` offers but retain type-safety and provide a better developer experience for callers.
+Дженерики позволяют строить абстракции (как интерфейсы), **описывая ограничения**. С ними можно писать функции почти такие же гибкие, как с `interface{}`, но при этом сохранить типобезопасность и сделать их удобнее для вызывающего кода.
 
 ```go
 func TestAssertFunctions(t *testing.T) {
@@ -152,27 +152,27 @@ func AssertNotEqual[T comparable](t *testing.T, got, want T) {
 }
 ```
 
-To write generic functions in Go, you need to provide "type parameters" which is just a fancy way of saying "describe your generic type and give it a label".
+Чтобы написать обобщённую функцию в Go, нужно указать «параметры типа». Это просто мудрёный способ сказать «опиши свой обобщённый тип и дай ему имя».
 
-In our case the type of our type parameter is `comparable` and we've given it the label of `T`. This label then lets us describe the types for the arguments to our function (`got, want T`).
+У нас тип параметра типа — `comparable`, а имя ему мы дали `T`. Через это имя мы описываем типы аргументов функции (`got, want T`).
 
-We're using `comparable` because we want to describe to the compiler that we wish to use the `==` and `!=` operators on things of type `T` in our function, we want to compare! If you try changing the type to `any`,
+Мы используем `comparable`, потому что хотим сообщить компилятору: в функции мы будем применять операторы `==` и `!=` к значениям типа `T`, нам нужно сравнивать! Если поменять тип на `any`,
 
 ```go
 func AssertNotEqual[T any](got, want T)
 ```
 
-You'll get the following error:
+получим такую ошибку:
 
 ```
 prog.go2:15:5: cannot compare got != want (operator != not defined for T)
 ```
 
-Which makes a lot of sense, because you can't use those operators on every (or `any`) type.
+И это вполне логично: эти операторы нельзя применять к каждому (или `any`) типу.
 
-### Is a generic function with [`T any`](https://go.googlesource.com/proposal/+/refs/heads/master/design/go2draft-type-parameters.md#the-constraint) the same as `interface{}` ?
+### Обобщённая функция с [`T any`](https://go.googlesource.com/proposal/+/refs/heads/master/design/go2draft-type-parameters.md#the-constraint) — то же самое, что `interface{}`?
 
-Consider two functions
+Возьмём две функции
 
 ```go
 func GenericFoo[T any](x, y T)
@@ -182,33 +182,33 @@ func GenericFoo[T any](x, y T)
 func InterfaceyFoo(x, y interface{})
 ```
 
-What's the point of generics here? Doesn't `any` describe... anything?
+Какой здесь смысл в дженериках? Разве `any` не описывает... что угодно?
 
-In terms of constraints, `any` does mean "anything" and so does `interface{}`. In fact, `any` was added in 1.18 and is _just an alias for `interface{}`_.
+С точки зрения ограничений `any` действительно означает «что угодно», как и `interface{}`. Более того, `any` появился в 1.18 и _это просто псевдоним для `interface{}`_.
 
-The difference with the generic version is _you're still describing a specific type_ and what that means is we've still constrained this function to only work with _one_ type.
+Разница в том, что в обобщённой версии _вы всё равно описываете конкретный тип_. А значит, мы всё ещё ограничили функцию: она работает только с _одним_ типом.
 
-What this means is you can call `InterfaceyFoo` with any combination of types (e.g `InterfaceyFoo(apple, orange)`). However `GenericFoo` still offers some constraints because we've said that it only works with _one_ type, `T`.
+То есть `InterfaceyFoo` можно вызвать с любым сочетанием типов (например, `InterfaceyFoo(apple, orange)`). А вот `GenericFoo` по-прежнему кое-что ограничивает: мы сказали, что она работает только с _одним_ типом, `T`.
 
-Valid:
+Можно:
 
 - `GenericFoo(apple1, apple2)`
 - `GenericFoo(orange1, orange2)`
 - `GenericFoo(1, 2)`
 - `GenericFoo("one", "two")`
 
-Not valid (fails compilation):
+Нельзя (не скомпилируется):
 
 - `GenericFoo(apple1, orange1)`
 - `GenericFoo("1", 1)`
 
-If your function returns the generic type, the caller can also use the type as it was, rather than having to make a type assertion because when a function returns `interface{}` the compiler cannot make any guarantees about the type.
+Если функция возвращает обобщённый тип, вызывающий код может использовать значение как есть, без утверждения типа. Когда же функция возвращает `interface{}`, компилятор ничего не может гарантировать насчёт типа.
 
-## Next: Generic data types
+## Дальше: обобщённые типы данных
 
-We're going to create a [stack](https://en.wikipedia.org/wiki/Stack_(abstract_data_type)) data type. Stacks should be fairly straightforward to understand from a requirements point of view. They're a collection of items where you can `Push` items to the "top" and to get items back again you `Pop` items from the top (LIFO - last in, first out).
+Сделаем тип данных [стек](https://en.wikipedia.org/wiki/Stack_(abstract_data_type)). С точки зрения требований стек понять несложно. Это набор элементов: вы кладёте их «наверх» через `Push`, а чтобы достать обратно, снимаете их сверху через `Pop` (LIFO — last in, first out, «последним пришёл — первым ушёл»).
 
-For the sake of brevity I've omitted the TDD process that arrived me at the following code for a stack of `int`s, and a stack of `string`s.
+Ради краткости я опустил процесс TDD, который привёл меня к следующему коду стека `int` и стека `string`.
 
 ```go
 type StackOfInts struct {
@@ -258,7 +258,7 @@ func (s *StackOfStrings) Pop() (string, bool) {
 }
 ```
 
-I've created a couple of other assertion functions to help out
+Чтобы было проще, я добавил ещё пару функций-проверок
 
 ```go
 func AssertTrue(t *testing.T, got bool) {
@@ -276,7 +276,7 @@ func AssertFalse(t *testing.T, got bool) {
 }
 ```
 
-And here's the tests
+А вот и тесты
 
 ```go
 func TestStack(t *testing.T) {
@@ -320,14 +320,14 @@ func TestStack(t *testing.T) {
 }
 ```
 
-### Problems
+### Проблемы
 
-- The code for both `StackOfStrings` and `StackOfInts` is almost identical. Whilst duplication isn't always the end of the world, it's more code to read, write and maintain.
-- As we're duplicating the logic across two types, we've had to duplicate the tests too.
+- Код `StackOfStrings` и `StackOfInts` почти одинаковый. Дублирование — не всегда конец света, но это лишний код, который надо читать, писать и поддерживать.
+- Раз логика дублируется в двух типах, пришлось дублировать и тесты.
 
-We really want to capture the _idea_ of a stack in one type, and have one set of tests for them. We should be wearing our refactoring hat right now which means we should not be changing the tests because we want to maintain the same behaviour.
+На самом деле мы хотим выразить _идею_ стека в одном типе и иметь для него один набор тестов. Сейчас мы занимаемся рефакторингом, а значит, тесты менять нельзя: поведение должно остаться прежним.
 
-Without generics, this is what we _could_ do
+Без дженериков мы _могли бы_ сделать так
 
 ```go
 type StackOfInts = Stack
@@ -358,24 +358,24 @@ func (s *Stack) Pop() (interface{}, bool) {
 }
 ```
 
-- We're aliasing our previous implementations of `StackOfInts` and `StackOfStrings` to a new unified type `Stack`
-- We've removed the type safety from the `Stack` by making it so `values` is a [slice](https://github.com/quii/learn-go-with-tests/blob/main/arrays-and-slices.md) of `interface{}`
+- Мы сделали прежние `StackOfInts` и `StackOfStrings` псевдонимами нового общего типа `Stack`
+- Мы лишили `Stack` типобезопасности: теперь `values` — это [слайс](https://github.com/quii/learn-go-with-tests/blob/main/arrays-and-slices.md) `interface{}`
 
-To try this code, you'll have to remove the type constraints from our assert functions:
+Чтобы попробовать этот код, придётся убрать ограничения типов из наших функций-проверок:
 
 ```go
 func AssertEqual(t *testing.T, got, want interface{})
 ```
 
-If you do this, our tests still pass. Who needs generics?
+Если так сделать, тесты по-прежнему проходят. Кому нужны эти дженерики?
 
-### The problem with throwing out type safety
+### Чем плохо выбрасывать типобезопасность
 
-The first problem is the same as we saw with our `AssertEquals` - we've lost type safety. I can now `Push` apples onto a stack of oranges.
+Первая проблема та же, что и с `AssertEquals`, — мы потеряли типобезопасность. Теперь я могу положить через `Push` яблоки в стек апельсинов.
 
-Even if we have the discipline not to do this, the code is still unpleasant to work with because when methods **return `interface{}` they are horrible to work with**.
+Даже если нам хватит дисциплины так не делать, работать с таким кодом всё равно неприятно: **методы, которые возвращают `interface{}`, — это сущий кошмар**.
 
-Add the following test,
+Добавьте такой тест:
 
 ```go
 t.Run("interface stack DX is horrid", func(t *testing.T) {
@@ -389,15 +389,15 @@ t.Run("interface stack DX is horrid", func(t *testing.T) {
 })
 ```
 
-You get a compiler error, showing the weakness of losing type-safety:
+Получим ошибку компиляции, которая наглядно показывает, чем плоха потеря типобезопасности:
 
 ```
 invalid operation: operator + not defined on firstNum (variable of type interface{})
 ```
 
-When `Pop` returns `interface{}` it means the compiler has no information about what the data is and therefore severely limits what we can do. It can't know that it should be an integer, so it does not let us use the `+` operator.
+Когда `Pop` возвращает `interface{}`, у компилятора нет никакой информации о данных, и это сильно ограничивает наши возможности. Он не знает, что там должно быть целое число, поэтому не даёт использовать оператор `+`.
 
-To get around this, the caller has to do a [type assertion](https://golang.org/ref/spec#Type_assertions) for each value.
+Чтобы обойти это, вызывающему коду приходится делать [утверждение типа](https://golang.org/ref/spec#Type_assertions) для каждого значения.
 
 ```go
 t.Run("interface stack dx is horrid", func(t *testing.T) {
@@ -419,13 +419,13 @@ t.Run("interface stack dx is horrid", func(t *testing.T) {
 })
 ```
 
-The unpleasantness radiating from this test would be repeated for every potential user of our `Stack` implementation, yuck.
+И так мучиться пришлось бы каждому, кто будет пользоваться нашей реализацией `Stack`. Фу.
 
-### Generic data structures to the rescue
+### Обобщённые структуры данных спешат на помощь
 
-Just like you can define generic arguments to functions, you can define generic data structures.
+Как и аргументы функций, структуры данных тоже можно сделать обобщёнными.
 
-Here's our new `Stack` implementation, featuring a generic data type.
+Вот новая реализация `Stack` на обобщённом типе.
 
 ```go
 type Stack[T any] struct {
@@ -453,7 +453,7 @@ func (s *Stack[T]) Pop() (T, bool) {
 }
 ```
 
-Here's the tests, showing them working how we'd like them to work, with full type-safety.
+А вот тесты: они работают так, как нам хотелось, и с полной типобезопасностью.
 
 ```go
 func TestStack(t *testing.T) {
@@ -485,7 +485,7 @@ func TestStack(t *testing.T) {
 }
 ```
 
-You'll notice the syntax for defining generic data structures is consistent with defining generic arguments to functions.
+Заметьте: синтаксис объявления обобщённых структур данных такой же, как у обобщённых аргументов функций.
 
 ```go
 type Stack[T any] struct {
@@ -493,15 +493,15 @@ type Stack[T any] struct {
 }
 ```
 
-It's _almost_ the same as before, it's just that what we're saying is the **type of the stack constrains what type of values you can work with**.
+Всё _почти_ как раньше, только теперь мы говорим, что **тип стека ограничивает, с какими значениями можно работать**.
 
-Once you create a `Stack[Orange]` or a `Stack[Apple]` the methods defined on our stack will only let you pass in and will only return the particular type of the stack you're working with:
+Как только вы создали `Stack[Orange]` или `Stack[Apple]`, методы стека будут принимать и возвращать только тот тип, с которым работает этот стек:
 
 ```go
 func (s *Stack[T]) Pop() (T, bool)
 ```
 
-You can imagine the types of implementation being somehow generated for you, depending on what type of stack you create:
+Можно представить, что реализации как будто генерируются за вас в зависимости от того, какой стек вы создаёте:
 
 ```go
 func (s *Stack[Orange]) Pop() (Orange, bool)
@@ -511,23 +511,23 @@ func (s *Stack[Orange]) Pop() (Orange, bool)
 func (s *Stack[Apple]) Pop() (Apple, bool)
 ```
 
-Now that we have done this refactoring, we can safely remove the string stack test because we don't need to prove the same logic over and over.
+Раз мы провели этот рефакторинг, тест стека строк можно смело удалить: незачем снова и снова доказывать одну и ту же логику.
 
-Note that so far in the examples of calling generic functions, we have not needed to specify the generic types. For example, to call `AssertEqual[T]`, we do not need to specify what the type `T` is since it can be inferred from the arguments. In cases where the generic types cannot be inferred, you need to specify the types when calling the function. The syntax is the same as when defining the function, i.e. you specify the types inside square brackets before the arguments.
+Обратите внимание: пока что, вызывая обобщённые функции, мы ни разу не указывали обобщённые типы. Например, при вызове `AssertEqual[T]` не нужно говорить, что такое `T`, — компилятор выводит его из аргументов. Если же вывести типы не получается, их нужно указать при вызове. Синтаксис тот же, что и при объявлении функции: типы пишутся в квадратных скобках перед аргументами.
 
-For a concrete example, consider making a constructor for `Stack[T]`.
+Для конкретного примера сделаем конструктор для `Stack[T]`.
 ```go
 func NewStack[T any]() *Stack[T] {
 	return new(Stack[T])
 }
 ```
-To use this constructor to create a stack of ints and a stack of strings for example, you call it like this:
+Чтобы с его помощью создать, например, стек int и стек строк, вызываем его так:
 ```go
 myStackOfInts := NewStack[int]()
 myStackOfStrings := NewStack[string]()
 ```
 
-Here is the `Stack` implementation and the tests after adding the constructor.
+Вот реализация `Stack` и тесты после добавления конструктора.
 
 ```go
 type Stack[T any] struct {
@@ -590,41 +590,41 @@ func TestStack(t *testing.T) {
 ```
 
 
-Using a generic data type we have:
+С обобщённым типом данных мы:
 
-- Reduced duplication of important logic.
-- Made `Pop` return `T` so that if we create a `Stack[int]` we in practice get back `int` from `Pop`; we can now use `+` without the need for type assertion gymnastics.
-- Prevented misuse at compile time. You cannot `Push` oranges to an apple stack.
+- Убрали дублирование важной логики.
+- Сделали так, что `Pop` возвращает `T`: если создать `Stack[int]`, то из `Pop` на деле вернётся `int`. Теперь можно использовать `+` без акробатики с утверждениями типов.
+- Защитились от неправильного использования на этапе компиляции. Через `Push` не получится положить апельсины в стек яблок.
 
-## Wrapping up
+## Подводим итоги
 
-This chapter should have given you a taste of generics syntax, and some ideas as to why generics might be helpful. We've written our own `Assert` functions which we can safely re-use to experiment with other ideas around generics, and we've implemented a simple data structure to store any type of data we wish, in a type-safe manner.
+Эта глава должна была дать вам почувствовать синтаксис дженериков и понять, чем они могут быть полезны. Мы написали собственные функции `Assert`, которые можно смело переиспользовать в экспериментах с другими идеями вокруг дженериков. А ещё реализовали простую структуру данных, которая типобезопасно хранит данные любого нужного нам типа.
 
-### Generics are simpler than using `interface{}` in most cases
+### В большинстве случаев дженерики проще, чем `interface{}`
 
-If you're inexperienced with statically-typed languages, the point of generics may not be immediately obvious, but I hope the examples in this chapter have illustrated where the Go language isn't as expressive as we'd like. In particular using `interface{}` makes your code:
+Если у вас мало опыта со статически типизированными языками, смысл дженериков может быть не сразу очевиден. Но, надеюсь, примеры из этой главы показали, где Go не так выразителен, как хотелось бы. В частности, с `interface{}` ваш код:
 
-- Less safe (mix apples and oranges), requires more error handling
-- Less expressive, `interface{}` tells you nothing about the data
-- More likely to rely on [reflection](https://github.com/quii/learn-go-with-tests/blob/main/reflection.md), type-assertions etc which makes your code more difficult to work with and more error prone as it pushes checks from compile-time to runtime
+- Менее безопасен (можно смешать яблоки с апельсинами) и требует больше обработки ошибок
+- Менее выразителен: `interface{}` ничего не говорит о данных
+- Чаще полагается на [рефлексию](https://github.com/quii/learn-go-with-tests/blob/main/reflection.md), утверждения типов и т. п. С таким кодом труднее работать, и в нём легче ошибиться: проверки переезжают с этапа компиляции на время выполнения
 
-Using statically typed languages is an act of describing constraints. If you do it well, you create code that is not only safe and simple to use but also simpler to write because the possible solution space is smaller.
+Писать на статически типизированном языке — значит описывать ограничения. Если делать это хорошо, код получается не только безопасным и простым в использовании, но и проще в написании, потому что пространство возможных решений меньше.
 
-Generics gives us a new way to express constraints in our code, which as demonstrated will allow us to consolidate and simplify code that was not possible until Go 1.18.
+Дженерики дают нам новый способ выражать ограничения в коде. Как мы увидели, они позволяют объединять и упрощать код так, как до Go 1.18 было невозможно.
 
-### Will generics turn Go into Java?
+### Превратят ли дженерики Go в Java?
 
-- No.
+- Нет.
 
-There's a lot of [FUD (fear, uncertainty and doubt)](https://en.wikipedia.org/wiki/Fear,_uncertainty,_and_doubt) in the Go community about generics leading to nightmare abstractions and baffling code bases. This is usually caveatted with "they must be used carefully".
+В Go-сообществе полно [FUD (fear, uncertainty and doubt — страха, неуверенности и сомнений)](https://en.wikipedia.org/wiki/Fear,_uncertainty,_and_doubt) насчёт того, что дженерики приведут к кошмарным абстракциям и непостижимым кодовым базам. Обычно к этому добавляют оговорку: «пользоваться ими нужно осторожно».
 
-Whilst this is true, it's not especially useful advice because this is true of any language feature.
+Это правда, но совет не особенно полезный: он верен для любой возможности языка.
 
-Not many people complain about our ability to define interfaces which, like generics is a way of describing constraints within our code. When you describe an interface you are making a design choice that _could be poor_, generics are not unique in their ability to make confusing, annoying to use code.
+Мало кто жалуется, что в Go можно объявлять интерфейсы, хотя они, как и дженерики, — способ описывать ограничения в коде. Описывая интерфейс, вы принимаете проектное решение, которое _может оказаться неудачным_. Дженерики не единственные, с чьей помощью можно написать запутанный и неудобный код.
 
-### You're already using generics
+### Вы уже пользуетесь дженериками
 
-When you consider that if you've used arrays, slices or maps; you've _already been a consumer of generic code_.
+Если вы работали с массивами, слайсами или мапами, вы _уже пользовались обобщённым кодом_.
 
 ```
 var myApples []Apple
@@ -632,31 +632,31 @@ var myApples []Apple
 append(myApples, Orange{})
 ```
 
-### Abstraction is not a dirty word
+### Абстракция — не ругательство
 
-It's easy to dunk on [AbstractSingletonProxyFactoryBean](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/aop/framework/AbstractSingletonProxyFactoryBean.html) but let's not pretend a code base with no abstraction at all isn't also bad. It's your job to _gather_ related concepts when appropriate, so your system is easier to understand and change; rather than being a collection of disparate functions and types with a lack of clarity.
+Посмеяться над [AbstractSingletonProxyFactoryBean](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/aop/framework/AbstractSingletonProxyFactoryBean.html) легко, но давайте не делать вид, что кодовая база совсем без абстракций — это хорошо. Ваша задача — там, где уместно, _собирать вместе_ связанные понятия, чтобы систему было проще понимать и менять, а не оставлять её грудой разрозненных функций и типов, в которых ничего не ясно.
 
-### [Make it work, make it right, make it fast](https://wiki.c2.com/?MakeItWorkMakeItRightMakeItFast#:~:text=%22Make%20it%20work%2C%20make%20it,to%20DesignForPerformance%20ahead%20of%20time.)
+### [Сначала пусть работает, потом — правильно, потом — быстро](https://wiki.c2.com/?MakeItWorkMakeItRightMakeItFast#:~:text=%22Make%20it%20work%2C%20make%20it,to%20DesignForPerformance%20ahead%20of%20time.)
 
-People run in to problems with generics when they're abstracting too quickly without enough information to make good design decisions.
+Проблемы с дженериками начинаются, когда абстрагируются слишком рано, не имея достаточно информации для хороших проектных решений.
 
-The TDD cycle of red, green, refactor means that you have more guidance as to what code you _actually need_ to deliver your behaviour, **rather than imagining abstractions up front**; but you still need to be careful.
+Цикл TDD «красный, зелёный, рефакторинг» лучше подсказывает, какой код вам _на самом деле нужен_ для нужного поведения, **вместо того чтобы придумывать абстракции заранее**. Но осторожность всё равно нужна.
 
-There's no hard and fast rules here but resist making things generic until you can see that you have a useful generalisation. When we created the various `Stack` implementations we importantly started with _concrete_ behaviour like `StackOfStrings` and `StackOfInts` backed by tests. From our _real_ code we could start to see real patterns, and backed by our tests, we could explore refactoring toward a more general-purpose solution.
+Жёстких правил здесь нет, но не спешите делать код обобщённым, пока не увидите полезное обобщение. Создавая разные реализации `Stack`, мы, что важно, начали с _конкретного_ поведения — `StackOfStrings` и `StackOfInts`, — подкреплённого тестами. В _реальном_ коде мы начали замечать настоящие закономерности и, опираясь на тесты, смогли попробовать отрефакторить его в более универсальное решение.
 
-People often advise you to only generalise when you see the same code three times, which seems like a good starting rule of thumb.
+Часто советуют обобщать, только когда видишь один и тот же код три раза. Для начала это кажется неплохим эмпирическим правилом.
 
-A common path I've taken in other programming languages has been:
+В других языках программирования я обычно шёл таким путём:
 
-- One TDD cycle to drive some behaviour
-- Another TDD cycle to exercise some other related scenarios
+- Один цикл TDD, чтобы реализовать какое-то поведение
+- Ещё один цикл TDD, чтобы проверить другие связанные сценарии
 
-> Hmm, these things look similar - but a little duplication is better than coupling to a bad abstraction
+> Хм, эти штуки похожи — но немного дублирования лучше, чем привязка к плохой абстракции
 
-- Sleep on it
-- Another TDD cycle
+- Переспать с этой мыслью
+- Ещё один цикл TDD
 
-> OK, I'd like to try to see if I can generalise this thing. Thank goodness I am so smart and good-looking because I use TDD, so I can refactor whenever I wish, and the process has helped me understand what behaviour I actually need before designing too much.
+> Ладно, хочу попробовать обобщить эту штуку. Слава богу, я такой умный и красивый, потому что использую TDD: могу рефакторить, когда захочу, а сам процесс помог мне понять, какое поведение мне на самом деле нужно, прежде чем я слишком увлёкся проектированием.
 
-- This abstraction feels nice! The tests are still passing, and the code is simpler
-- I can now delete a number of tests, I've captured the _essence_ of the behaviour and removed unnecessary details.
+- Эта абстракция приятная! Тесты по-прежнему проходят, а код стал проще
+- Теперь можно удалить часть тестов: я ухватил _суть_ поведения и убрал лишние детали.

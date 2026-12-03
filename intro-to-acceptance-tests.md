@@ -1,54 +1,54 @@
-# Introduction to acceptance testing
+# Введение в приёмочное тестирование
 
-At `$WORK`, we've been running into the need to have "graceful shutdown" for our services. Graceful shutdown makes sure your system finishes its work properly before it is terminated. A real-world analogy would be someone trying to wrap up a phone call properly before moving on to the next meeting, rather than just hanging up mid-sentence.
+У нас на `$WORK` возникла потребность в «мягком завершении» (graceful shutdown) сервисов. Мягкое завершение гарантирует, что система как следует доделает свою работу, прежде чем её остановят. Аналогия из жизни: человек вежливо заканчивает телефонный разговор, прежде чем бежать на следующую встречу, а не бросает трубку на полуслове.
 
-This chapter will give an intro to graceful shutdown in the context of an HTTP server, and how to write "acceptance tests" to give yourself confidence in the behaviour of your code.
+В этой главе мы познакомимся с мягким завершением на примере HTTP-сервера и разберёмся, как писать «приёмочные тесты», чтобы быть уверенными в поведении своего кода.
 
-After reading this you'll know how to share packages with excellent tests, reduce maintenance efforts, and increase confidence in the quality of your work.
+Прочитав её, вы научитесь делиться пакетами с отличными тестами, тратить меньше сил на сопровождение и больше доверять качеству своей работы.
 
-## Just enough info about Kubernetes
+## Ровно столько о Kubernetes, сколько нужно
 
-We run our software on [Kubernetes](https://kubernetes.io/) (K8s). K8s will terminate "pods" (in practice, our software) for various reasons, and a common one is when we push new code that we want to deploy.
+Наш софт работает в [Kubernetes](https://kubernetes.io/) (K8s). K8s останавливает «поды» (на практике — наши программы) по разным причинам, и одна из самых частых — мы запушили новый код и хотим его задеплоить.
 
-We are setting ourselves high standards regarding [DORA metrics](https://cloud.google.com/blog/products/devops-sre/using-the-four-keys-to-measure-your-devops-performance), so we work in a way where we deploy small, incremental improvements and features to production multiple times per day.
+Мы ставим себе высокую планку по [метрикам DORA](https://cloud.google.com/blog/products/devops-sre/using-the-four-keys-to-measure-your-devops-performance), поэтому деплоим в продакшен небольшие инкрементальные улучшения и фичи по нескольку раз в день.
 
-When k8s wishes to terminate a pod, it initiates a ["termination lifecycle"](https://cloud.google.com/blog/products/containers-kubernetes/kubernetes-best-practices-terminating-with-grace), and a part of that is sending a SIGTERM signal to our software. This is k8s telling our code:
+Когда k8s хочет остановить под, он запускает [«жизненный цикл завершения»](https://cloud.google.com/blog/products/containers-kubernetes/kubernetes-best-practices-terminating-with-grace), который в том числе отправляет нашей программе сигнал SIGTERM. Так k8s говорит нашему коду:
 
-> You need to shut yourself down, finish whatever work you're doing because after a certain "grace period", I will send `SIGKILL`, and it's lights out for you.
+> Тебе пора завершаться. Доделывай, что делаешь, потому что после определённого «льготного периода» я пришлю `SIGKILL`, и для тебя погаснет свет.
 
-On `SIGKILL` any work your program might've been doing will be immediately stopped.
+По `SIGKILL` любая работа, которую делала программа, немедленно прерывается.
 
-## If you do not have grace
+## Если завершаться грубо
 
-Depending on the nature of your software, if you ignore `SIGTERM`, you can run into problems.
+Смотря что делает ваша программа, игнорирование `SIGTERM` может обернуться проблемами.
 
-Our specific problem was with in-flight HTTP requests. When an automated test was exercising our API, if k8s decided to stop the pod, the server would die, the test would not get a response from the server, and the test will fail.
+Наша конкретная проблема касалась HTTP-запросов, которые ещё обрабатывались. Если k8s решал остановить под в тот момент, когда автоматический тест гонял наш API, сервер умирал, тест не получал ответа и падал.
 
-This would trigger an alert in our incidents channel which requires a dev to stop what they're doing and address the problem. These intermittent failures are an annoying distraction for our team.
+Это вызывало алерт в канале инцидентов, и кому-то из разработчиков приходилось бросать свои дела и разбираться. Такие плавающие падения — назойливая помеха для команды.
 
-These problems are not unique to our tests. If a user sends a request to your system and the process gets terminated mid-flight, they'll likely be greeted with a 5xx HTTP error, not the kind of user experience you want to deliver.
+И дело не только в наших тестах. Если пользователь отправил запрос, а процесс завершился посреди его обработки, человек, скорее всего, увидит HTTP-ошибку 5xx — совсем не тот опыт, который хочется дарить пользователям.
 
-## When you have grace
+## Если завершаться мягко
 
-What we want to do is listen for `SIGTERM`, and rather than instantly killing the server, we want to:
+Мы хотим слушать `SIGTERM` и, вместо того чтобы сразу убивать сервер:
 
-- Stop listening to any more requests
-- Allow any in-flight requests to finish
-- *Then* terminate the process
+- Перестать принимать новые запросы
+- Дать уже начатым запросам завершиться
+- *И только потом* завершить процесс
 
-## How to have grace
+## Как завершаться мягко
 
-Thankfully, Go already has a mechanism for gracefully shutting down a server with [net/http/Server.Shutdown](https://pkg.go.dev/net/http#Server.Shutdown).
+К счастью, в Go уже есть механизм мягкого завершения сервера — [net/http/Server.Shutdown](https://pkg.go.dev/net/http#Server.Shutdown).
 
-> Shutdown gracefully shuts down the server without interrupting any active connections. Shutdown works by first closing all open listeners, then closing all idle connections, and then waiting indefinitely for connections to return to idle and then shut down. If the provided context expires before the shutdown is complete, Shutdown returns the context's error, otherwise it returns any error returned from closing the Server's underlying Listener(s).
+> Shutdown мягко останавливает сервер, не прерывая активных соединений. Сначала Shutdown закрывает все открытые слушатели, затем закрывает все простаивающие соединения, а потом бесконечно ждёт, пока соединения вернутся в состояние простоя, и после этого останавливается. Если переданный контекст истечёт раньше, чем завершится остановка, Shutdown вернёт ошибку контекста, в противном случае — ошибку, возникшую при закрытии нижележащих Listener сервера, если она была.
 
-To handle `SIGTERM` we can use [os/signal.Notify](https://pkg.go.dev/os/signal#Notify), which will send any incoming signals to a channel we provide.
+Чтобы обработать `SIGTERM`, можно воспользоваться [os/signal.Notify](https://pkg.go.dev/os/signal#Notify): эта функция отправляет все входящие сигналы в канал, который мы ей передадим.
 
-By using these two features from the standard library, you can listen for `SIGTERM` and shutdown gracefully.
+С помощью этих двух возможностей стандартной библиотеки можно слушать `SIGTERM` и завершаться мягко.
 
-## Graceful shutdown package
+## Пакет для мягкого завершения
 
-To that end, I wrote [https://pkg.go.dev/github.com/quii/go-graceful-shutdown](https://pkg.go.dev/github.com/quii/go-graceful-shutdown). It provides a decorator function for a `*http.Server` to call its `Shutdown` method when a `SIGTERM` signal is detected
+Для этого я написал [https://pkg.go.dev/github.com/quii/go-graceful-shutdown](https://pkg.go.dev/github.com/quii/go-graceful-shutdown). В нём есть функция-декоратор для `*http.Server`, которая вызывает его метод `Shutdown`, как только поймает сигнал `SIGTERM`
 
 ```go
 func main() {
@@ -68,69 +68,69 @@ func main() {
 }
 ```
 
-The specifics around the code are not too important for this read, but it is worth having a quick look over the code before carrying on.
+Детали кода для этой главы не так уж важны, но всё-таки стоит бегло его просмотреть, прежде чем двигаться дальше.
 
-## Tests and feedback loops
+## Тесты и циклы обратной связи
 
-When we wrote the `gracefulshutdown` package, we had unit tests to prove it behaves correctly which gave us the confidence to aggressively refactor. However, we still didn't feel "confident" that it **really** worked.
+Когда мы писали пакет `gracefulshutdown`, у нас были юнит-тесты, доказывающие, что он ведёт себя правильно, и с ними мы смело и агрессивно рефакторили. И всё же у нас не было «уверенности», что он **действительно** работает.
 
-We added a `cmd` package and made a real program to use the package we were writing. We'd manually fire it up, fire off an HTTP request to it, and then send a `SIGTERM` to see what would happen.
+Мы добавили пакет `cmd` и написали настоящую программу, которая использует наш пакет. Мы вручную запускали её, отправляли ей HTTP-запрос, а потом посылали `SIGTERM` и смотрели, что будет.
 
-**The engineer in you should be feeling uncomfortable with manual testing**.
-It's boring, it doesn't scale, it's inaccurate, and it's wasteful. If you're writing a package you intend to share, but also want to keep it simple and cheap to change, manual testing is not going to cut it.
+**Инженеру внутри вас ручное тестирование должно быть не по душе**.
+Это скучно, не масштабируется, неточно и расточительно. Если вы пишете пакет, которым собираетесь делиться, и при этом хотите, чтобы он оставался простым и его было дёшево менять, ручным тестированием не обойтись.
 
-## Acceptance tests
+## Приёмочные тесты
 
-If you’ve read the rest of this book, you will have mostly written "unit tests". Unit tests are a fantastic tool for enabling fearless refactoring, driving good modular design, preventing regressions, and facilitating fast feedback.
+Если вы читали остальные главы книги, то писали в основном «юнит-тесты». Юнит-тесты — фантастический инструмент: с ними можно рефакторить без страха, они подталкивают к хорошему модульному дизайну, защищают от регрессий и дают быструю обратную связь.
 
-By their nature, they only test small parts of your system. Usually, unit
-tests alone are *not enough* for an effective testing strategy. Remember, we want our systems to **always be shippable**. We can't rely on manual testing, so we need another kind of testing: **acceptance tests**.
+Но по своей природе они проверяют лишь небольшие части системы. Обычно одних юнит-тестов
+для эффективной стратегии тестирования *недостаточно*. Помните: мы хотим, чтобы система **всегда была готова к выкатке**. На ручное тестирование полагаться нельзя, значит, нужен другой вид тестов — **приёмочные тесты**.
 
-### What are they?
+### Что это такое?
 
-Acceptance tests are a kind of "black-box test". They are sometimes referred
-to as "functional tests". They should exercise the system as a user of the system would.
+Приёмочные тесты — разновидность тестов «чёрного ящика». Иногда их
+называют «функциональными тестами». Они должны работать с системой так, как с ней работал бы пользователь.
 
-The term "black-box" refers to the idea that the test code has no access to the internals of the system, it can only use its public interface and make assertions on the behaviours it observes. This means they can only test the system as a whole.
+«Чёрный ящик» означает, что у тестового кода нет доступа к внутренностям системы: он может пользоваться только её публичным интерфейсом и проверять поведение, которое наблюдает снаружи. А значит, такие тесты проверяют систему только целиком.
 
-This is an advantageous trait because it means the tests exercise the system the same as a user would, it can't use any special workarounds that could make a test pass, but not actually prove what you need to prove. This is similar to the principle of preferring your unit test files to live inside a separate test package, for example, `package mypkg_test` rather than `package mypkg`.
+И это плюс: тесты работают с системой так же, как пользователь, и не могут воспользоваться никакими хитрыми обходными путями, с которыми тест прошёл бы, но на деле ничего нужного не доказал. Это похоже на принцип, по которому юнит-тесты лучше держать в отдельном тестовом пакете, например `package mypkg_test`, а не `package mypkg`.
 
-### Benefits of acceptance tests
+### Чем хороши приёмочные тесты
 
-- When they pass, you know your entire system behaves how you want it to.
-- They are more accurate, quicker, and require less effort than manual testing.
-- When written well, they act as accurate, verified documentation of your
-  system. It doesn't fall into the trap of documentation that diverges from the real behaviour of the system.
-- No mocking! It's all real.
+- Если они проходят, вы знаете, что вся система ведёт себя так, как вам нужно.
+- Они точнее, быстрее и требуют меньше усилий, чем ручное тестирование.
+- Хорошо написанные, они служат точной и проверенной документацией вашей
+  системы. Им не грозит участь документации, которая расходится с реальным поведением системы.
+- Никаких моков! Всё по-настоящему.
 
-### Potential drawbacks vs unit tests
+### Возможные недостатки по сравнению с юнит-тестами
 
-- They are expensive to write.
-- They take longer to run.
-- They are dependent on the design of the system.
-- When they fail, they typically don't give you a root cause, and can be
-  difficult to debug.
-- They don't give you feedback on the internal quality of your system. You
-  could write total garbage and still make an acceptance test pass.
-- Not all scenarios are practical to exercise due to the black-box nature.
+- Их дорого писать.
+- Они дольше выполняются.
+- Они зависят от дизайна системы.
+- Когда они падают, то обычно не показывают первопричину, и отлаживать их
+  бывает непросто.
+- Они ничего не говорят о внутреннем качестве системы. Можно написать
+  полную ерунду, и приёмочный тест всё равно пройдёт.
+- Из-за природы «чёрного ящика» не все сценарии получается проверить на практике.
 
-For this reason, it is foolish to only rely on acceptance tests. They do not have many of the qualities unit tests have, and a system with a large number of acceptance tests will tend to suffer in terms of maintenance costs and poor lead time.
+Поэтому полагаться только на приёмочные тесты глупо. У них нет многих качеств, присущих юнит-тестам, а система с большим количеством приёмочных тестов обычно страдает от дорогого сопровождения и большого lead time.
 
 #### Lead time?
 
-Lead time refers to how long it takes from a commit being merged into your
-main branch to it being deployed in production. This number can vary from weeks and even months for some teams to a matter of minutes. Again, at `$WORK`, we value DORA's findings and want to keep our lead time to under 10 minutes.
+Lead time — это время от того, как коммит смержили в основную
+ветку, до того, как он оказался в продакшене. У одних команд это недели и даже месяцы, у других — считаные минуты. Опять же, у нас на `$WORK` мы ценим выводы DORA и стараемся держать lead time в пределах 10 минут.
 
-A balanced testing approach is required for a reliable system with excellent
-lead time, and this is usually described in terms of the [Test Pyramid](https://martinfowler.com/articles/practical-test-pyramid.html).
+Чтобы система была надёжной, а lead time — отличным, нужен сбалансированный подход
+к тестированию. Обычно его описывают с помощью [пирамиды тестирования](https://martinfowler.com/articles/practical-test-pyramid.html).
 
-## How to write basic acceptance tests
+## Как писать простые приёмочные тесты
 
-How does this relate to the original problem? We've just written a package here, and it is entirely unit-testable.
+Как всё это связано с исходной задачей? Мы ведь только что написали пакет, и его вполне можно покрыть юнит-тестами.
 
-As I mentioned, the unit tests weren't quite giving us the confidence we needed. We want to be *really* sure the package works when integrated with a real, running program. We should be able to automate the manual checks we were making.
+Как я уже говорил, юнит-тесты не давали нам нужной уверенности. Мы хотим быть *по-настоящему* уверены, что пакет работает в связке с настоящей запущенной программой. И ручные проверки, которые мы делали, должно быть можно автоматизировать.
 
-Let's take a look at the test program:
+Давайте взглянем на тестовую программу:
 
 ```go
 func main() {
@@ -150,21 +150,21 @@ func main() {
 }
 ```
 
-You may have guessed that `SlowHandler` has a `time.Sleep` to delay responding, so I had time to `SIGTERM` and see what happens. The rest is fairly boilerplate:
+Вы, наверное, догадались, что в `SlowHandler` есть `time.Sleep`, который задерживает ответ, — чтобы я успел отправить `SIGTERM` и посмотреть, что будет. Остальное — довольно типовой код:
 
-- Make a `net/http/Server`;
-- Wrap it in the library (see: [Decorator pattern](https://en.wikipedia.org/wiki/Decorator_pattern));
-- Use the wrapped version to `ListenAndServe`.
+- Создаём `net/http/Server`;
+- Оборачиваем его библиотекой (см. [паттерн «Декоратор»](https://en.wikipedia.org/wiki/Decorator_pattern));
+- Вызываем `ListenAndServe` у обёрнутой версии.
 
-### High-level steps for the acceptance test
+### Основные шаги приёмочного теста
 
-- Build the program
-- Run it (and wait for it listen on `8080`)
-- Send an HTTP request to the server
-- Before the server has a chance to send an HTTP response, send `SIGTERM`
-- See if we still get a response
+- Собрать программу
+- Запустить её (и дождаться, пока она начнёт слушать `8080`)
+- Отправить серверу HTTP-запрос
+- Прежде чем сервер успеет отправить HTTP-ответ, послать `SIGTERM`
+- Проверить, что ответ мы всё равно получили
 
-### Building and running the program
+### Сборка и запуск программы
 
 ```go
 package acceptancetests
@@ -268,22 +268,22 @@ func randomString(n int) string {
 }
 ```
 
-`LaunchTestProgram` is responsible for:
-- building the program
-- launching the program
-- waiting for it to listen on port `8080`
-- providing a `cleanup` function to kill the program and delete it to ensure that when our tests finish, we're left in a clean state
-- providing an `interrupt` function to send the program a `SIGTERM` to let us test the behaviour
+`LaunchTestProgram` отвечает за то, чтобы:
+- собрать программу
+- запустить программу
+- дождаться, пока она начнёт слушать порт `8080`
+- предоставить функцию `cleanup`, которая убьёт программу и удалит её, чтобы после окончания тестов всё осталось в чистом состоянии
+- предоставить функцию `interrupt`, которая пошлёт программе `SIGTERM`, чтобы мы могли проверить поведение
 
-Admittedly, this is not the nicest code in the world, but just focus on the exported function `LaunchTestProgram`, the un-exported functions it calls are uninteresting boilerplate.
+Признаю, это не самый красивый код на свете, но сосредоточьтесь на экспортируемой функции `LaunchTestProgram`: неэкспортируемые функции, которые она вызывает, — скучный шаблонный код.
 
-As discussed, acceptance testing tends to be trickier to set up. This code does make the *testing* code substantially simpler to read, and often with acceptance tests once you've written the ceremonious code, it's done, and you can forget about it.
+Как мы уже говорили, приёмочные тесты обычно сложнее настроить. Зато этот код делает сам *тестовый* код заметно проще для чтения. К тому же с приёмочными тестами часто бывает так: написали всю эту церемонную обвязку один раз — и можно о ней забыть.
 
-### The acceptance test(s)
+### Приёмочные тесты
 
-We wanted to have two acceptance tests for two programs, one with graceful shutdown and one without, so we, and the readers can see the difference in behaviour. With `LaunchTestProgram` to build and run the programs, it's quite simple to write acceptance tests for both, and we benefit from re-use with some helper functions.
+Мы хотели два приёмочных теста для двух программ — с мягким завершением и без него, — чтобы и мы, и читатели могли увидеть разницу в поведении. Раз `LaunchTestProgram` собирает и запускает программы, написать приёмочные тесты для обеих довольно просто, а часть кода можно переиспользовать через хелперы.
 
-Here is the test for the server *with* a graceful shutdown, [you can find the test without on GitHub](https://github.com/quii/go-graceful-shutdown/blob/main/acceptancetests/withoutgracefulshutdown/main_test.go)
+Вот тест для сервера *с* мягким завершением, [тест для сервера без него можно найти на GitHub](https://github.com/quii/go-graceful-shutdown/blob/main/acceptancetests/withoutgracefulshutdown/main_test.go)
 
 ```go
 package main
@@ -323,9 +323,9 @@ func TestGracefulShutdown(t *testing.T) {
 }
 ```
 
-With the setup encapsulated away, the tests are comprehensive, describe the behaviour, and are relatively easy to follow.
+Вся настройка спрятана, поэтому тесты получаются исчерпывающими, описывают поведение, и следить за ними относительно легко.
 
-`assert.CanGet/CantGet` are helper functions I made to DRY up this common assertion for this suite.
+`assert.CanGet/CantGet` — хелперы, которые я написал, чтобы не повторять эту частую проверку в наборе тестов.
 
 ```go
 func CanGet(t testing.TB, url string) {
@@ -350,15 +350,15 @@ func CanGet(t testing.TB, url string) {
 }
 ```
 
-This will fire off a `GET` to `URL` on a goroutine, and if it responds without error before 3 seconds, then it will not fail. `CantGet` is omitted for brevity, [but you can view it on GitHub here](https://github.com/quii/go-graceful-shutdown/blob/main/assert/assert.go#L61).
+Функция отправляет `GET` на `URL` в горутине и, если ответ пришёл без ошибки быстрее чем за 3 секунды, не падает. `CantGet` ради краткости опустим, [но его можно посмотреть на GitHub](https://github.com/quii/go-graceful-shutdown/blob/main/assert/assert.go#L61).
 
-It's important to note again, Go has all the tools you need to write acceptance tests out of the box. You don't *need* a special framework to build acceptance tests.
+Ещё раз подчеркну: в Go из коробки есть всё, что нужно для приёмочных тестов. Никакой специальный фреймворк вам для этого *не нужен*.
 
-### Small investment with a big pay-off
+### Небольшие вложения, большая отдача
 
-With these tests, readers can look at the example programs and be confident that the example *actually* works, so they can be confident in the package's claims.
+Благодаря этим тестам читатели могут посмотреть на примеры программ и быть уверены, что пример *действительно* работает, а значит, можно доверять тому, что обещает пакет.
 
-Importantly, as the author, we get **fast feedback** and **massive confidence** that the package works in a real-world setting.
+А главное — нам как авторам эти тесты дают **быструю обратную связь** и **огромную уверенность**, что пакет работает в реальных условиях.
 
 ```shell
 go test -count=1 ./...
@@ -369,32 +369,32 @@ ok  	github.com/quii/go-graceful-shutdown/acceptancetests/withoutgracefulshutdow
 ?   	github.com/quii/go-graceful-shutdown/assert	[no test files]
 ```
 
-## Wrapping up
+## Подводим итоги
 
-In this blog post, we introduced acceptance tests into your testing tool belt. They are invaluable when you start to build real systems and are an important complement to your unit tests.
+В этой статье мы добавили в ваш набор инструментов приёмочные тесты. Они бесценны, когда вы начинаете строить настоящие системы, и служат важным дополнением к юнит-тестам.
 
-The nature of *how* to write acceptance tests depends on the system you're building, but the principles stay the same. Treat your system like a "black box". If you're making a website, your tests should act like a user, so you'll want to use a headless web browser like [Selenium](https://www.selenium.dev/), to click on links, fill in forms, etc. For a RESTful API, you'll send HTTP requests using a client.
+*Как* именно писать приёмочные тесты, зависит от системы, которую вы строите, но принципы остаются теми же. Относитесь к системе как к «чёрному ящику». Если вы делаете сайт, тесты должны вести себя как пользователь, так что вам понадобится headless-браузер вроде [Selenium](https://www.selenium.dev/), чтобы кликать по ссылкам, заполнять формы и так далее. Для RESTful API вы будете отправлять HTTP-запросы с помощью клиента.
 
-### Taking it further for more complicated systems
+### Что делать с системами посложнее
 
-Non-trivial systems don't tend to be single-process applications like the one we've discussed. Typically, you'll depend on other systems such as a database. For these scenarios, you'll need to automate a local environment to test with. Tools like [docker-compose](https://docs.docker.com/compose/) are useful for spinning up containers of the environment you need to run your system locally.
+Нетривиальные системы обычно не состоят из одного процесса, как та, что мы разбирали. Как правило, вы зависите от других систем, например от базы данных. Для таких сценариев придётся автоматизировать локальное окружение для тестов. Здесь пригодятся инструменты вроде [docker-compose](https://docs.docker.com/compose/): с ними удобно поднимать контейнеры окружения, которое нужно, чтобы запустить систему локально.
 
-### The next chapter
+### Следующая глава
 
-In this post the acceptance test was written retrospectively. However, in [Growing Object-Oriented Software](http://www.growing-object-oriented-software.com) the authors show that we can use acceptance tests in a test-driven approach to act as a "north-star" to guide our efforts.
+В этой статье приёмочный тест мы написали задним числом. Однако в книге [Growing Object-Oriented Software](http://www.growing-object-oriented-software.com) авторы показывают, что приёмочные тесты можно использовать в разработке через тестирование как «путеводную звезду», которая направляет наши усилия.
 
-As systems get more complex, the costs of writing and maintaining acceptance tests can quickly spiral out of control. There are countless stories of development teams being hamstrung by expensive acceptance test suites.
+По мере усложнения системы затраты на написание и сопровождение приёмочных тестов могут быстро выйти из-под контроля. Есть бесчисленное множество историй о командах разработки, которых по рукам и ногам связали дорогие наборы приёмочных тестов.
 
-The next chapter will introduce using acceptance test to guide our design
-along with principles and techniques for managing the costs of acceptance tests.
+В следующей главе мы начнём использовать приёмочные тесты, чтобы они направляли наш дизайн,
+и разберём принципы и приёмы, которые помогают держать их стоимость под контролем.
 
-### Improving the quality of open-source
+### Как сделать open source качественнее
 
-If you're writing packages you intend to share, I'd encourage you to create
-simple example programs demonstrating what your package does and invest time in having simple-to-follow acceptance tests to give yourself, and potential users of your work, confidence.
+Если вы пишете пакеты, которыми собираетесь делиться, советую создавать
+простые программы-примеры, которые показывают, что делает ваш пакет, и вложить время в понятные приёмочные тесты. Они дадут уверенность и вам, и тем, кто потенциально будет пользоваться вашей работой.
 
-Like [Testable Examples](https://go.dev/blog/examples), seeing this little extra effort in developer experience goes a long way toward building trust in your work, and will reduce your own maintenance costs.
+Как и в случае с [Testable Examples](https://go.dev/blog/examples), такие небольшие дополнительные усилия ради удобства разработчиков сильно помогают завоевать доверие к вашей работе и снижают ваши собственные затраты на сопровождение.
 
-## Recruitment plug for `$WORK`
+## Минутка рекламы: `$WORK` нанимает
 
-If you fancy working in an environment with other engineers solving interesting problems, live near or around London or Porto, and enjoy the contents of this chapter and book -  please [reach out to me on Twitter](https://twitter.com/quii), and maybe we can work together soon!
+Если вам хочется работать среди инженеров, которые решают интересные задачи, вы живёте в Лондоне, Порту или где-то поблизости, и вам понравилась эта глава и вся книга — [напишите мне в Twitter](https://twitter.com/quii), и, может быть, скоро мы будем работать вместе!

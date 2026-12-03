@@ -1,43 +1,43 @@
-# Reflection
+# Рефлексия
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/reflection)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/reflection)**
 
-[From X](https://x.com/peterbourgon/status/1011403901419937792?s=09)
+[Из X](https://x.com/peterbourgon/status/1011403901419937792?s=09)
 
-> golang challenge: write a function `walk(x interface{}, fn func(string))` which takes a struct `x` and calls `fn` for all strings fields found inside. difficulty level: recursively.
+> Задачка на golang: напишите функцию `walk(x interface{}, fn func(string))`, которая принимает структуру `x` и вызывает `fn` для всех строковых полей внутри неё. Уровень сложности: рекурсивно.
 
-To do this we will need to use _reflection_.
+Для этого нам понадобится _рефлексия_.
 
-> Reflection in computing is the ability of a program to examine its own structure, particularly through types; it's a form of metaprogramming. It's also a great source of confusion.
+> Рефлексия в программировании — это способность программы исследовать собственную структуру, прежде всего через типы; это одна из форм метапрограммирования. А ещё это неиссякаемый источник путаницы.
 
-From [The Go Blog: Reflection](https://blog.golang.org/laws-of-reflection)
+Из [блога Go: Reflection](https://blog.golang.org/laws-of-reflection)
 
-## What is `interface{}`?
+## Что такое `interface{}`?
 
-We have enjoyed the type-safety that Go has offered us in terms of functions that work with known types, such as `string`, `int` and our own types like `BankAccount`.
+До сих пор мы наслаждались типобезопасностью Go: наши функции работали с известными типами — `string`, `int` или нашими собственными, вроде `BankAccount`.
 
-This means that we get some documentation for free and the compiler will complain if you try and pass the wrong type to a function.
+Это значит, что часть документации мы получаем бесплатно, а компилятор возмутится, если попытаться передать в функцию значение не того типа.
 
-You may come across scenarios though where you want to write a function where you don't know the type at compile time.
+Но бывают ситуации, когда нужно написать функцию, а тип на этапе компиляции неизвестен.
 
-Go lets us get around this with the type `interface{}` which you can think of as just _any_ type (in fact, in Go `any` is an [alias](https://cs.opensource.google/go/go/+/master:src/builtin/builtin.go;drc=master;l=95) for `interface{}`).
+Go позволяет обойти это с помощью типа `interface{}` — считайте, что это просто _любой_ тип (кстати, в Go `any` — это [псевдоним](https://cs.opensource.google/go/go/+/master:src/builtin/builtin.go;drc=master;l=95) для `interface{}`).
 
-So `walk(x interface{}, fn func(string))` will accept any value for `x`.
+Так что `walk(x interface{}, fn func(string))` примет в `x` любое значение.
 
-### So why not use `interface{}` for everything and have really flexible functions?
+### Так почему бы не использовать `interface{}` везде и не писать по-настоящему гибкие функции?
 
-- As a user of a function that takes `interface{}` you lose type safety. What if you meant to pass `Herd.species` of type `string` into a function but instead did `Herd.count` which is an `int`? The compiler won't be able to inform you of your mistake. You also have no idea _what_ you're allowed to pass to a function. Knowing that a function takes a `UserService` for instance is very useful.
-- As a writer of such a function, you have to be able to inspect _anything_ that has been passed to you and try and figure out what the type is and what you can do with it. This is done using _reflection_. This can be quite clumsy and difficult to read and is generally less performant (as you have to do checks at runtime).
+- Тот, кто вызывает функцию с `interface{}`, теряет типобезопасность. Что, если вы хотели передать в функцию `Herd.species` типа `string`, а передали `Herd.count` типа `int`? Компилятор не сможет сообщить об ошибке. К тому же непонятно, _что_ вообще можно передавать в функцию. А знать, например, что функция принимает `UserService`, очень полезно.
+- Тому, кто пишет такую функцию, приходится разбираться с _чем угодно_, что ему передали: выяснять, какой это тип и что с ним можно делать. Делается это с помощью _рефлексии_. Код получается довольно неуклюжим, его трудно читать, и обычно он работает медленнее (ведь все проверки делаются во время выполнения).
 
-In short only use reflection if you really need to.
+Короче говоря, используйте рефлексию, только если без неё действительно никак.
 
-If you want polymorphic functions, consider if you could design it around an interface (not `interface{}`, confusingly) so that users can use your function with multiple types if they implement whatever methods you need for your function to work.
+Если нужны полиморфные функции, подумайте, нельзя ли построить их вокруг интерфейса (не `interface{}`, как ни странно). Тогда пользователи смогут вызывать вашу функцию с разными типами — лишь бы те реализовывали нужные ей методы.
 
-Our function will need to be able to work with lots of different things. As always we'll take an iterative approach, writing tests for each new thing we want to support and refactoring along the way until we're done.
+Нашей функции придётся работать с множеством самых разных вещей. Как обычно, будем двигаться итерациями: для каждой новой возможности пишем тест и по ходу рефакторим, пока не закончим.
 
-## Write the test first
+## Сначала пишем тест
 
-We'll want to call our function with a struct that has a string field in it (`x`). Then we can spy on the function (`fn`) passed in to see if it is called.
+Вызовем функцию со структурой, в которой есть строковое поле (`x`). А за переданной функцией (`fn`) будем шпионить, чтобы узнать, вызывается ли она.
 
 ```go
 func TestWalk(t *testing.T) {
@@ -59,19 +59,19 @@ func TestWalk(t *testing.T) {
 }
 ```
 
-- We want to store a slice of strings (`got`) which stores which strings were passed into `fn` by `walk`. Often in previous chapters, we have made dedicated types for this to spy on function/method invocations but in this case, we can just pass in an anonymous function for `fn` that closes over `got`.
-- We use an anonymous `struct` with a `Name` field of type string to go for the simplest "happy" path.
-- Finally, call `walk` with `x` and the spy and for now just check the length of `got`, we'll be more specific with our assertions once we've got something very basic working.
+- Мы храним слайс строк (`got`) — в него попадают строки, которые `walk` передала в `fn`. В прошлых главах для слежки за вызовами функций и методов мы часто заводили отдельные типы, но здесь достаточно передать в качестве `fn` анонимную функцию, которая замыкает `got`.
+- Чтобы начать с самого простого «счастливого» сценария, берём анонимную `struct` с полем `Name` строкового типа.
+- Наконец, вызываем `walk` с `x` и шпионом и пока проверяем только длину `got`. Проверки сделаем точнее, когда заработает что-то совсем простое.
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 ./reflection_test.go:21:2: undefined: walk
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-We need to define `walk`
+Нужно объявить `walk`
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -79,7 +79,7 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-Try and run the test again
+Пробуем запустить тест ещё раз
 
 ```
 === RUN   TestWalk
@@ -88,9 +88,9 @@ Try and run the test again
 FAIL
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We can call the spy with any string to make this pass.
+Чтобы тест прошёл, можно вызвать шпиона с любой строкой.
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -98,11 +98,11 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-The test should now be passing. The next thing we'll need to do is make a more specific assertion on what our `fn` is being called with.
+Теперь тест должен проходить. Дальше нужна более точная проверка того, с чем вызывается `fn`.
 
-## Write the test first
+## Сначала пишем тест
 
-Add the following to the existing test to check the string passed to `fn` is correct
+Добавьте в существующий тест проверку, что в `fn` передаётся правильная строка
 
 ```go
 if got[0] != expected {
@@ -110,7 +110,7 @@ if got[0] != expected {
 }
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestWalk
@@ -119,7 +119,7 @@ if got[0] != expected {
 FAIL
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -129,24 +129,24 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-This code is _very unsafe and very naive_, but remember: our goal when we are in "red" (the tests failing) is to write the smallest amount of code possible. We then write more tests to address our concerns.
+Этот код _очень небезопасный и очень наивный_, но помните: пока мы «в красной зоне» (тесты падают), наша цель — написать как можно меньше кода. А потом мы пишем новые тесты, которые закрывают наши опасения.
 
-We need to use reflection to have a look at `x` and try and look at its properties.
+Нам нужна рефлексия, чтобы заглянуть внутрь `x` и посмотреть на его свойства.
 
-The [reflect package](https://pkg.go.dev/reflect) has a function `ValueOf` which returns us a `Value` of a given variable. This has ways for us to inspect a value, including its fields which we use on the next line.
+В [пакете reflect](https://pkg.go.dev/reflect) есть функция `ValueOf`, которая возвращает `Value` переданной переменной. У него есть способы исследовать значение, в том числе его поля — их мы и используем в следующей строке.
 
-We then make some very optimistic assumptions about the value passed in:
+Дальше мы делаем очень оптимистичные предположения о переданном значении:
 
-- We look at the first and only field. However, there may be no fields at all, which would cause a panic.
-- We then call `String()`, which returns the underlying value as a string. However, this would be wrong if the field was something other than a string.
+- Мы смотрим на первое и единственное поле. Но полей может не оказаться вовсе — тогда будет паника.
+- Затем вызываем `String()`, который возвращает внутреннее значение в виде строки. Но если поле окажется не строкой, результат будет неверным.
 
-## Refactor
+## Рефакторинг
 
-Our code is passing for the simple case but we know our code has a lot of shortcomings.
+Простой случай код проходит, но мы знаем, что недостатков у него полно.
 
-We're going to be writing a number of tests where we pass in different values and checking the array of strings that `fn` was called with.
+Нам предстоит написать несколько тестов, где мы передаём разные значения и проверяем массив строк, с которыми вызывалась `fn`.
 
-We should refactor our test into a table based test to make this easier to continue testing new scenarios.
+Чтобы было проще проверять новые сценарии, переделаем тест в табличный.
 
 ```go
 func TestWalk(t *testing.T) {
@@ -180,11 +180,11 @@ func TestWalk(t *testing.T) {
 }
 ```
 
-Now we can easily add a scenario to see what happens if we have more than one string field.
+Теперь легко добавить сценарий и посмотреть, что будет, если строковых полей больше одного.
 
-## Write the test first
+## Сначала пишем тест
 
-Add the following scenario to the `cases`.
+Добавьте в `cases` такой сценарий.
 
 ```
 {
@@ -197,7 +197,7 @@ Add the following scenario to the `cases`.
 },
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestWalk/struct_with_two_string_fields
@@ -205,7 +205,7 @@ Add the following scenario to the `cases`.
         reflection_test.go:40: got [Chris], want [Chris London]
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -218,17 +218,17 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-`val` has a method `NumField` which returns the number of fields in the value. This lets us iterate over the fields and call `fn` which passes our test.
+У `val` есть метод `NumField`, который возвращает количество полей в значении. С ним можно пройтись по всем полям и вызвать для каждого `fn` — и тест пройдёт.
 
-## Refactor
+## Рефакторинг
 
-It doesn't look like there's any obvious refactors here that would improve the code so let's press on.
+Очевидных улучшений тут не видно, так что идём дальше.
 
-The next shortcoming in `walk` is that it assumes every field is a `string`. Let's write a test for this scenario.
+Следующий недостаток `walk` — она считает, что каждое поле имеет тип `string`. Напишем тест на этот сценарий.
 
-## Write the test first
+## Сначала пишем тест
 
-Add the following case
+Добавьте такой случай
 
 ```
 {
@@ -241,7 +241,7 @@ Add the following case
 },
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestWalk/struct_with_non_string_field
@@ -249,9 +249,9 @@ Add the following case
         reflection_test.go:46: got [Chris <int Value>], want [Chris]
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We need to check that the type of the field is a `string`.
+Нужно проверить, что поле имеет тип `string`.
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -267,17 +267,17 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-We can do that by checking its [`Kind`](https://pkg.go.dev/reflect#Kind).
+Сделать это можно, проверив его [`Kind`](https://pkg.go.dev/reflect#Kind).
 
-## Refactor
+## Рефакторинг
 
-Again it looks like the code is reasonable enough for now.
+И снова код выглядит вполне прилично — пока что.
 
-The next scenario is what if it isn't a "flat" `struct`? In other words, what happens if we have a `struct` with some nested fields?
+Следующий сценарий: что, если `struct` не «плоская»? Другими словами, что будет, если в `struct` есть вложенные поля?
 
-## Write the test first
+## Сначала пишем тест
 
-We have been using the anonymous struct syntax to declare types ad-hocly for our tests so we could continue to do that like so
+Для тестов мы объявляли типы на ходу с помощью анонимных структур, так что могли бы продолжить в том же духе
 
 ```
 {
@@ -296,11 +296,11 @@ We have been using the anonymous struct syntax to declare types ad-hocly for our
 },
 ```
 
-But we can see that when you get inner anonymous structs the syntax gets a little messy. [There is a proposal to make it so the syntax would be nicer](https://github.com/golang/go/issues/12854).
+Но, как видите, с вложенными анонимными структурами синтаксис становится запутанным. [Есть предложение сделать его поприятнее](https://github.com/golang/go/issues/12854).
 
-Let's just refactor this by making a known type for this scenario and reference it in the test. There is a little indirection in that some of the code for our test is outside the test but readers should be able to infer the structure of the `struct` by looking at the initialisation.
+Давайте просто отрефакторим: объявим для этого сценария именованный тип и сошлёмся на него в тесте. Появляется небольшая косвенность — часть кода теста оказывается за его пределами, — но читатель всё равно сможет понять устройство `struct` по её инициализации.
 
-Add the following type declarations somewhere in your test file
+Добавьте куда-нибудь в тестовый файл такие объявления типов
 
 ```go
 type Person struct {
@@ -314,7 +314,7 @@ type Profile struct {
 }
 ```
 
-Now we can add this to our cases which reads a lot clearer than before
+Теперь можно добавить в наши случаи вот это — читается куда понятнее, чем раньше
 
 ```
 {
@@ -327,7 +327,7 @@ Now we can add this to our cases which reads a lot clearer than before
 },
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestWalk/Nested_fields
@@ -335,9 +335,9 @@ Now we can add this to our cases which reads a lot clearer than before
         reflection_test.go:54: got [Chris], want [Chris London]
 ```
 
-The problem is we're only iterating on the fields on the first level of the type's hierarchy.
+Проблема в том, что мы проходим только по полям первого уровня иерархии типа.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -357,9 +357,9 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-The solution is quite simple, we again inspect its `Kind` and if it happens to be a `struct` we just call `walk` again on that inner `struct`.
+Решение довольно простое: снова смотрим на `Kind`, и если это `struct`, то просто вызываем `walk` ещё раз — уже для вложенной `struct`.
 
-## Refactor
+## Рефакторинг
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -378,13 +378,13 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-When you're doing a comparison on the same value more than once _generally_ refactoring into a `switch` will improve readability and make your code easier to extend.
+Когда одно и то же значение сравнивается несколько раз, переписать код на `switch` — _как правило_, хорошая идея: читать его станет проще, а расширять — легче.
 
-What if the value of the struct passed in is a pointer?
+А что, если переданное значение структуры — указатель?
 
-## Write the test first
+## Сначала пишем тест
 
-Add this case
+Добавьте такой случай
 
 ```
 {
@@ -397,7 +397,7 @@ Add this case
 },
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestWalk/pointers_to_things
@@ -405,7 +405,7 @@ panic: reflect: call of reflect.Value.NumField on ptr Value [recovered]
     panic: reflect: call of reflect.Value.NumField on ptr Value
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -428,11 +428,11 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-You can't use `NumField` on a pointer `Value`, we need to extract the underlying value before we can do that by using `Elem()`.
+Вызвать `NumField` у `Value`-указателя нельзя. Сначала нужно достать значение, на которое он указывает, с помощью `Elem()`.
 
-## Refactor
+## Рефакторинг
 
-Let's encapsulate the responsibility of extracting the `reflect.Value` from a given `interface{}` into a function.
+Вынесем в отдельную функцию обязанность получать `reflect.Value` из переданного `interface{}`.
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -461,14 +461,14 @@ func getValue(x interface{}) reflect.Value {
 }
 ```
 
-This actually adds _more_ code but I feel the abstraction level is right.
+Кода на самом деле стало _больше_, но мне кажется, уровень абстракции теперь правильный.
 
-- Get the `reflect.Value` of `x` so I can inspect it, I don't care how.
-- Iterate over the fields, doing whatever needs to be done depending on its type.
+- Получить `reflect.Value` для `x`, чтобы его исследовать, — неважно как.
+- Пройтись по полям и сделать с каждым то, что нужно, в зависимости от его типа.
 
-Next, we need to cover slices.
+Дальше нужно разобраться со слайсами.
 
-## Write the test first
+## Сначала пишем тест
 
 ```
 {
@@ -481,7 +481,7 @@ Next, we need to cover slices.
 },
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestWalk/slices
@@ -489,11 +489,11 @@ panic: reflect: call of reflect.Value.NumField on slice Value [recovered]
     panic: reflect: call of reflect.Value.NumField on slice Value
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-This is similar to the pointer scenario before, we are trying to call `NumField` on our `reflect.Value` but it doesn't have one as it's not a struct.
+Ситуация похожа на случай с указателем: мы пытаемся вызвать `NumField` у `reflect.Value`, но для него это не работает — это же не структура.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -519,18 +519,18 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-This works but it's yucky. No worries, we have working code backed by tests so we are free to tinker all we like.
+Работает, но выглядит мерзко. Ничего страшного: у нас есть рабочий код, покрытый тестами, так что можно возиться с ним сколько угодно.
 
-If you think a little abstractly, we want to call `walk` on either
+Если немного абстрагироваться, то мы хотим вызывать `walk` либо
 
-- Each field in a struct
-- Each _thing_ in a slice
+- для каждого поля структуры,
+- либо для каждого _элемента_ слайса.
 
-Our code at the moment does this but doesn't reflect it very well. We just have a check at the start to see if it's a slice (with a `return` to stop the rest of the code executing) and if it's not we just assume it's a struct.
+Сейчас код именно это и делает, но плохо это отражает. В начале у нас просто проверка, не слайс ли это (с `return`, чтобы остальной код не выполнялся), а если нет — мы просто считаем, что это структура.
 
-Let's rework the code so instead we check the type _first_ and then do our work.
+Переделаем код так, чтобы _сначала_ проверять тип, а потом уже делать работу.
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -551,9 +551,9 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-Looking much better! If it's a struct or a slice we iterate over its values calling `walk` on each one. Otherwise, if it's a `reflect.String` we can call `fn`.
+Гораздо лучше! Если это структура или слайс, проходим по их значениям и для каждого вызываем `walk`. Если же это `reflect.String`, можно вызвать `fn`.
 
-Still, to me it feels like it could be better. There's repetition of the operation of iterating over fields/values and then calling `walk` but conceptually they're the same.
+И всё-таки, мне кажется, можно ещё лучше. Проход по полям или значениям с вызовом `walk` повторяется, хотя по сути это одно и то же.
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -579,20 +579,20 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-If the `value` is a `reflect.String` then we just call `fn` like normal.
+Если `value` — это `reflect.String`, просто вызываем `fn`, как обычно.
 
-Otherwise, our `switch` will extract out two things depending on the type
+В остальных случаях `switch` в зависимости от типа определяет две вещи
 
-- How many fields there are
-- How to extract the `Value` (`Field` or `Index`)
+- Сколько всего полей
+- Как достать `Value` (`Field` или `Index`)
 
-Once we've determined those things we can iterate through `numberOfValues` calling `walk` with the result of the `getField` function.
+Разобравшись с этим, проходим по `numberOfValues` и вызываем `walk` с результатом функции `getField`.
 
-Now we've done this, handling arrays should be trivial.
+Теперь поддержать массивы — пара пустяков.
 
-## Write the test first
+## Сначала пишем тест
 
-Add to the cases
+Добавьте в наши случаи
 
 ```
 {
@@ -605,7 +605,7 @@ Add to the cases
 },
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestWalk/arrays
@@ -613,9 +613,9 @@ Add to the cases
         reflection_test.go:78: got [], want [London Reykjavík]
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Arrays can be handled the same way as slices, so just add it to the case with a comma
+Массивы обрабатываются так же, как слайсы, поэтому просто добавьте их в тот же case через запятую
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -641,9 +641,9 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-The next type we want to handle is `map`.
+Следующий тип, который нужно поддержать, — `map`.
 
-## Write the test first
+## Сначала пишем тест
 
 ```
 {
@@ -656,7 +656,7 @@ The next type we want to handle is `map`.
 },
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestWalk/maps
@@ -664,9 +664,9 @@ The next type we want to handle is `map`.
         reflection_test.go:86: got [], want [Moo Baa]
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Again if you think a little abstractly you can see that `map` is very similar to `struct`, it's just the keys are unknown at compile time.
+Если опять немного абстрагироваться, видно, что `map` очень похожа на `struct`, только ключи неизвестны на этапе компиляции.
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -696,15 +696,15 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-However, by design you cannot get values out of a map by index. It's only done by _key_, so that breaks our abstraction, darn.
+Вот только достать значения из мапы по индексу нельзя — так она устроена. Только по _ключу_. А это ломает нашу абстракцию. Вот досада.
 
-## Refactor
+## Рефакторинг
 
-How do you feel right now? It felt like maybe a nice abstraction at the time but now the code feels a little wonky.
+Как ощущения? Тогда абстракция казалась удачной, а теперь код выглядит каким-то кривоватым.
 
-_This is OK!_ Refactoring is a journey and sometimes we will make mistakes. A major point of TDD is it gives us the freedom to try these things out.
+_И это нормально!_ Рефакторинг — это путь, и иногда мы ошибаемся. Одно из главных преимуществ TDD как раз в том, что оно даёт свободу пробовать.
 
-By taking small steps backed by tests this is in no way an irreversible situation. Let's just put it back to how it was before the refactor.
+Мы двигаемся маленькими шагами, и за нами стоят тесты, так что ничего непоправимого не случилось. Просто вернём всё как было до рефакторинга.
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -733,13 +733,13 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-We've introduced `walkValue` which DRYs up the calls to `walk` inside our `switch` so that they only have to extract out the `reflect.Value`s from `val`.
+Мы добавили `walkValue`, которая убирает дублирование (DRY) вызовов `walk` внутри `switch`: теперь в каждой ветке нужно только достать `reflect.Value` из `val`.
 
-### One final problem
+### Последняя проблема
 
-Remember that maps in Go do not guarantee order. So your tests will sometimes fail because we assert that the calls to `fn` are done in a particular order.
+Помните, что мапы в Go не гарантируют порядок. Поэтому тесты иногда будут падать: мы ведь проверяем, что `fn` вызывается в определённом порядке.
 
-To fix this, we'll need to move our assertion with the maps to a new test where we do not care about the order.
+Чтобы это исправить, перенесём проверку с мапами в отдельный тест, где порядок нам не важен.
 
 ```go
 t.Run("with maps", func(t *testing.T) {
@@ -758,7 +758,7 @@ t.Run("with maps", func(t *testing.T) {
 })
 ```
 
-Here is how `assertContains` is defined
+Вот как устроена `assertContains`
 
 ```go
 func assertContains(t testing.TB, haystack []string, needle string) {
@@ -775,9 +775,9 @@ func assertContains(t testing.TB, haystack []string, needle string) {
 }
 ```
 
-Since we have extracted maps into a new test, we haven't seen the failure message. Intentionally break the `with maps` test here so that you can check the error message, then fix it again so all tests are passing.
+Раз мы вынесли мапы в новый тест, сообщения о падении мы ещё не видели. Специально сломайте тест `with maps`, чтобы посмотреть на сообщение об ошибке, а потом почините его, чтобы все тесты снова проходили.
 
-We gave up checking the _order_ of `got` because maps don't guarantee one, but that doesn't mean we have to give up checking everything about its shape. `assertContains` alone would still pass if `walk` visited a map entry twice, or missed one out and only checked the remaining entries - as long as the specific values we search for are present somewhere, however many times. Unlike order, the _length_ of `got` is entirely predictable regardless of which order the map is iterated in, so let's assert on that too.
+Мы отказались проверять _порядок_ в `got`, потому что мапы его не гарантируют. Но это не значит, что нужно отказываться от проверки всего остального. Одна только `assertContains` пройдёт, даже если `walk` посетит какую-то запись мапы дважды или пропустит одну, а проверены будут только оставшиеся, — лишь бы искомые значения где-нибудь нашлись, сколько бы раз они ни встречались. В отличие от порядка, _длина_ `got` вполне предсказуема, в каком бы порядке ни обходилась мапа. Так что проверим и её.
 
 ```go
 func assertLength(t testing.TB, got []string, want int) {
@@ -788,7 +788,7 @@ func assertLength(t testing.TB, got []string, want int) {
 }
 ```
 
-Add a call to it at the top of the `with maps` test.
+Добавьте её вызов в начало теста `with maps`.
 
 ```go
 t.Run("with maps", func(t *testing.T) {
@@ -808,9 +808,9 @@ t.Run("with maps", func(t *testing.T) {
 })
 ```
 
-The next type we want to handle is `chan`.
+Следующий тип, который нужно поддержать, — `chan`.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 t.Run("with channels", func(t *testing.T) {
@@ -835,7 +835,7 @@ t.Run("with channels", func(t *testing.T) {
 })
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 --- FAIL: TestWalk (0.00s)
@@ -843,9 +843,9 @@ t.Run("with channels", func(t *testing.T) {
         reflection_test.go:115: got [], want [Berlin Katowice]
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We can iterate through all values sent through channel until it was closed with Recv()
+Можно перебрать все значения, отправленные в канал, вызывая Recv(), пока канал не закроют
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -881,9 +881,9 @@ func walk(x interface{}, fn func(input string)) {
 	}
 }
 ```
-The next type we want to handle is `func`.
+Следующий тип, который нужно поддержать, — `func`.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 t.Run("with function", func(t *testing.T) {
@@ -904,7 +904,7 @@ t.Run("with function", func(t *testing.T) {
 })
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 --- FAIL: TestWalk (0.00s)
@@ -912,9 +912,9 @@ t.Run("with function", func(t *testing.T) {
         reflection_test.go:132: got [], want [Berlin Katowice]
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Non zero-argument functions do not seem to make a lot of sense in this scenario. But we should allow for arbitrary return values.
+Функции с аргументами в этом сценарии, похоже, не имеют особого смысла. Но произвольные возвращаемые значения мы поддержать должны.
 
 ```go
 func walk(x interface{}, fn func(input string)) {
@@ -952,17 +952,17 @@ func walk(x interface{}, fn func(input string)) {
 }
 ```
 
-## Wrapping up
+## Подводим итоги
 
-- Introduced some concepts from the `reflect` package.
-- Used recursion to traverse arbitrary data structures.
-- Did an in retrospect bad refactor but didn't get too upset about it. By working iteratively with tests it's not such a big deal.
-- This only covered a small aspect of reflection. [The Go blog has an excellent post covering more details](https://blog.golang.org/laws-of-reflection).
-- Now that you know about reflection, do your best to avoid using it.
+- Познакомились с некоторыми понятиями пакета `reflect`.
+- С помощью рекурсии обходили произвольные структуры данных.
+- Сделали рефакторинг, который задним числом оказался неудачным, но не слишком из-за этого расстроились. Когда работаешь итерациями и с тестами, это не так уж страшно.
+- Мы затронули лишь малую часть рефлексии. [В блоге Go есть отличная статья с подробностями](https://blog.golang.org/laws-of-reflection).
+- Теперь, когда вы знаете о рефлексии, старайтесь изо всех сил её не использовать.
 
-### Known limitation: circular references
+### Известное ограничение: циклические ссылки
 
-Our `walk` will stack-overflow if you pass it a struct that contains a pointer back to itself (or any cycle of pointers). For example:
+Наша `walk` упадёт с переполнением стека, если передать ей структуру, которая содержит указатель на саму себя (или любой цикл из указателей). Например:
 
 ```go
 type Person struct {
@@ -974,4 +974,4 @@ p.Friend = &p  // cycle!
 walk(p, fn)  // fatal error: stack overflow
 ```
 
-Fixing this is left as an exercise. The standard approach is to track which pointer addresses have already been visited and skip them on re-entry. You'll need a `map[uintptr]bool` — `uintptr` is the raw numeric address of a pointer, obtainable via `reflect.Value.Pointer()` for pointer kinds. Because the map needs to live across the whole traversal you'll want an internal helper that carries it as a parameter, with the public `walk` creating the map and calling in.
+Исправить это оставляем вам в качестве упражнения. Стандартный подход — запоминать адреса указателей, которые уже посещены, и пропускать их при повторном заходе. Понадобится `map[uintptr]bool` — `uintptr` это числовой адрес указателя; для значений-указателей его можно получить через `reflect.Value.Pointer()`. Мапа должна жить на протяжении всего обхода, так что понадобится внутренний хелпер, который принимает её параметром, а публичная `walk` будет создавать мапу и вызывать его.

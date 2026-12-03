@@ -1,12 +1,12 @@
-# IO and sorting
+# Ввод-вывод и сортировка
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/io)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/io)**
 
-[In the previous chapter](json.md) we continued iterating on our application by adding a new endpoint `/league`. Along the way we learned about how to deal with JSON, embedding types and routing.
+[В предыдущей главе](json.md) мы продолжили развивать наше приложение и добавили новый эндпоинт `/league`. По пути разобрались, как работать с JSON, встраиванием типов и маршрутизацией.
 
-Our product owner is somewhat perturbed by the software losing the scores when the server was restarted. This is because our implementation of our store is in-memory. She is also not pleased that we didn't interpret the `/league` endpoint should return the players ordered by the number of wins!
+Нашего продакт-оунера слегка беспокоит, что программа теряет счёт после перезапуска сервера. Всё потому, что наше хранилище живёт в памяти. А ещё она недовольна, что мы не догадались: эндпоинт `/league` должен возвращать игроков, отсортированных по числу побед!
 
-## The code so far
+## Код, который у нас уже есть
 
 ```go
 // server.go
@@ -131,23 +131,23 @@ func main() {
 }
 ```
 
-You can find the corresponding tests in the link at the top of the chapter.
+Соответствующие тесты лежат по ссылке в начале главы.
 
-## Store the data
+## Сохраняем данные
 
-There are dozens of databases we could use for this but we're going to go for a very simple approach. We're going to store the data for this application in a file as JSON.
+Для этого подошли бы десятки баз данных, но мы пойдём очень простым путём. Будем хранить данные приложения в файле в формате JSON.
 
-This keeps the data very portable and is relatively simple to implement.
+Так данные легко переносить, а реализовать это относительно просто.
 
-It won't scale especially well but given this is a prototype it'll be fine for now. If our circumstances change and it's no longer appropriate it'll be simple to swap it out for something different because of the `PlayerStore` abstraction we have used.
+Масштабируется такое решение не особенно хорошо, но для прототипа пока сойдёт. Если обстоятельства изменятся и файл перестанет нас устраивать, его будет легко заменить чем-то другим — спасибо абстракции `PlayerStore`.
 
-We will keep the `InMemoryPlayerStore` for now so that the integration tests keep passing as we develop our new store. Once we are confident our new implementation is sufficient to make the integration test pass we will swap it in and then delete `InMemoryPlayerStore`.
+Пока оставим `InMemoryPlayerStore`, чтобы интеграционные тесты продолжали проходить, пока мы пишем новое хранилище. Когда убедимся, что новой реализации хватает для прохождения интеграционного теста, подставим её вместо старой, а `InMemoryPlayerStore` удалим.
 
-## Write the test first
+## Сначала пишем тест
 
-By now you should be familiar with the interfaces around the standard library for reading data (`io.Reader`), writing data (`io.Writer`) and how we can use the standard library to test these functions without having to use real files.
+К этому моменту вы уже должны быть знакомы с интерфейсами стандартной библиотеки для чтения данных (`io.Reader`) и записи (`io.Writer`), а также с тем, как тестировать код на их основе без настоящих файлов.
 
-For this work to be complete we'll need to implement `PlayerStore` so we'll write tests for our store calling the methods we need to implement. We'll start with `GetLeague`.
+Чтобы довести работу до конца, нам нужно реализовать `PlayerStore`. Значит, пишем тесты для хранилища, которые вызывают нужные методы. Начнём с `GetLeague`.
 
 ```go
 //file_system_store_test.go
@@ -172,25 +172,25 @@ func TestFileSystemStore(t *testing.T) {
 }
 ```
 
-We're using `strings.NewReader` which will return us a `Reader`, which is what our `FileSystemPlayerStore` will use to read data. In `main` we will open a file, which is also a `Reader`.
+Мы используем `strings.NewReader`, который вернёт нам `Reader` — именно из него `FileSystemPlayerStore` и будет читать данные. В `main` мы откроем файл, а он тоже `Reader`.
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 # github.com/quii/learn-go-with-tests/io/v1
 ./file_system_store_test.go:15:12: undefined: FileSystemPlayerStore
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Let's define `FileSystemPlayerStore` in a new file
+Объявим `FileSystemPlayerStore` в новом файле
 
 ```go
 //file_system_store.go
 type FileSystemPlayerStore struct{}
 ```
 
-Try again
+Пробуем ещё раз
 
 ```
 # github.com/quii/learn-go-with-tests/io/v1
@@ -198,7 +198,7 @@ Try again
 ./file_system_store_test.go:17:15: store.GetLeague undefined (type FileSystemPlayerStore has no field or method GetLeague)
 ```
 
-It's complaining because we're passing in a `Reader` but not expecting one and it doesn't have `GetLeague` defined yet.
+Компилятор ругается: мы передаём `Reader`, а структура его не ждёт, да и `GetLeague` у неё пока нет.
 
 ```go
 //file_system_store.go
@@ -211,7 +211,7 @@ func (f *FileSystemPlayerStore) GetLeague() []Player {
 }
 ```
 
-One more try...
+Ещё одна попытка...
 
 ```
 === RUN   TestFileSystemStore//league_from_a_reader
@@ -219,9 +219,9 @@ One more try...
         file_system_store_test.go:24: got [] want [{Cleo 10} {Chris 33}]
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We've read JSON from a reader before
+Мы уже читали JSON из ридера
 
 ```go
 //file_system_store.go
@@ -232,15 +232,15 @@ func (f *FileSystemPlayerStore) GetLeague() []Player {
 }
 ```
 
-The test should pass.
+Тест должен пройти.
 
-## Refactor
+## Рефакторинг
 
-We _have_ done this before! Our test code for the server had to decode the JSON from the response.
+Мы это _уже_ делали! Тестовый код сервера тоже декодировал JSON из ответа.
 
-Let's try DRYing this up into a function.
+Давайте уберём дублирование и вынесем это в функцию.
 
-Create a new file called `league.go` and put this inside.
+Создайте новый файл `league.go` и положите туда вот что.
 
 ```go
 //league.go
@@ -255,7 +255,7 @@ func NewLeague(rdr io.Reader) ([]Player, error) {
 }
 ```
 
-Call this in our implementation and in our test helper `getLeagueFromResponse` in `server_test.go`
+Вызовем её в нашей реализации и в хелпере `getLeagueFromResponse` в `server_test.go`
 
 ```go
 //file_system_store.go
@@ -265,11 +265,11 @@ func (f *FileSystemPlayerStore) GetLeague() []Player {
 }
 ```
 
-We haven't got a strategy yet for dealing with parsing errors but let's press on.
+Стратегии обработки ошибок парсинга у нас пока нет, но давайте двигаться дальше.
 
-### Seeking problems
+### Проблемы с перемоткой
 
-There is a flaw in our implementation. First of all, let's remind ourselves how `io.Reader` is defined.
+В нашей реализации есть изъян. Для начала вспомним, как определён `io.Reader`.
 
 ```go
 type Reader interface {
@@ -277,9 +277,9 @@ type Reader interface {
 }
 ```
 
-With our file, you can imagine it reading through byte by byte until the end. What happens if you try to `Read` a second time?
+Представьте, что ридер читает файл байт за байтом до самого конца. Что будет, если вызвать `Read` второй раз?
 
-Add the following to the end of our current test.
+Добавьте в конец нашего текущего теста вот это.
 
 ```go
 //file_system_store_test.go
@@ -289,11 +289,11 @@ got = store.GetLeague()
 assertLeague(t, got, want)
 ```
 
-We want this to pass, but if you run the test it doesn't.
+Мы хотим, чтобы тест проходил, но если его запустить — он упадёт.
 
-The problem is our `Reader` has reached the end so there is nothing more to read. We need a way to tell it to go back to the start.
+Проблема в том, что наш `Reader` дошёл до конца и читать больше нечего. Нужно как-то сказать ему вернуться в начало.
 
-[ReadSeeker](https://golang.org/pkg/io/#ReadSeeker) is another interface in the standard library that can help.
+С этим поможет ещё один интерфейс из стандартной библиотеки — [ReadSeeker](https://golang.org/pkg/io/#ReadSeeker).
 
 ```go
 type ReadSeeker interface {
@@ -302,7 +302,7 @@ type ReadSeeker interface {
 }
 ```
 
-Remember embedding? This is an interface comprised of `Reader` and [`Seeker`](https://golang.org/pkg/io/#Seeker)
+Помните встраивание? Этот интерфейс состоит из `Reader` и [`Seeker`](https://golang.org/pkg/io/#Seeker)
 
 ```go
 type Seeker interface {
@@ -310,7 +310,7 @@ type Seeker interface {
 }
 ```
 
-This sounds good, can we change `FileSystemPlayerStore` to take this interface instead?
+Звучит неплохо. Может, пусть `FileSystemPlayerStore` принимает этот интерфейс?
 
 ```go
 //file_system_store.go
@@ -325,11 +325,11 @@ func (f *FileSystemPlayerStore) GetLeague() []Player {
 }
 ```
 
-Try running the test, it now passes! Happily for us `strings.NewReader` that we used in our test also implements `ReadSeeker` so we didn't have to make any other changes.
+Запускаем тест — теперь он проходит! К нашему счастью, `strings.NewReader` из теста тоже реализует `ReadSeeker`, так что больше ничего менять не пришлось.
 
-Next we'll implement `GetPlayerScore`.
+Дальше реализуем `GetPlayerScore`.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 //file_system_store_test.go
@@ -350,15 +350,15 @@ t.Run("get player score", func(t *testing.T) {
 })
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 ./file_system_store_test.go:38:15: store.GetPlayerScore undefined (type FileSystemPlayerStore has no field or method GetPlayerScore)
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-We need to add the method to our new type to get the test to compile.
+Чтобы тест скомпилировался, добавим метод нашему новому типу.
 
 ```go
 //file_system_store.go
@@ -367,7 +367,7 @@ func (f *FileSystemPlayerStore) GetPlayerScore(name string) int {
 }
 ```
 
-Now it compiles and the test fails
+Теперь код компилируется, а тест падает
 
 ```
 === RUN   TestFileSystemStore/get_player_score
@@ -375,9 +375,9 @@ Now it compiles and the test fails
         file_system_store_test.go:43: got 0 want 33
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We can iterate over the league to find the player and return their score
+Пройдёмся по лиге, найдём игрока и вернём его счёт
 
 ```go
 //file_system_store.go
@@ -396,9 +396,9 @@ func (f *FileSystemPlayerStore) GetPlayerScore(name string) int {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-You will have seen dozens of test helper refactorings so I'll leave this to you to make it work
+Вы уже видели десятки рефакторингов хелперов, так что довести это до рабочего состояния предлагаю вам самим
 
 ```go
 //file_system_store_test.go
@@ -415,15 +415,15 @@ t.Run("get player score", func(t *testing.T) {
 })
 ```
 
-Finally, we need to start recording scores with `RecordWin`.
+Осталось научиться записывать результаты через `RecordWin`.
 
-## Write the test first
+## Сначала пишем тест
 
-Our approach is fairly short-sighted for writes. We can't (easily) just update one "row" of JSON in a file. We'll need to store the _whole_ new representation of our database on every write.
+С записью наш подход довольно недальновиден. Мы не можем (просто так) обновить одну «строку» JSON в файле. Придётся при каждой записи сохранять _целиком_ новое представление нашей базы данных.
 
-How do we write? We'd normally use a `Writer` but we already have our `ReadSeeker`. Potentially we could have two dependencies but the standard library already has an interface for us `ReadWriteSeeker` which lets us do all the things we'll need to do with a file.
+Как писать? Обычно мы взяли бы `Writer`, но у нас уже есть `ReadSeeker`. Можно было бы завести две зависимости, но в стандартной библиотеке уже есть подходящий интерфейс — `ReadWriteSeeker`. Он умеет всё, что нам нужно делать с файлом.
 
-Let's update our type
+Обновим наш тип
 
 ```go
 //file_system_store.go
@@ -432,7 +432,7 @@ type FileSystemPlayerStore struct {
 }
 ```
 
-See if it compiles
+Проверим, компилируется ли
 
 ```
 ./file_system_store_test.go:15:34: cannot use database (type *strings.Reader) as type io.ReadWriteSeeker in field value:
@@ -441,18 +441,18 @@ See if it compiles
     *strings.Reader does not implement io.ReadWriteSeeker (missing Write method)
 ```
 
-It's not too surprising that `strings.Reader` does not implement `ReadWriteSeeker` so what do we do?
+Неудивительно, что `strings.Reader` не реализует `ReadWriteSeeker`. Что же делать?
 
-We have two choices
+Вариантов два
 
-- Create a temporary file for each test. `*os.File` implements `ReadWriteSeeker`. The pro of this is it becomes more of an integration test, we're really reading and writing from the file system so it will give us a very high level of confidence. The cons are we prefer unit tests because they are faster and generally simpler. We will also need to do more work around creating temporary files and then making sure they're removed after the test.
-- We could use a third party library. [Mattetti](https://github.com/mattetti) has written a library [filebuffer](https://github.com/mattetti/filebuffer) which implements the interface we need and doesn't touch the file system.
+- Создавать временный файл для каждого теста. `*os.File` реализует `ReadWriteSeeker`. Плюс в том, что тест становится ближе к интеграционному: мы по-настоящему читаем и пишем в файловую систему, а это даёт очень высокую уверенность. Минус — мы предпочитаем юнит-тесты, потому что они быстрее и, как правило, проще. Кроме того, придётся повозиться с созданием временных файлов и следить, чтобы после теста они удалялись.
+- Взять стороннюю библиотеку. [Mattetti](https://github.com/mattetti) написал библиотеку [filebuffer](https://github.com/mattetti/filebuffer): она реализует нужный нам интерфейс и не трогает файловую систему.
 
-I don't think there's an especially wrong answer here, but by choosing to use a third party library I would have to explain dependency management! So we will use files instead.
+Не думаю, что тут есть заведомо неправильный ответ. Но если выбрать стороннюю библиотеку, мне придётся объяснять управление зависимостями! Так что возьмём файлы.
 
-Before adding our test we need to make our other tests compile by replacing the `strings.Reader` with an `os.File`.
+Прежде чем добавлять тест, нужно, чтобы скомпилировались остальные тесты: заменим в них `strings.Reader` на `os.File`.
 
-Let's create some helper functions which will create a temporary file with some data inside it, and abstract our score tests
+Напишем пару вспомогательных функций: одна создаёт временный файл с данными внутри, другая проверяет счёт
 
 ```go
 //file_system_store_test.go
@@ -483,9 +483,9 @@ func assertScoreEquals(t testing.TB, got, want int) {
 }
 ```
 
-[CreateTemp](https://pkg.go.dev/os#CreateTemp) creates a temporary file for us to use. The `"db"` value we've passed in is a prefix put on a random file name it will create. This is to ensure it won't clash with other files by accident.
+[CreateTemp](https://pkg.go.dev/os#CreateTemp) создаёт для нас временный файл. Переданное значение `"db"` — это префикс к случайному имени файла, которое она сгенерирует. Так файл точно не столкнётся случайно с другими файлами.
 
-You'll notice we're not only returning our `ReadWriteSeeker` (the file) but also a function. We need to make sure that the file is removed once the test is finished. We don't want to leak details of the files into the test as it's prone to error and uninteresting for the reader. By returning a `removeFile` function, we can take care of the details in our helper and all the caller has to do is run `defer removeFile()`.
+Обратите внимание: мы возвращаем не только `ReadWriteSeeker` (файл), но и функцию. Нам нужно, чтобы файл удалялся после окончания теста. Протаскивать детали работы с файлами в сам тест не хочется: в них легко ошибиться, а читателю они неинтересны. Возвращая функцию `removeFile`, мы прячем все детали в хелпер, а вызывающему коду остаётся только написать `defer removeFile()`.
 
 ```go
 //file_system_store_test.go
@@ -528,9 +528,9 @@ func TestFileSystemStore(t *testing.T) {
 }
 ```
 
-Run the tests and they should be passing! There were a fair amount of changes but now it feels like we have our interface definition complete and it should be very easy to add new tests from now.
+Запустите тесты — они должны проходить! Изменений было немало, но теперь кажется, что определение интерфейса у нас готово и добавлять новые тесты дальше будет совсем просто.
 
-Let's get the first iteration of recording a win for an existing player
+Сделаем первую итерацию записи победы для существующего игрока
 
 ```go
 //file_system_store_test.go
@@ -550,13 +550,13 @@ t.Run("store wins for existing players", func(t *testing.T) {
 })
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 `./file_system_store_test.go:67:8: store.RecordWin undefined (type FileSystemPlayerStore has no field or method RecordWin)`
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Add the new method
+Добавим новый метод
 
 ```go
 //file_system_store.go
@@ -571,9 +571,9 @@ func (f *FileSystemPlayerStore) RecordWin(name string) {
         file_system_store_test.go:71: got 33 want 34
 ```
 
-Our implementation is empty so the old score is getting returned.
+Реализация пустая, поэтому возвращается старый счёт.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 //file_system_store.go
@@ -591,19 +591,19 @@ func (f *FileSystemPlayerStore) RecordWin(name string) {
 }
 ```
 
-You may be asking yourself why I am doing `league[i].Wins++` rather than `player.Wins++`.
+Возможно, вы спросите, почему я пишу `league[i].Wins++`, а не `player.Wins++`.
 
-When you `range` over a slice you are returned the current index of the loop (in our case `i`) and a _copy_ of the element at that index. Changing the `Wins` value of a copy won't have any effect on the `league` slice that we iterate on. For that reason, we need to get the reference to the actual value by doing `league[i]` and then changing that value instead.
+Когда вы проходите по слайсу через `range`, вы получаете текущий индекс (у нас это `i`) и _копию_ элемента по этому индексу. Если поменять поле `Wins` у копии, слайс `league`, по которому мы итерируемся, никак не изменится. Поэтому нужно обратиться к самому значению через `league[i]` и менять уже его.
 
-If you run the tests, they should now be passing.
+Запустите тесты — теперь они должны проходить.
 
-## Refactor
+## Рефакторинг
 
-In `GetPlayerScore` and `RecordWin`, we are iterating over `[]Player` to find a player by name.
+И в `GetPlayerScore`, и в `RecordWin` мы перебираем `[]Player`, чтобы найти игрока по имени.
 
-We could refactor this common code in the internals of `FileSystemStore` but to me, it feels like this is maybe useful code we can lift into a new type. Working with a "League" so far has always been with `[]Player` but we can create a new type called `League`. This will be easier for other developers to understand and then we can attach useful methods onto that type for us to use.
+Можно было бы вынести этот общий код во внутренности `FileSystemStore`, но мне кажется, что он пригодится и в другом месте и его стоит поднять в новый тип. До сих пор «лига» у нас всегда была просто `[]Player`, но мы можем создать новый тип `League`. Другим разработчикам так будет проще разобраться в коде, а ещё к этому типу можно прикрепить полезные методы.
 
-Inside `league.go` add the following
+Добавьте в `league.go` следующее
 
 ```go
 //league.go
@@ -619,11 +619,11 @@ func (l League) Find(name string) *Player {
 }
 ```
 
-Now if anyone has a `League` they can easily find a given player.
+Теперь любой, у кого есть `League`, легко найдёт нужного игрока.
 
-Change our `PlayerStore` interface to return `League` rather than `[]Player`. Try to re-run the tests, you'll get a compilation problem because we've changed the interface but it's very easy to fix; just change the return type from `[]Player` to `League`.
+Пусть интерфейс `PlayerStore` возвращает `League` вместо `[]Player`. Запустите тесты ещё раз — получите ошибку компиляции, потому что мы поменяли интерфейс. Но починить её очень просто: замените возвращаемый тип `[]Player` на `League`.
 
-This lets us simplify our methods in `file_system_store`.
+Это позволяет упростить наши методы в `file_system_store`.
 
 ```go
 //file_system_store.go
@@ -651,11 +651,11 @@ func (f *FileSystemPlayerStore) RecordWin(name string) {
 }
 ```
 
-This is looking much better and we can see how we might be able to find other useful functionality around `League` that can be refactored.
+Выглядит гораздо лучше. И уже видно, какую ещё полезную функциональность вокруг `League` можно будет вынести при рефакторинге.
 
-We now need to handle the scenario of recording wins of new players.
+Теперь нужно обработать сценарий, когда побеждает новый игрок.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 //file_system_store_test.go
@@ -675,7 +675,7 @@ t.Run("store wins for new players", func(t *testing.T) {
 })
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestFileSystemStore/store_wins_for_new_players#01
@@ -683,9 +683,9 @@ t.Run("store wins for new players", func(t *testing.T) {
         file_system_store_test.go:86: got 0 want 1
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We just need to handle the scenario where `Find` returns `nil` because it couldn't find the player.
+Нужно лишь обработать случай, когда `Find` возвращает `nil`, потому что игрок не найден.
 
 ```go
 //file_system_store.go
@@ -704,9 +704,9 @@ func (f *FileSystemPlayerStore) RecordWin(name string) {
 }
 ```
 
-The happy path is looking ok so we can now try using our new `Store` in the integration test. This will give us more confidence that the software works and then we can delete the redundant `InMemoryPlayerStore`.
+Основной сценарий выглядит нормально, так что можно попробовать подключить новый `Store` в интеграционном тесте. Это даст нам больше уверенности, что программа работает, и тогда можно будет удалить ненужный теперь `InMemoryPlayerStore`.
 
-In `TestRecordingWinsAndRetrievingThem` replace the old store.
+В `TestRecordingWinsAndRetrievingThem` замените старое хранилище.
 
 ```go
 //server_integration_test.go
@@ -715,7 +715,7 @@ defer removeFile()
 store := &FileSystemPlayerStore{database}
 ```
 
-If you run the test it should pass and now we can delete `InMemoryPlayerStore`. `main.go` will now have compilation problems which will motivate us to now use our new store in the "real" code.
+Запустите тест — он должен пройти, и теперь можно удалить `InMemoryPlayerStore`. В `main.go` появятся ошибки компиляции, и это хороший повод начать использовать новое хранилище в «настоящем» коде.
 
 ```go
 // main.go
@@ -745,17 +745,17 @@ func main() {
 }
 ```
 
-- We create a file for our database.
-- The 2nd argument to `os.OpenFile` lets you define the permissions for opening the file, in our case `O_RDWR` means we want to read and write _and_ `os.O_CREATE` means create the file if it doesn't exist.
-- The 3rd argument means sets permissions for the file, in our case, all users can read and write the file. [(See superuser.com for a more detailed explanation)](https://superuser.com/questions/295591/what-is-the-meaning-of-chmod-666).
+- Мы создаём файл для нашей базы данных.
+- Второй аргумент `os.OpenFile` задаёт режим открытия файла. У нас `O_RDWR` означает, что мы хотим читать и писать, _а_ `os.O_CREATE` — создать файл, если его нет.
+- Третий аргумент задаёт права доступа к файлу: в нашем случае читать и писать его могут все пользователи. [(Подробнее — на superuser.com)](https://superuser.com/questions/295591/what-is-the-meaning-of-chmod-666).
 
-Running the program now persists the data in a file in between restarts, hooray!
+Теперь программа сохраняет данные в файле между перезапусками, ура!
 
-## More refactoring and performance concerns
+## Ещё рефакторинг и вопросы производительности
 
-Every time someone calls `GetLeague()` or `GetPlayerScore()` we are reading the entire file and parsing it into JSON. We should not have to do that because `FileSystemStore` is entirely responsible for the state of the league; it should only need to read the file when the program starts up and only need to update the file when data changes.
+Каждый раз, когда кто-то вызывает `GetLeague()` или `GetPlayerScore()`, мы читаем весь файл и разбираем JSON. Это лишнее: `FileSystemStore` целиком отвечает за состояние лиги, поэтому читать файл нужно только при старте программы, а обновлять — только когда меняются данные.
 
-We can create a constructor which can do some of this initialisation for us and store the league as a value in our `FileSystemStore` to be used on the reads instead.
+Можно написать конструктор, который возьмёт на себя часть инициализации и сохранит лигу в поле `FileSystemStore`, чтобы при чтении брать её оттуда.
 
 ```go
 //file_system_store.go
@@ -774,7 +774,7 @@ func NewFileSystemPlayerStore(database io.ReadWriteSeeker) *FileSystemPlayerStor
 }
 ```
 
-This way we only have to read from disk once. We can now replace all of our previous calls to getting the league from disk and just use `f.league` instead.
+Так мы читаем с диска всего один раз. Теперь все прежние обращения за лигой к диску можно заменить на `f.league`.
 
 ```go
 //file_system_store.go
@@ -807,19 +807,19 @@ func (f *FileSystemPlayerStore) RecordWin(name string) {
 }
 ```
 
-If you try to run the tests it will now complain about initialising `FileSystemPlayerStore` so just fix them by calling our new constructor.
+Если запустить тесты, они пожалуются на инициализацию `FileSystemPlayerStore` — просто почините их, вызвав наш новый конструктор.
 
-### Another problem
+### Ещё одна проблема
 
-There is some more naivety in the way we are dealing with files which _could_ create a very nasty bug down the line.
+В том, как мы работаем с файлами, есть ещё одна наивность, которая в будущем _может_ обернуться очень неприятным багом.
 
-When we `RecordWin`, we `Seek` back to the start of the file and then write the new data—but what if the new data was smaller than what was there before?
+В `RecordWin` мы делаем `Seek` к началу файла и записываем новые данные. А что, если новые данные окажутся короче тех, что были там раньше?
 
-In our current case, this is impossible. We never edit or delete scores so the data can only get bigger. However, it would be irresponsible for us to leave the code like this; it's not unthinkable that a delete scenario could come up.
+Сейчас это невозможно. Мы никогда не редактируем и не удаляем результаты, так что данных может только прибавляться. Но оставлять код в таком виде было бы безответственно: вполне может появиться сценарий с удалением.
 
-How will we test for this though? What we need to do is first refactor our code so we separate out the concern of the _kind of data we write, from the writing_. We can then test that separately to check it works how we hope.
+Только как это протестировать? Сначала нужно отрефакторить код и отделить то, _какие данные мы пишем, от того, как мы их пишем_. Тогда это можно будет проверить отдельно и убедиться, что всё работает как надо.
 
-We'll create a new type to encapsulate our "when we write we go from the beginning" functionality. I'm going to call it `Tape`. Create a new file with the following:
+Заведём новый тип, который инкапсулирует поведение «при записи начинаем с начала». Я назову его `Tape`. Создайте новый файл с таким содержимым:
 
 ```go
 // tape.go
@@ -837,7 +837,7 @@ func (t *tape) Write(p []byte) (n int, err error) {
 }
 ```
 
-Notice that we're only implementing `Write` now, as it encapsulates the `Seek` part. This means our `FileSystemStore` can just have a reference to a `Writer` instead.
+Заметьте, что теперь мы реализуем только `Write`, потому что он берёт на себя `Seek`. Значит, `FileSystemStore` может хранить просто ссылку на `Writer`.
 
 ```go
 //file_system_store.go
@@ -847,7 +847,7 @@ type FileSystemPlayerStore struct {
 }
 ```
 
-Update the constructor to use `Tape`
+Обновим конструктор, чтобы он использовал `Tape`
 
 ```go
 //file_system_store.go
@@ -862,13 +862,13 @@ func NewFileSystemPlayerStore(database io.ReadWriteSeeker) *FileSystemPlayerStor
 }
 ```
 
-Finally, we can get the amazing payoff we wanted by removing the `Seek` call from `RecordWin`. Yes, it doesn't feel much, but at least it means if we do any other kind of writes we can rely on our `Write` to behave how we need it to. Plus it will now let us test the potentially problematic code separately and fix it.
+Наконец, получаем ту самую награду, ради которой всё затевалось: убираем вызов `Seek` из `RecordWin`. Да, на первый взгляд немного, но зато при любой другой записи мы можем рассчитывать, что `Write` поведёт себя как нужно. К тому же теперь потенциально проблемный код можно протестировать отдельно и исправить.
 
-Let's write the test where we want to update the entire contents of a file with something that is smaller than the original contents.
+Напишем тест, в котором заменяем всё содержимое файла чем-то короче исходного.
 
-## Write the test first
+## Сначала пишем тест
 
-Our test will create a file with some content, try to write to it using the `tape`, and read it all again to see what's in the file. In `tape_test.go`:
+Тест создаст файл с каким-то содержимым, запишет в него через `tape` и снова прочитает всё целиком, чтобы посмотреть, что в файле. В `tape_test.go`:
 
 ```go
 //tape_test.go
@@ -892,7 +892,7 @@ func TestTape_Write(t *testing.T) {
 }
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestTape_Write
@@ -900,13 +900,13 @@ func TestTape_Write(t *testing.T) {
     tape_test.go:23: got 'abc45' want 'abc'
 ```
 
-As we thought! It writes the data we want, but leaves the rest of the original data remaining.
+Как мы и думали! Нужные данные записались, но хвост исходных данных остался на месте.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-`os.File` has a truncate function that will let us effectively empty the file. We should be able to just call this to get what we want.
+У `os.File` есть функция truncate, которая позволяет фактически очистить файл. Достаточно её вызвать — и мы получим то, что нужно.
 
-Change `tape` to the following:
+Поменяйте `tape` вот так:
 
 ```go
 //tape.go
@@ -921,17 +921,17 @@ func (t *tape) Write(p []byte) (n int, err error) {
 }
 ```
 
-The compiler will fail in a number of places where we are expecting an `io.ReadWriteSeeker` but we are sending in `*os.File`. You should be able to fix these problems yourself by now but if you get stuck just check the source code.
+Компилятор упадёт в нескольких местах, где мы ожидаем `io.ReadWriteSeeker`, а передаём `*os.File`. К этому моменту вы и сами справитесь с такими ошибками, а если застрянете — загляните в исходный код.
 
-Once you get it refactoring our `TestTape_Write` test should be passing!
+Когда закончите рефакторинг, тест `TestTape_Write` должен проходить!
 
-### One other small refactor
+### Ещё один небольшой рефакторинг
 
-In `RecordWin` we have the line `json.NewEncoder(f.database).Encode(f.league)`.
+В `RecordWin` есть строка `json.NewEncoder(f.database).Encode(f.league)`.
 
-We don't need to create a new encoder every time we write, we can initialise one in our constructor and use that instead.
+Создавать новый энкодер при каждой записи незачем: можно один раз инициализировать его в конструкторе и дальше пользоваться им.
 
-Store a reference to an `Encoder` in our type and initialise it in the constructor:
+Сохраним ссылку на `Encoder` в нашем типе и инициализируем её в конструкторе:
 
 ```go
 //file_system_store.go
@@ -951,9 +951,9 @@ func NewFileSystemPlayerStore(file *os.File) *FileSystemPlayerStore {
 }
 ```
 
-`tape.Write` seeks to the start of the file on _every_ call, so it's worth pausing to check this combination is actually safe: if `Encode` ever called `Write` more than once for a single call, each subsequent write would seek back to the start and overwrite the previous one, corrupting the output. It doesn't, though - `Encoder.Encode` always marshals the whole value into memory first and hands it to the underlying `Writer` in a single `Write` call, so `tape` only ever seeks once per `Encode`, which is exactly the "always overwrite from the start" behaviour we want.
+`tape.Write` переходит к началу файла при _каждом_ вызове, поэтому стоит остановиться и убедиться, что такая связка действительно безопасна. Если бы `Encode` вызывал `Write` несколько раз за один вызов, каждая следующая запись возвращалась бы к началу и затирала предыдущую — и результат был бы испорчен. Но этого не происходит: `Encoder.Encode` всегда сначала сериализует всё значение в память и отдаёт его нижележащему `Writer` одним вызовом `Write`. Так что `tape` переходит к началу ровно один раз за `Encode` — и это именно то поведение «всегда перезаписываем с начала», которое нам нужно.
 
-Use it in `RecordWin`.
+Используем его в `RecordWin`.
 
 ```go
 func (f *FileSystemPlayerStore) RecordWin(name string) {
@@ -969,23 +969,23 @@ func (f *FileSystemPlayerStore) RecordWin(name string) {
 }
 ```
 
-## Didn't we just break some rules there? Testing private things? No interfaces?
+## Мы что, только что нарушили правила? Тестируем приватное? Без интерфейсов?
 
-### On testing private types
+### О тестировании приватных типов
 
-It's true that _in general_ you should favour not testing private things as that can sometimes lead to your tests being too tightly coupled to the implementation, which can hinder refactoring in future.
+Действительно, _как правило_ лучше не тестировать приватные вещи: иначе тесты бывают слишком сильно привязаны к реализации, а это мешает рефакторингу в будущем.
 
-However, we must not forget that tests should give us _confidence_.
+Но нельзя забывать, что тесты должны давать нам _уверенность_.
 
-We were not confident that our implementation would work if we added any kind of edit or delete functionality. We did not want to leave the code like that, especially if this was being worked on by more than one person who may not be aware of the shortcomings of our initial approach.
+Мы не были уверены, что наша реализация заработает, если добавить какое-нибудь редактирование или удаление. Оставлять код в таком виде не хотелось — особенно если над ним работает больше одного человека и кто-то может не знать о недостатках нашего первоначального подхода.
 
-Finally, it's just one test! If we decide to change the way it works it won't be a disaster to just delete the test but we have at the very least captured the requirement for future maintainers.
+И наконец, это всего один тест! Если решим поменять устройство кода, удалить его будет совсем не катастрофой. Зато мы как минимум зафиксировали требование для тех, кто будет сопровождать код после нас.
 
-### Interfaces
+### Интерфейсы
 
-We started off the code by using `io.Reader` as that was the easiest path for us to unit test our new `PlayerStore`. As we developed the code we moved on to `io.ReadWriter` and then `io.ReadWriteSeeker`. We then found out there was nothing in the standard library that actually implemented that apart from `*os.File`. We could've taken the decision to write our own or use an open source one but it felt pragmatic just to make temporary files for the tests.
+Мы начали с `io.Reader`, потому что так проще всего было покрыть юнит-тестами новый `PlayerStore`. По ходу разработки мы перешли на `io.ReadWriter`, а потом на `io.ReadWriteSeeker`. И выяснили, что в стандартной библиотеке его, кроме `*os.File`, толком ничего не реализует. Можно было написать свою реализацию или взять готовую с открытым исходным кодом, но прагматичнее показалось просто создавать временные файлы для тестов.
 
-Finally, we needed `Truncate` which is also on `*os.File`. It would've been an option to create our own interface capturing these requirements.
+Под конец нам понадобился `Truncate`, который тоже есть у `*os.File`. Можно было бы создать собственный интерфейс под эти требования.
 
 ```go
 type ReadWriteSeekTruncate interface {
@@ -994,21 +994,21 @@ type ReadWriteSeekTruncate interface {
 }
 ```
 
-But what is this really giving us? Bear in mind we are _not mocking_ and it is unrealistic for a **file system** store to take any type other than an `*os.File` so we don't need the polymorphism that interfaces give us.
+Но что он нам на самом деле даёт? Помните: мы _не мокаем_, и нереалистично, чтобы хранилище на **файловой системе** принимало что-то кроме `*os.File`. Так что полиморфизм, который дают интерфейсы, нам здесь не нужен.
 
-Don't be afraid to chop and change types and experiment like we have here. The great thing about using a statically typed language is the compiler will help you with every change.
+Не бойтесь перекраивать типы и экспериментировать, как мы сделали здесь. Главное преимущество статически типизированного языка в том, что компилятор поможет вам при каждом изменении.
 
-## Error handling
+## Обработка ошибок
 
-Before we start working on sorting we should make sure we're happy with our current code and remove any technical debt we may have. It's an important principle to get to working software as quickly as possible (stay out of the red state) but that doesn't mean we should ignore error cases!
+Прежде чем браться за сортировку, стоит убедиться, что нынешний код нас устраивает, и разобраться с накопившимся техническим долгом. Важный принцип — как можно быстрее получить работающий софт (не задерживаться в красном состоянии), но это не значит, что ошибки можно игнорировать!
 
-If we go back to `file_system_store.go` we have `league, _ := NewLeague(file)` in our constructor.
+Вернёмся к `file_system_store.go`: в конструкторе у нас есть `league, _ := NewLeague(file)`.
 
-`NewLeague` can return an error if it is unable to parse the league from the `*os.File` that we provide.
+`NewLeague` может вернуть ошибку, если не сможет разобрать лигу из переданного `*os.File`.
 
-It was pragmatic to ignore that at the time as we already had failing tests. If we had tried to tackle it at the same time, we would have been juggling two things at once.
+Тогда было прагматично её проигнорировать: у нас и так были падающие тесты. Возьмись мы за неё одновременно с ними — пришлось бы жонглировать двумя задачами сразу.
 
-Let's make it so our constructor is capable of returning an error.
+Научим конструктор возвращать ошибку.
 
 ```go
 //file_system_store.go
@@ -1027,7 +1027,7 @@ func NewFileSystemPlayerStore(file *os.File) (*FileSystemPlayerStore, error) {
 }
 ```
 
-Remember it is very important to give helpful error messages (just like your tests). People on the internet jokingly say that most Go code is:
+Помните: очень важно писать полезные сообщения об ошибках (как и в тестах). В интернете шутят, что большая часть кода на Go выглядит так:
 
 ```go
 if err != nil {
@@ -1035,9 +1035,9 @@ if err != nil {
 }
 ```
 
-**That is 100% not idiomatic.** Adding contextual information (i.e what you were doing to cause the error) to your error messages makes operating your software far easier.
+**Это на 100% неидиоматично.** Если добавлять в сообщения об ошибках контекст (то есть что вы делали, когда возникла ошибка), сопровождать софт станет гораздо проще.
 
-If you try to compile you'll get some errors.
+Если попробовать скомпилировать, получим несколько ошибок.
 
 ```
 ./main.go:18:35: multiple-value NewFileSystemPlayerStore() in single-value context
@@ -1048,7 +1048,7 @@ If you try to compile you'll get some errors.
 ./server_integration_test.go:12:35: multiple-value NewFileSystemPlayerStore() in single-value context
 ```
 
-In main we'll want to exit the program, printing the error.
+В main мы хотим завершить программу и вывести ошибку.
 
 ```go
 //main.go
@@ -1059,7 +1059,7 @@ if err != nil {
 }
 ```
 
-In the tests we should assert there is no error. We can make a helper to help with this.
+В тестах нужно проверить, что ошибки нет. Для этого можно написать хелпер.
 
 ```go
 //file_system_store_test.go
@@ -1071,7 +1071,7 @@ func assertNoError(t testing.TB, err error) {
 }
 ```
 
-Work through the other compilation problems using this helper. Finally, you should have a failing test:
+Разберитесь с остальными ошибками компиляции с помощью этого хелпера. В итоге у вас должен остаться падающий тест:
 
 ```
 === RUN   TestRecordingWinsAndRetrievingThem
@@ -1079,9 +1079,9 @@ Work through the other compilation problems using this helper. Finally, you shou
     server_integration_test.go:14: didn't expect an error but got one, problem loading player store from file /var/folders/nj/r_ccbj5d7flds0sf63yy4vb80000gn/T/db841037437, problem parsing league, EOF
 ```
 
-We cannot parse the league because the file is empty. We weren't getting errors before because we always just ignored them.
+Мы не можем разобрать лигу, потому что файл пустой. Раньше ошибок не было, потому что мы их попросту игнорировали.
 
-Let's fix our big integration test by putting some valid JSON in it:
+Починим наш большой интеграционный тест, положив в файл валидный JSON:
 
 ```go
 //server_integration_test.go
@@ -1091,9 +1091,9 @@ func TestRecordingWinsAndRetrievingThem(t *testing.T) {
 }
 ```
 
-Now that all the tests are passing, we need to handle the scenario where the file is empty.
+Теперь, когда все тесты проходят, нужно обработать случай пустого файла.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 //file_system_store_test.go
@@ -1107,7 +1107,7 @@ t.Run("works with an empty file", func(t *testing.T) {
 })
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestFileSystemStore/works_with_an_empty_file
@@ -1115,9 +1115,9 @@ t.Run("works with an empty file", func(t *testing.T) {
         file_system_store_test.go:108: didn't expect an error but got one, problem loading player store from file /var/folders/nj/r_ccbj5d7flds0sf63yy4vb80000gn/T/db019548018, problem parsing league, EOF
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Change our constructor to the following
+Поменяем конструктор вот так
 
 ```go
 //file_system_store.go
@@ -1149,11 +1149,11 @@ func NewFileSystemPlayerStore(file *os.File) (*FileSystemPlayerStore, error) {
 }
 ```
 
-`file.Stat` returns stats on our file, which lets us check the size of the file. If it's empty, we `Write` an empty JSON array and `Seek` back to the start, ready for the rest of the code.
+`file.Stat` возвращает сведения о файле, в том числе его размер. Если файл пустой, мы записываем в него (`Write`) пустой JSON-массив и делаем `Seek` обратно в начало — всё готово для остального кода.
 
-## Refactor
+## Рефакторинг
 
-Our constructor is a bit messy now, so let's extract the initialise code into a function:
+Конструктор стал немного запутанным, так что вынесем код инициализации в отдельную функцию:
 
 ```go
 //file_system_store.go
@@ -1198,15 +1198,15 @@ func NewFileSystemPlayerStore(file *os.File) (*FileSystemPlayerStore, error) {
 }
 ```
 
-## Sorting
+## Сортировка
 
-Our product owner wants `/league` to return the players sorted by their scores, from highest to lowest.
+Наш продакт-оунер хочет, чтобы `/league` возвращал игроков, отсортированных по счёту — от большего к меньшему.
 
-The main decision to make here is where in the software should this happen. If we were using a "real" database we would use things like `ORDER BY` so the sorting is super fast. For that reason, it feels like implementations of `PlayerStore` should be responsible.
+Главное, что тут нужно решить, — в каком месте программы это делать. Будь у нас «настоящая» база данных, мы бы использовали что-нибудь вроде `ORDER BY`, и сортировка была бы очень быстрой. Поэтому кажется, что отвечать за неё должны реализации `PlayerStore`.
 
-## Write the test first
+## Сначала пишем тест
 
-We can update the assertion on our first test in `TestFileSystemStore`:
+Можно обновить проверку в первом тесте `TestFileSystemStore`:
 
 ```go
 //file_system_store_test.go
@@ -1235,9 +1235,9 @@ t.Run("league sorted", func(t *testing.T) {
 })
 ```
 
-The order of the JSON coming in is in the wrong order and our `want` will check that it is returned to the caller in the correct order.
+JSON на входе идёт в неправильном порядке, а наш `want` проверит, что вызывающий код получит игроков в правильном.
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestFileSystemStore/league_from_a_reader,_sorted
@@ -1246,7 +1246,7 @@ The order of the JSON coming in is in the wrong order and our `want` will check 
         file_system_store_test.go:51: got [{Cleo 10} {Chris 33}] want [{Chris 33} {Cleo 10}]
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func (f *FileSystemPlayerStore) GetLeague() League {
@@ -1259,29 +1259,29 @@ func (f *FileSystemPlayerStore) GetLeague() League {
 
 [`sort.Slice`](https://golang.org/pkg/sort/#Slice)
 
-> Slice sorts the provided slice given the provided less function.
+> Slice сортирует переданный слайс с помощью переданной функции less.
 
-Easy!
+Проще простого!
 
-## Wrapping up
+## Подводим итоги
 
-### What we've covered
+### Что мы изучили
 
-- The `Seeker` interface and its relation to `Reader` and `Writer`.
-- Working with files.
-- Creating an easy to use helper for testing with files that hides all the messy stuff.
-- `sort.Slice` for sorting slices.
-- Using the compiler to help us safely make structural changes to the application.
+- Интерфейс `Seeker` и его связь с `Reader` и `Writer`.
+- Работу с файлами.
+- Удобный хелпер для тестов с файлами, который прячет всю возню.
+- `sort.Slice` для сортировки слайсов.
+- Как компилятор помогает безопасно вносить структурные изменения в приложение.
 
-### Breaking rules
+### Нарушаем правила
 
-- Most rules in software engineering aren't really rules, just best practices that work 80% of the time.
-- We discovered a scenario where one of our previous "rules" of not testing internal functions was not helpful for us so we broke the rule.
-- It's important when breaking rules to understand the trade-off you are making. In our case, we were ok with it because it was just one test and would've been very difficult to exercise the scenario otherwise.
-- In order to be able to break the rules **you must understand them first**. An analogy is with learning guitar. It doesn't matter how creative you think you are, you must understand and practice the fundamentals.
+- Большинство правил в разработке софта — на самом деле не правила, а лучшие практики, которые работают в 80% случаев.
+- Мы нашли ситуацию, в которой одно из наших прежних «правил» — не тестировать внутренние функции — нам не помогало, и нарушили его.
+- Нарушая правила, важно понимать, на какой компромисс вы идёте. Нас он устроил: это всего один тест, а проверить этот сценарий иначе было бы очень сложно.
+- Чтобы нарушать правила, **их сначала нужно понять**. Это как учиться играть на гитаре: неважно, насколько творческим человеком вы себя считаете, основы нужно понимать и отрабатывать.
 
-### Where our software is at
+### Что умеет наш софт
 
-- We have an HTTP API where you can create players and increment their score.
-- We can return a league of everyone's scores as JSON.
-- The data is persisted as a JSON file.
+- У нас есть HTTP API, через который можно создавать игроков и увеличивать их счёт.
+- Мы умеем возвращать лигу со счётом всех игроков в виде JSON.
+- Данные сохраняются в JSON-файл.

@@ -1,26 +1,26 @@
-# Roman Numerals
+# Римские цифры
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/roman-numerals)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/roman-numerals)**
 
-Some companies will ask you to do the [Roman Numeral Kata](http://codingdojo.org/kata/RomanNumerals/) as part of the interview process. This chapter will show how you can tackle it with TDD.
+Некоторые компании на собеседовании просят решить [кату про римские цифры](http://codingdojo.org/kata/RomanNumerals/). В этой главе мы посмотрим, как справиться с ней через TDD.
 
-We are going to write a function which converts an [Arabic number](https://en.wikipedia.org/wiki/Arabic_numerals) (numbers 0 to 9) to a Roman Numeral.
+Мы напишем функцию, которая переводит [арабское число](https://en.wikipedia.org/wiki/Arabic_numerals) (записанное цифрами от 0 до 9) в римское.
 
-If you haven't heard of [Roman Numerals](https://en.wikipedia.org/wiki/Roman_numerals) they are how the Romans wrote down numbers.
+Если вы не слышали о [римских цифрах](https://en.wikipedia.org/wiki/Roman_numerals): так римляне записывали числа.
 
-You build them by sticking symbols together and those symbols represent numbers
+Число собирается из символов, и каждый символ обозначает какое-то значение
 
-So `I` is "one". `III` is three.
+Так, `I` — это «один». `III` — три.
 
-Seems easy but there's a few interesting rules. `V` means five, but `IV` is 4 (not `IIII`).
+Вроде бы просто, но есть несколько любопытных правил. `V` — это пять, а вот `IV` — это 4 (а не `IIII`).
 
-`MCMLXXXIV` is 1984. That looks complicated and it's hard to imagine how we can write code to figure this out right from the start.
+`MCMLXXXIV` — это 1984. Выглядит сложно, и трудно представить, как сразу написать код, который с этим справится.
 
-As this book stresses, a key skill for software developers is to try and identify "thin vertical slices" of _useful_ functionality and then **iterating**. The TDD workflow helps facilitate iterative development.
+Как не устаёт повторять эта книга, ключевой навык разработчика — выделять «тонкие вертикальные срезы» _полезной_ функциональности, а потом **двигаться итерациями**. TDD как раз помогает работать итеративно.
 
-So rather than 1984, let's start with 1.
+Так что вместо 1984 начнём с 1.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 func TestRomanNumerals(t *testing.T) {
@@ -33,19 +33,19 @@ func TestRomanNumerals(t *testing.T) {
 }
 ```
 
-If you've got this far in the book this is hopefully feeling very boring and routine to you. That's a good thing.
+Если вы дочитали книгу до этого места, всё это, надеюсь, кажется вам скучной рутиной. И это хорошо.
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```console
 ./numeral_test.go:6:9: undefined: ConvertToRoman
 ```
 
-Let the compiler guide the way
+Пусть дорогу указывает компилятор
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Create our function but don't make the test pass yet, always make sure the tests fails how you expect
+Создадим функцию, но пока не будем делать так, чтобы тест проходил. Всегда убеждайтесь, что тест падает так, как вы ожидаете
 
 ```go
 func ConvertToRoman(arabic int) string {
@@ -53,7 +53,7 @@ func ConvertToRoman(arabic int) string {
 }
 ```
 
-It should run now
+Теперь он должен запуститься
 
 ```console
 === RUN   TestRomanNumerals
@@ -62,7 +62,7 @@ It should run now
 FAIL
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func ConvertToRoman(arabic int) string {
@@ -70,17 +70,17 @@ func ConvertToRoman(arabic int) string {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-Not much to refactor yet.
+Рефакторить пока особо нечего.
 
-_I know_ it feels weird just to hard-code the result but with TDD we want to stay out of "red" for as long as possible. It may _feel_ like we haven't accomplished much but we've defined our API and got a test capturing one of our rules; even if the "real" code is pretty dumb.
+_Я знаю_, что просто захардкодить результат как-то странно, но в TDD мы хотим как можно меньше времени проводить в «красном». Может _показаться_, что мы почти ничего не сделали, но мы определили API и получили тест, который фиксирует одно из правил, — пусть даже «настоящий» код пока довольно глупый.
 
-Now use that uneasy feeling to write a new test to force us to write slightly less dumb code.
+Теперь используем это неловкое чувство, чтобы написать новый тест, который заставит нас написать чуть менее глупый код.
 
-## Write the test first
+## Сначала пишем тест
 
-We can use subtests to nicely group our tests
+Тесты удобно сгруппировать с помощью подтестов
 
 ```go
 func TestRomanNumerals(t *testing.T) {
@@ -104,7 +104,7 @@ func TestRomanNumerals(t *testing.T) {
 }
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```console
 === RUN   TestRomanNumerals/2_gets_converted_to_II
@@ -112,9 +112,9 @@ func TestRomanNumerals(t *testing.T) {
         numeral_test.go:20: got 'I', want 'II'
 ```
 
-Not much surprise there.
+Никаких особых сюрпризов.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func ConvertToRoman(arabic int) string {
@@ -125,11 +125,11 @@ func ConvertToRoman(arabic int) string {
 }
 ```
 
-Yup, it still feels like we're not actually tackling the problem. So we need to write more tests to drive us forward.
+Да, всё ещё кажется, что мы не решаем задачу по-настоящему. Значит, нужно больше тестов, которые будут двигать нас вперёд.
 
-## Refactor
+## Рефакторинг
 
-We have some repetition in our tests. When you're testing something which feels like it's a matter of "given input X, we expect Y" you should probably use table based tests.
+В тестах появились повторы. Когда тестируете что-то в духе «на входе X — ожидаем Y», скорее всего, стоит использовать табличные тесты.
 
 ```go
 func TestRomanNumerals(t *testing.T) {
@@ -153,19 +153,19 @@ func TestRomanNumerals(t *testing.T) {
 }
 ```
 
-We can now easily add more cases without having to write any more test boilerplate.
+Теперь можно легко добавлять новые случаи, не дописывая шаблонный код тестов.
 
-Let's push on and go for 3
+Двигаемся дальше — берёмся за 3
 
-## Write the test first
+## Сначала пишем тест
 
-Add the following to our cases
+Добавьте в наши случаи следующее
 
 ```
 {"3 gets converted to III", 3, "III"},
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```console
 === RUN   TestRomanNumerals/3_gets_converted_to_III
@@ -173,7 +173,7 @@ Add the following to our cases
         numeral_test.go:20: got 'I', want 'III'
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func ConvertToRoman(arabic int) string {
@@ -187,13 +187,13 @@ func ConvertToRoman(arabic int) string {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-OK so I'm starting to not enjoy these if statements and if you look at the code hard enough you can see that we're building a string of `I` based on the size of `arabic`.
+Так, эти if мне начинают не нравиться. Если присмотреться к коду, видно, что мы собираем строку из `I` в зависимости от величины `arabic`.
 
-We "know" that for more complicated numbers we will be doing some kind of arithmetic and string concatenation.
+Мы «знаем», что для более сложных чисел понадобится какая-то арифметика и склеивание строк.
 
-Let's try a refactor with these thoughts in mind, it _might not_ be suitable for the end solution but that's OK. We can always throw our code away and start afresh with the tests we have to guide us.
+Попробуем отрефакторить код с этими мыслями в голове. Для окончательного решения это _может не_ подойти, но это нормально. Код всегда можно выбросить и начать заново — тесты подскажут дорогу.
 
 ```go
 func ConvertToRoman(arabic int) string {
@@ -208,32 +208,32 @@ func ConvertToRoman(arabic int) string {
 }
 ```
 
-You might remember [`strings.Builder`](https://golang.org/pkg/strings/#Builder) from our discussion
-about [benchmarking](iteration.md#benchmarking)
+Возможно, вы помните [`strings.Builder`](https://golang.org/pkg/strings/#Builder) по разговору
+о [бенчмарках](iteration.md#бенчмарки)
 
-> A Builder is used to efficiently build a string using Write methods. It minimizes memory copying.
+> Builder позволяет эффективно собирать строку с помощью методов Write. Он сводит к минимуму копирование памяти.
 
-Normally I wouldn't bother with such optimisations until I have an actual performance problem but the amount of code is not much larger than a "manual" appending on a string so we may as well use the faster approach.
+Обычно я не заморачиваюсь такими оптимизациями, пока не появится реальная проблема с производительностью. Но кода здесь ненамного больше, чем при «ручном» дописывании к строке, так что почему бы не взять подход побыстрее.
 
-The code looks better to me and describes the domain _as we know it right now_.
+Как по мне, код стал лучше и описывает предметную область _в том виде, в каком мы её сейчас понимаем_.
 
-### The Romans were into DRY too...
+### Римляне тоже любили DRY...
 
-Things start getting more complicated now. The Romans in their wisdom thought repeating characters would become hard to read and count. So a rule with Roman Numerals is you can't have the same character repeated more than 3 times in a row.
+Дальше всё становится сложнее. Римляне в своей мудрости решили, что повторяющиеся символы будет трудно читать и считать. Поэтому в римской записи есть правило: один и тот же символ нельзя повторять больше трёх раз подряд.
 
-Instead you take the next highest symbol and then "subtract" by putting a symbol to the left of it. Not all symbols can be used as subtractors; only I (1), X (10) and C (100).
+Вместо этого берут следующий по старшинству символ и «вычитают», ставя символ слева от него. Вычитать можно не любыми символами, а только I (1), X (10) и C (100).
 
-For example `5` in Roman Numerals is `V`. To create 4 you do not do `IIII`, instead you do `IV`.
+Например, `5` в римской записи — это `V`. Чтобы получить 4, пишут не `IIII`, а `IV`.
 
-A subtractor can only be placed before one of the next two higher symbols in its "family": `I` can only precede `V` or `X` (4 is `IV`, 9 is `IX`), `X` can only precede `L` or `C` (40 is `XL`, 90 is `XC`), and `C` can only precede `D` or `M` (400 is `CD`, 900 is `CM`). So while `I`, `X` and `C` are all valid subtractors, you can't mix and match freely - 99 is not `IC` (it's `XCIX`, 90 + 9) and 499 is not `ID` (it's `CDXCIX`, 400 + 90 + 9).
+Вычитаемый символ можно ставить только перед одним из двух следующих старших символов своего «семейства»: `I` — только перед `V` или `X` (4 — это `IV`, 9 — `IX`), `X` — только перед `L` или `C` (40 — это `XL`, 90 — `XC`), а `C` — только перед `D` или `M` (400 — это `CD`, 900 — `CM`). Так что, хотя `I`, `X` и `C` все могут вычитаться, смешивать их как попало нельзя: 99 — это не `IC` (а `XCIX`, 90 + 9), а 499 — не `ID` (а `CDXCIX`, 400 + 90 + 9).
 
-## Write the test first
+## Сначала пишем тест
 
 ```
 {"4 gets converted to IV (can't repeat more than 3 times)", 4, "IV"},
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```console
 === RUN   TestRomanNumerals/4_gets_converted_to_IV_(cant_repeat_more_than_3_times)
@@ -241,7 +241,7 @@ A subtractor can only be placed before one of the next two higher symbols in its
         numeral_test.go:24: got 'IIII', want 'IV'
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func ConvertToRoman(arabic int) string {
@@ -260,9 +260,9 @@ func ConvertToRoman(arabic int) string {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-I don't "like" that we have broken our string building pattern and I want to carry on with it.
+Мне «не нравится», что мы отошли от нашего подхода со сборкой строки, и я хочу к нему вернуться.
 
 ```go
 func ConvertToRoman(arabic int) string {
@@ -281,17 +281,17 @@ func ConvertToRoman(arabic int) string {
 }
 ```
 
-In order for 4 to "fit" with my current thinking I now count down from the Arabic number, adding symbols to our string as we progress. Not sure if this will work in the long run but let's see!
+Чтобы 4 «вписалась» в мою текущую идею, я теперь веду обратный отсчёт от арабского числа и по ходу дописываю символы в строку. Не уверен, что в долгосрочной перспективе это сработает, но посмотрим!
 
-Let's make 5 work
+Заставим работать 5
 
-## Write the test first
+## Сначала пишем тест
 
 ```
 {"5 gets converted to V", 5, "V"},
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```console
 === RUN   TestRomanNumerals/5_gets_converted_to_V
@@ -299,9 +299,9 @@ Let's make 5 work
         numeral_test.go:25: got 'IIV', want 'V'
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Just copy the approach we did for 4
+Просто повторим то, что сделали для 4
 
 ```go
 func ConvertToRoman(arabic int) string {
@@ -324,11 +324,11 @@ func ConvertToRoman(arabic int) string {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-Repetition in loops like this are usually a sign of an abstraction waiting to be called out. Short-circuiting loops can be an effective tool for readability but it could also be telling you something else.
+Такие повторы в циклах обычно сигнализируют, что рядом прячется абстракция, которая ждёт, чтобы её назвали. Досрочный выход из цикла бывает хорошим средством для читаемости, но может говорить и о чём-то другом.
 
-We are looping over our Arabic number and if we hit certain symbols we are calling `break` but what we are _really_ doing is subtracting over `i` in a ham-fisted manner.
+Мы перебираем арабское число и, дойдя до определённых символов, вызываем `break`, но на _самом деле_ мы просто неуклюже вычитаем из `i`.
 
 ```go
 func ConvertToRoman(arabic int) string {
@@ -353,19 +353,19 @@ func ConvertToRoman(arabic int) string {
 }
 ```
 
-- Given the signals I'm reading from our code, driven from our tests of some very basic scenarios I can see that to build a Roman Numeral I need to subtract from `arabic` as I apply symbols
-- The `for` loop no longer relies on an `i` and instead we will keep building our string until we have subtracted enough symbols away from `arabic`.
+- По сигналам, которые подаёт код, выросший из тестов на очень простые сценарии, я вижу: чтобы собрать римское число, нужно вычитать из `arabic` по мере добавления символов
+- Цикл `for` больше не зависит от `i`: мы продолжаем собирать строку, пока не вычтем из `arabic` достаточно символов.
 
-I'm pretty sure this approach will be valid for 6 (VI), 7 (VII) and 8 (VIII) too. Nonetheless add the cases in to our test suite and check (I won't include the code for brevity, check the github for samples if you're unsure).
+Я почти уверен, что этот подход сработает и для 6 (VI), 7 (VII) и 8 (VIII). Тем не менее добавьте эти случаи в набор тестов и проверьте (код ради краткости приводить не буду; если сомневаетесь, загляните в примеры на github).
 
-9 follows the same rule as 4 in that we should subtract `I` from the representation of the following number. 10 is represented in Roman Numerals with `X`; so therefore 9 should be `IX`.
+9 подчиняется тому же правилу, что и 4: нужно вычесть `I` из записи следующего числа. 10 в римской записи — это `X`, а значит, 9 должно быть `IX`.
 
-## Write the test first
+## Сначала пишем тест
 
 ```
 {"9 gets converted to IX", 9, "IX"},
 ```
-## Try to run the test
+## Пробуем запустить тест
 
 ```console
 === RUN   TestRomanNumerals/9_gets_converted_to_IX
@@ -373,9 +373,9 @@ I'm pretty sure this approach will be valid for 6 (VI), 7 (VII) and 8 (VIII) too
         numeral_test.go:29: got 'VIV', want 'IX'
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We should be able to adopt the same approach as before
+Здесь должен сработать тот же подход, что и раньше
 
 ```
 case arabic > 8:
@@ -383,13 +383,13 @@ case arabic > 8:
     arabic -= 9
 ```
 
-## Refactor
+## Рефакторинг
 
-It _feels_ like the code is still telling us there's a refactor somewhere but it's not totally obvious to me, so let's keep going.
+_Чувствуется_, что код всё ещё намекает на какой-то рефакторинг, но мне он не вполне очевиден, так что пойдём дальше.
 
-I'll skip the code for this too, but add to your test cases a test for `10` which should be `X` and make it pass before reading on.
+Этот код я тоже пропущу, но добавьте в тестовые случаи `10`, который должен давать `X`, и добейтесь, чтобы тест прошёл, прежде чем читать дальше.
 
-Here are a few tests I added as I'm confident up to 39 our code should work
+Вот несколько тестов, которые я добавил: я уверен, что до 39 наш код должен работать
 
 ```
 {"10 gets converted to X", 10, "X"},
@@ -399,13 +399,13 @@ Here are a few tests I added as I'm confident up to 39 our code should work
 {"39 gets converted to XXXIX", 39, "XXXIX"},
 ```
 
-If you've ever done OO programming, you'll know that you should view `switch` statements with a bit of suspicion. Usually you are capturing a concept or data inside some imperative code when in fact it could be captured in a class structure instead.
+Если вы когда-нибудь писали в ООП-стиле, то знаете, что к `switch` стоит относиться с некоторым подозрением. Обычно так вы зашиваете понятие или данные в императивный код, хотя их можно было бы выразить через структуру классов.
 
-Go isn't strictly OO but that doesn't mean we ignore the lessons OO offers entirely (as much as some would like to tell you).
+Go не строго объектно-ориентированный язык, но это не значит, что уроки ООП нужно полностью игнорировать (как бы некоторые ни убеждали вас в обратном).
 
-Our switch statement is describing some truths about Roman Numerals along with behaviour.
+Наш switch описывает некоторые истины о римских цифрах вперемешку с поведением.
 
-We can refactor this by decoupling the data from the behaviour.
+Это можно отрефакторить, отделив данные от поведения.
 
 ```go
 type RomanNumeral struct {
@@ -436,11 +436,11 @@ func ConvertToRoman(arabic int) string {
 }
 ```
 
-This feels much better. We've declared some rules around the numerals as data rather than hidden in an algorithm and we can see how we just work through the Arabic number, trying to add symbols to our result if they fit.
+Так гораздо лучше. Мы объявили правила для цифр как данные, а не спрятали их в алгоритме. И видно, как мы просто проходим по арабскому числу и добавляем символы в результат, если они подходят.
 
-Does this abstraction work for bigger numbers? Extend the test suite so it works for the Roman number for 50 which is `L`.
+Работает ли эта абстракция для чисел побольше? Расширьте набор тестов, чтобы он проверял римскую запись 50 — это `L`.
 
-Here are some test cases, try and make them pass.
+Вот несколько тестовых случаев, попробуйте сделать так, чтобы они проходили.
 
 ```
 {"40 gets converted to XL", 40, "XL"},
@@ -449,23 +449,23 @@ Here are some test cases, try and make them pass.
 {"50 gets converted to L", 50, "L"},
 ```
 
-Need help? You can see what symbols to add in [this gist](https://gist.github.com/pamelafox/6c7b948213ba55332d86efd0f0b037de).
+Нужна помощь? Какие символы добавить, можно подсмотреть в [этом gist](https://gist.github.com/pamelafox/6c7b948213ba55332d86efd0f0b037de).
 
-## And the rest!
+## И всё остальное!
 
-Here are the remaining symbols
+Вот оставшиеся символы
 
-| Arabic | Roman |
+| Арабские | Римские |
 | ------ | :---: |
 | 100    |   C   |
 | 500    |   D   |
 | 1000   |   M   |
 
-Take the same approach for the remaining symbols, it should just be a matter of adding data to both the tests and our array of symbols.
+Для оставшихся символов действуйте так же: нужно просто добавить данные и в тесты, и в наш массив символов.
 
-Does your code work for `1984`: `MCMLXXXIV` ?
+Работает ли ваш код для `1984`: `MCMLXXXIV`?
 
-Here is my final test suite
+Вот мой итоговый набор тестов
 
 ```go
 func TestRomanNumerals(t *testing.T) {
@@ -514,10 +514,10 @@ func TestRomanNumerals(t *testing.T) {
 }
 ```
 
-- I removed `description` as I felt the _data_ described enough of the information.
-- I added a few other edge cases I found just to give me a little more confidence. With table based tests this is very cheap to do.
+- Я убрал `description`: мне показалось, что _данные_ и так достаточно всё описывают.
+- Я добавил ещё несколько граничных случаев, которые нашёл, просто чтобы чуть больше доверять коду. С табличными тестами это стоит копейки.
 
-I didn't change the algorithm, all I had to do was update the `allRomanNumerals` array.
+Алгоритм я не менял — нужно было только обновить массив `allRomanNumerals`.
 
 ```go
 var allRomanNumerals = []RomanNumeral{
@@ -537,15 +537,15 @@ var allRomanNumerals = []RomanNumeral{
 }
 ```
 
-## Parsing Roman Numerals
+## Разбор римских чисел
 
-We're not done yet. Next we're going to write a function that converts _from_ a Roman Numeral to an `int`
+Это ещё не всё. Теперь напишем функцию, которая переводит римское число _обратно_ в `int`
 
-## Write the test first
+## Сначала пишем тест
 
-We can re-use our test cases here with a little refactoring
+Здесь можно переиспользовать наши тестовые случаи, немного их отрефакторив
 
-Move the `cases` variable outside of the test as a package variable in a `var` block.
+Вынесите переменную `cases` из теста и сделайте её переменной пакета в блоке `var`.
 
 ```go
 func TestConvertingToArabic(t *testing.T) {
@@ -560,17 +560,17 @@ func TestConvertingToArabic(t *testing.T) {
 }
 ```
 
-Notice I am using the slice functionality to just run one of the tests for now (`cases[:1]`) as trying to make all of those tests pass all at once is too big a leap
+Заметьте: пока я с помощью слайса запускаю только один тест (`cases[:1]`), потому что пытаться пройти все эти тесты разом — слишком большой скачок
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```console
 ./numeral_test.go:60:11: undefined: ConvertToArabic
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Add our new function definition
+Добавим объявление новой функции
 
 ```go
 func ConvertToArabic(roman string) int {
@@ -578,7 +578,7 @@ func ConvertToArabic(roman string) int {
 }
 ```
 
-The test should now run and fail
+Теперь тест должен запуститься и упасть
 
 ```console
 --- FAIL: TestConvertingToArabic (0.00s)
@@ -586,9 +586,9 @@ The test should now run and fail
         numeral_test.go:62: got 0, want 1
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-You know what to do
+Вы знаете, что делать
 
 ```go
 func ConvertToArabic(roman string) int {
@@ -596,7 +596,7 @@ func ConvertToArabic(roman string) int {
 }
 ```
 
-Next, change the slice index in our test to move to the next test case (e.g. `cases[:2]`). Make it pass yourself with the dumbest code you can think of, continue writing dumb code (best book ever right?) for the third case too. Here's my dumb code.
+Дальше поменяйте индекс слайса в тесте, чтобы перейти к следующему случаю (например, `cases[:2]`). Добейтесь прохождения теста самым глупым кодом, какой только придумаете, и для третьего случая тоже продолжайте писать глупый код (лучшая книга на свете, правда?). Вот мой глупый код.
 
 ```go
 func ConvertToArabic(roman string) int {
@@ -610,7 +610,7 @@ func ConvertToArabic(roman string) int {
 }
 ```
 
-Through the dumbness of _real code that works_ we can start to see a pattern like before. We need to iterate through the input and build _something_, in this case a total.
+Благодаря глупому, но _работающему реальному коду_ мы, как и раньше, начинаем видеть закономерность. Нужно пройти по входной строке и собрать _что-то_ — здесь это сумма.
 
 ```go
 func ConvertToArabic(roman string) int {
@@ -622,11 +622,11 @@ func ConvertToArabic(roman string) int {
 }
 ```
 
-## Write the test first
+## Сначала пишем тест
 
-Next we move to `cases[:4]` (`IV`) which now fails because it gets 2 back as that's the length of the string.
+Дальше переходим к `cases[:4]` (`IV`). Теперь тест падает: он получает 2, ведь это длина строки.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 // earlier..
@@ -661,42 +661,42 @@ func ConvertToArabic(roman string) int {
 }
 ```
 
-It is basically the algorithm of `ConvertToRoman(int)` implemented backwards. Here, we loop over the given roman numeral string:
-- We look for roman numeral symbols taken from `allRomanNumerals`, highest to lowest, at the beginning of the string.
-- If we find the prefix, we add its value to  `arabic` and trim the prefix.
+По сути, это алгоритм `ConvertToRoman(int)`, реализованный в обратную сторону. Здесь мы проходим в цикле по переданной строке с римским числом:
+- Ищем в начале строки символы римских цифр из `allRomanNumerals`, от старших к младшим.
+- Если нашли такой префикс, прибавляем его значение к `arabic` и отрезаем префикс.
 
-At the end, we return the sum as the arabic number.
+В конце возвращаем сумму — это и есть арабское число.
 
-The `HasPrefix(s, prefix)` checks whether string `s` starts with `prefix` and `TrimPrefix(s, prefix)` removes the `prefix` from `s`, so we can proceed with the remaining roman numeral symbols. It works with `IV` and all other test cases.
+`HasPrefix(s, prefix)` проверяет, начинается ли строка `s` с `prefix`, а `TrimPrefix(s, prefix)` удаляет `prefix` из `s`, так что можно перейти к оставшимся символам римского числа. Это работает и для `IV`, и для всех остальных тестовых случаев.
 
-You can implement this as a recursive function, which is more elegant (in my opinion) but might be slower. I'll leave this up to you and some `Benchmark...` tests.
+Можно реализовать это и рекурсивной функцией. Это изящнее (на мой взгляд), но может работать медленнее. Оставлю это вам и паре тестов `Benchmark...`.
 
-Now that we have our functions to convert an arabic number into a roman numeral and back, we can take our tests a step further:
+Теперь, когда у нас есть функции для перевода арабского числа в римское и обратно, можно продвинуть тесты на шаг дальше:
 
-## An intro to property based tests
+## Знакомство с тестами на основе свойств
 
-There have been a few rules in the domain of Roman Numerals that we have worked with in this chapter:
+В этой главе мы имели дело с несколькими правилами из области римских чисел:
 
-- Can't have more than 3 consecutive symbols
-- Only I (1), X (10) and C (100) can be "subtractors"
-- Taking the result of `ConvertToRoman(N)` and passing it to `ConvertToArabic` should return us `N`
+- Больше трёх одинаковых символов подряд нельзя
+- «Вычитать» могут только I (1), X (10) и C (100)
+- Если взять результат `ConvertToRoman(N)` и передать его в `ConvertToArabic`, должно вернуться `N`
 
-The tests we have written so far can be described as "example" based tests where we provide _examples_ for the tooling to verify.
+Тесты, которые мы писали до сих пор, можно назвать тестами «на примерах»: мы даём инструментам _примеры_ для проверки.
 
-What if we could take these rules that we know about our domain and somehow exercise them against our code?
+А что если взять правила, которые мы знаем о предметной области, и как-то прогнать их против нашего кода?
 
-Property based tests help you do this by throwing random data at your code and verifying the rules you describe always hold true. A lot of people think property based tests are mainly about random data but they would be mistaken. The real challenge about property based tests is having a _good_ understanding of your domain so you can write these properties.
+Тесты на основе свойств помогают именно в этом: они забрасывают код случайными данными и проверяют, что описанные вами правила всегда выполняются. Многие думают, что тесты на основе свойств — это в основном про случайные данные, но это заблуждение. Настоящая сложность таких тестов в том, чтобы _хорошо_ понимать предметную область и суметь записать эти свойства.
 
-Enough words, let's see some code
+Хватит слов, давайте посмотрим на код
 
-> **⚠️ Linux Users:** Please **DO NOT** run the test below immediately. It will likely freeze your system (requiring a hard reboot).
+> **⚠️ Пользователи Linux:** пожалуйста, **НЕ** запускайте тест ниже сразу. Скорее всего, он подвесит систему (и придётся делать жёсткую перезагрузку).
 >
 > <details>
-> <summary>Click here to see why (Technical Explanation)</summary>
+> <summary>Нажмите, чтобы узнать почему (техническое объяснение)</summary>
 >
-> The `testing/quick` package generates random integers up to `int64` max. Our current naive implementation attempts to build a string of that length in memory (quadrillions of characters).
+> Пакет `testing/quick` генерирует случайные целые числа вплоть до максимума `int64`. Наша наивная реализация пытается построить в памяти строку такой длины (квадриллионы символов).
 >
-> While macOS and Windows often handle this gracefully (UI remains responsive), Linux kernels usually encounter "swap thrashing," causing the entire system to freeze before the process can be killed.
+> macOS и Windows часто переносят это спокойно (интерфейс продолжает отзываться), а вот ядро Linux обычно уходит в «своп-трэшинг», и вся система зависает раньше, чем процесс удаётся убить.
 > </details>
 
 ```go
@@ -713,30 +713,30 @@ func TestPropertiesOfConversion(t *testing.T) {
 }
 ```
 
-### Rationale of property
+### Почему именно это свойство
 
-Our first test will check that if we transform a number into Roman, when we use our other function to convert it back to a number that we get what we originally had.
+Первый тест проверит: если перевести число в римскую запись, а потом другой функцией перевести обратно в число, мы получим то же, что было вначале.
 
-- Given random number (e.g `4`).
-- Call `ConvertToRoman` with random number (should return `IV` if `4`).
-- Take the result of above and pass it to `ConvertToArabic`.
-- The above should give us our original input (`4`).
+- Берём случайное число (например, `4`).
+- Вызываем `ConvertToRoman` со случайным числом (для `4` должно вернуться `IV`).
+- Берём результат и передаём его в `ConvertToArabic`.
+- В итоге должно получиться исходное число (`4`).
 
-This feels like a good test to build us confidence because it should break if there's a bug in either. The only way it could pass is if they have the same kind of bug; which isn't impossible but feels unlikely.
+Такой тест, кажется, хорошо прибавляет уверенности: он должен сломаться, если ошибка есть в любой из функций. Пройти он может, только если в обеих одинаковая ошибка, — это не исключено, но маловероятно.
 
-### Technical explanation
+### Технические детали
 
- We're using the [testing/quick](https://golang.org/pkg/testing/quick/) package from the standard library
+ Мы используем пакет [testing/quick](https://golang.org/pkg/testing/quick/) из стандартной библиотеки
 
- Reading from the bottom, we provide `quick.Check` a function that it will run against a number of random inputs, if the function returns `false` it will be seen as failing the check.
+ Если читать снизу вверх: мы передаём в `quick.Check` функцию, которую он прогонит на множестве случайных входных данных. Если функция вернёт `false`, проверка считается проваленной.
 
- Our `assertion` function above takes a random number and runs our functions to test the property.
+ Функция `assertion` выше принимает случайное число и прогоняет через него наши функции, проверяя свойство.
 
-### Run our test
+### Запускаем тест
 
- Try running it; your computer may hang for a while, so kill it when you're bored :)
+ Попробуйте запустить его. Компьютер может надолго задуматься, так что, когда надоест, прибейте процесс :)
 
- What's going on? Try adding the following to the assertion code.
+ Что происходит? Попробуйте добавить в код проверки следующее.
 
  ```go
 assertion := func(arabic int) bool {
@@ -750,7 +750,7 @@ assertion := func(arabic int) bool {
 }
 ```
 
-You should see something like this:
+Вы должны увидеть что-то вроде этого:
 
 ```console
 === RUN   TestPropertiesOfConversion
@@ -763,21 +763,21 @@ You should see something like this:
 2019/07/09 14:41:27 562755830018219185
 ```
 
-Just running this very simple property has exposed a flaw in our implementation. We used `int` as our input but:
-- You can't do negative numbers with Roman Numerals
-- Given our rule of a max of 3 consecutive symbols we can't represent a value greater than 3999 ([well, kinda](https://www.quora.com/Which-is-the-maximum-number-in-Roman-numerals)) and `int` has a much higher maximum value than 3999.
+Даже такое простое свойство вскрыло изъян в нашей реализации. На вход мы принимали `int`, но:
+- Отрицательные числа римскими цифрами не записать
+- По нашему правилу «не больше трёх одинаковых символов подряд» нельзя записать значение больше 3999 ([ну, почти](https://www.quora.com/Which-is-the-maximum-number-in-Roman-numerals)), а максимальное значение `int` гораздо больше 3999.
 
-This is great! We've been forced to think more deeply about our domain which is a real strength of property based tests.
+Это здорово! Нам пришлось глубже задуматься о предметной области, и это настоящая сильная сторона тестов на основе свойств.
 
-Clearly `int` is not a great type. What if we tried something a little more appropriate?
+Очевидно, `int` — не лучший тип. Может, попробовать что-то более подходящее?
 
 ### [`uint16`](https://golang.org/pkg/builtin/#uint16)
 
-Go has types for _unsigned integers_, which means they cannot be negative; so that rules out one class of bug in our code immediately. By adding 16, it means it is a 16 bit integer which can store a max of `65535`, which is still too big but gets us closer to what we need.
+В Go есть типы для _беззнаковых целых_ — они не бывают отрицательными, так что целый класс ошибок в коде сразу отпадает. 16 означает, что это 16-битное целое, которое вмещает максимум `65535`. Это всё ещё слишком много, но уже ближе к тому, что нам нужно.
 
-Try updating the code to use `uint16` rather than `int`. I updated `assertion` in the test to give a bit more visibility.
+Попробуйте перевести код с `int` на `uint16`. Я ещё доработал `assertion` в тесте, чтобы было лучше видно, что происходит.
 
-> Note that you also need to change the variable `arabic` to `uint16` in your code (the test will tell you this). What might require more effort is the error you get for the line `arabic += numeral.Value`. You get this error because we declared `arabic` in `ConvertToArabic` with `var arabic = 0`. This declaration is correct, but assume we should treat `0` as an `int` value. It will fail if you try to add an `int` value and a `uint16` value. Because Go is a typed language, this won't work. Therefore, don't forget to change `var arabic = 0` to `var arabic uint16 = 0` to make the arabic variable `uint16`.
+> Учтите, что в коде нужно поменять и тип переменной `arabic` на `uint16` (тест вам об этом скажет). Чуть больше возни может доставить ошибка в строке `arabic += numeral.Value`. Она появляется потому, что в `ConvertToArabic` мы объявили `arabic` как `var arabic = 0`. Объявление корректное, но `0` здесь считается значением типа `int`. А сложить значение `int` и значение `uint16` не получится: Go — типизированный язык. Поэтому не забудьте поменять `var arabic = 0` на `var arabic uint16 = 0`, чтобы переменная arabic стала `uint16`.
 
 ```go
 assertion := func(arabic uint16) bool {
@@ -787,13 +787,13 @@ assertion := func(arabic uint16) bool {
 	return fromRoman == arabic
 }
 ```
-Notice that now we are logging the input using the `log` method from the testing framework. Make sure you run the `go test` command with the flag `-v` to print the additional output (`go test -v`).
+Заметьте: теперь мы выводим входные данные методом `log` из тестового фреймворка. Запускайте команду `go test` с флагом `-v`, чтобы увидеть дополнительный вывод (`go test -v`).
 
-If you run the test they now actually run and you can see what is being tested. This gives me a lot of confidence that our code is working how we want.
+Если запустить тест, проверки теперь действительно выполняются, и видно, что именно тестируется. Это даёт мне куда больше уверенности, что код работает так, как мы хотим.
 
-But there's still a subtle gap: `uint16` goes up to 65535, and values above 3999 aren't valid Roman numerals. You'll still pass values in that range — and when our functions don't handle them, the round-trip silently produces a wrong result that we're not catching. You could guard against it with `if arabic > 3999 { return true }`, but that just papers over the problem: those iterations become no-ops.
+Но остаётся тонкая дыра: `uint16` доходит до 65535, а значения больше 3999 — некорректные римские числа. Такие значения всё равно будут попадать в проверку, и раз наши функции их не обрабатывают, преобразование туда и обратно молча даёт неверный результат, который мы не ловим. Можно защититься через `if arabic > 3999 { return true }`, но это лишь замазывает проблему: такие итерации просто ничего не проверяют.
 
-A better approach is to tell `quick.Check` to only generate values we actually care about. We can do that with the `Values` field on `quick.Config`:
+Лучше сказать `quick.Check` генерировать только те значения, которые нам действительно интересны. Для этого есть поле `Values` в `quick.Config`:
 
 ```go
 if err := quick.Check(assertion, &quick.Config{
@@ -806,75 +806,75 @@ if err := quick.Check(assertion, &quick.Config{
 }
 ```
 
-`Values` is a function that receives the slice of argument values `quick.Check` will pass to your assertion, and a random source. We fill `args[0]` with a `uint16` drawn from `[0, 3999]`. Now every one of our 1000 runs actually exercises the conversion — no wasted iterations.
+`Values` — это функция, которая получает слайс аргументов, которые `quick.Check` передаст в вашу проверку, и источник случайных чисел. Мы кладём в `args[0]` значение `uint16` из диапазона `[0, 3999]`. Теперь каждый из 1000 прогонов действительно проверяет преобразование — ни одной впустую потраченной итерации.
 
-### Further work
+### Что ещё можно сделать
 
-- Can you write property tests that check the other properties we described?
-- Can you think of a way of making it so it's impossible for someone to call our code with a number greater than 3999?
-    - You could return an error
-    - Or create a new type that cannot represent > 3999
-        - What do you think is best?
+- Сможете написать тесты на остальные описанные нами свойства?
+- Как сделать так, чтобы наш код в принципе нельзя было вызвать с числом больше 3999?
+    - Можно возвращать ошибку
+    - Или создать новый тип, который не может хранить значения > 3999
+        - Как, по-вашему, лучше?
 
-## Wrapping up
+## Подводим итоги
 
-### More TDD practice with iterative development
+### Ещё немного практики TDD и итеративной разработки
 
-Did the thought of writing code that converts 1984 into MCMLXXXIV feel intimidating to you at first? It did to me and I've been writing software for quite a long time.
+Вас поначалу пугала мысль написать код, который превращает 1984 в MCMLXXXIV? Меня — да, а ведь я пишу софт уже довольно давно.
 
-The trick, as always, is to **get started with something simple** and take **small steps**.
+Секрет, как всегда, в том, чтобы **начать с чего-то простого** и двигаться **маленькими шагами**.
 
-At no point in this process did we make any large leaps, do any huge refactorings, or get in a mess.
+Ни разу за весь процесс мы не делали больших скачков, огромных рефакторингов и не увязали в бардаке.
 
-I can hear someone cynically saying "this is just a kata". I can't argue with that, but I still take this same approach for every project I work on. I never ship a big distributed system in my first step, I find the simplest thing the team could ship (usually a "Hello world" website) and then iterate on small bits of functionality in manageable chunks, just like how we did here.
+Слышу, как кто-то скептически замечает: «Это же просто ката». Не поспоришь, но я подхожу точно так же к каждому проекту, над которым работаю. Я никогда не выкатываю большую распределённую систему первым же шагом. Я ищу самое простое, что команда может выпустить (обычно сайт с «Hello world»), а потом наращиваю функциональность небольшими посильными кусками — ровно как мы сделали здесь.
 
-The skill is knowing _how_ to split work up, and that comes with practice and with some lovely TDD to help you on your way.
+Весь навык в том, чтобы знать, _как_ разбить работу на части. А это приходит с практикой — и с помощью старого доброго TDD.
 
-### Property based tests
+### Тесты на основе свойств
 
-- Built into the standard library
-- If you can think of ways to describe your domain rules in code, they are an excellent tool for giving you more confidence
-- Force you to think about your domain deeply
-- Potentially a nice complement to your test suite
+- Встроены в стандартную библиотеку
+- Если вы можете описать правила предметной области в коде, это отличный инструмент, чтобы прибавить уверенности
+- Заставляют глубоко продумать предметную область
+- Могут стать хорошим дополнением к вашему набору тестов
 
-## Postscript
+## Постскриптум
 
-This book is reliant on valuable feedback from the community.
-[Dave](http://github.com/gypsydave5) is an enormous help in practically every
-chapter. But he had a real rant about my use of 'Arabic numerals' in this
-chapter so, in the interests of full disclosure, here's what he said.
+Эта книга держится на ценной обратной связи от сообщества.
+[Дейв](http://github.com/gypsydave5) очень помогает практически с каждой
+главой. Но то, как я в этой главе употребляю «арабские числа», его всерьёз
+возмутило, так что, ради полной честности, вот что он сказал.
 
-> Just going to write up why a value of type `int` isn't really an 'arabic
-> numeral'. This might be me being way too precise so I'll completely understand
-> if you tell me to f off.
+> Хочу расписать, почему значение типа `int` — это на самом деле не «арабская
+> запись числа». Может, я слишком придираюсь, так что пойму, если ты пошлёшь
+> меня куда подальше.
 >
-> A _digit_ is a character used in the representation of numbers - from the Latin
-> for 'finger', as we usually have ten of them. In the Arabic (also called
-> Hindu-Arabic) number system there are ten of them. These Arabic digits are:
+> _Цифра_ — это знак, которым записывают числа. Английское digit происходит от
+> латинского «палец» — ведь пальцев у нас обычно десять. В арабской (её ещё
+> называют индо-арабской) системе счисления цифр тоже десять. Вот они:
 >
 > ```console
 >   0 1 2 3 4 5 6 7 8 9
 > ```
 >
-> A _numeral_ is the representation of a number using a collection of digits.
-> An Arabic numeral is a number represented by Arabic digits in a base 10
-> positional number system. We say 'positional' because each digit has
-> a different value based upon its position in the numeral. So
+> _Запись числа_ (numeral) — это представление числа набором цифр.
+> Арабская запись — это число, записанное арабскими цифрами в десятичной
+> позиционной системе счисления. «Позиционной» — потому что значение каждой
+> цифры зависит от её позиции в записи. Так что
 >
 > ```console
 >   1337
 > ```
 >
-> The `1` has a value of one thousand because its the first digit in a four
-> digit numeral.
+> Здесь `1` означает одну тысячу, потому что это первая цифра в четырёхзначной
+> записи.
 >
-> Roman are built using a reduced number of digits (`I`, `V` etc...) mainly as
-> values to produce the numeral. There's a bit of positional stuff but it's
-> mostly `I` always representing 'one'.
+> Римские числа строятся из меньшего набора цифр (`I`, `V` и т. д.), которые в
+> основном просто складываются в значение. Немного позиционности там есть, но
+> в основном `I` всегда означает «один».
 >
-> So, given this, is `int` an 'Arabic number'? The idea of a number is not at
-> all tied to its representation - we can see this if we ask ourselves what the
-> correct representation of this number is:
+> Так можно ли назвать `int` «арабским числом»? Понятие числа вообще никак не
+> привязано к его записи — это видно, если спросить себя, какая запись вот
+> этого числа правильная:
 >
 > ```console
 > 255
@@ -884,18 +884,18 @@ chapter so, in the interests of full disclosure, here's what he said.
 > 377
 > ```
 >
-> Yes, this is a trick question. They're all correct. They're the representation
-> of the same number in the decimal,  binary, English, hexadecimal and octal
-> number systems respectively.
+> Да, это вопрос с подвохом. Правильные все. Это запись одного и того же числа
+> в десятичной, двоичной, английской словесной, шестнадцатеричной и восьмеричной
+> системах соответственно.
 >
-> The representation of a number as a numeral is _independent_ of its properties
-> as a number - and we can see this when we look at integer literals in Go:
+> Запись числа _не зависит_ от его свойств как числа — и это видно,
+> если посмотреть на целочисленные литералы в Go:
 >
 > ```go
 > 	0xFF == 255 // true
 > ```
 >
-> And how we can print integers in a format string:
+> И на то, как можно печатать целые числа через строку формата:
 >
 > ```go
 > n := 255
@@ -903,27 +903,27 @@ chapter so, in the interests of full disclosure, here's what he said.
 > // 11111111 ÿ 255 377 'ÿ' ff FF U+00FF
 > ```
 >
-> We can write the same integer both as a hexadecimal and an Arabic (decimal)
-> numeral.
+> Одно и то же целое можно записать и шестнадцатеричным, и арабским (десятичным)
+> числом.
 >
-> So when the function signature looks like `ConvertToRoman(arabic int) string`
-> it's making a bit of an assumption about how it's being called. Because
-> sometimes `arabic` will be written as a decimal integer literal
+> Так что сигнатура вида `ConvertToRoman(arabic int) string`
+> кое-что предполагает о том, как её будут вызывать. Ведь
+> иногда `arabic` запишут десятичным целочисленным литералом
 >
 > ```go
 > 	ConvertToRoman(255)
 > ```
 >
-> But it could just as well be written
+> А с тем же успехом можно написать
 >
 > ```go
 > 	ConvertToRoman(0xFF)
 > ```
 >
-> Really, we're not 'converting' from an Arabic numeral at all, we're 'printing'  -
-> representing - an `int` as a Roman numeral - and `int`s are not numerals,
-> Arabic or otherwise; they're just numbers. The `ConvertToRoman` function is
-> more like `strconv.Itoa` in that it's turning an `int` into a `string`.
+> На самом деле мы вообще ничего не «переводим» из арабской записи — мы «печатаем»,
+> то есть представляем `int` в виде римского числа. А `int` — это не запись числа,
+> ни арабская, ни какая-то другая; это просто число. Функция `ConvertToRoman`
+> скорее похожа на `strconv.Itoa`: она превращает `int` в `string`.
 >
-> But every other version of the kata doesn't care about this distinction so
+> Но всем остальным версиям каты на это различие плевать, так что
 > :shrug:

@@ -1,12 +1,12 @@
-# Structs, methods & interfaces
+# Структуры, методы и интерфейсы
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/structs)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/structs)**
 
-Suppose that we need some geometry code to calculate the perimeter of a rectangle given a height and width. We can write a `Perimeter(width float64, height float64)` function, where `float64` is for floating-point numbers like `123.45`.
+Допустим, нам нужен геометрический код, который считает периметр прямоугольника по высоте и ширине. Можно написать функцию `Perimeter(width float64, height float64)`, где `float64` — тип для чисел с плавающей точкой вроде `123.45`.
 
-The TDD cycle should be pretty familiar to you by now.
+Цикл TDD вам уже должен быть хорошо знаком.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 func TestPerimeter(t *testing.T) {
@@ -19,13 +19,13 @@ func TestPerimeter(t *testing.T) {
 }
 ```
 
-Notice the new format string? The `f` is for our `float64` and the `.2` means print 2 decimal places.
+Заметили новую строку формата? `f` — это для нашего `float64`, а `.2` означает «вывести два знака после запятой».
 
-## Try to run the test
+## Пробуем запустить тест
 
 `./shapes_test.go:6:9: undefined: Perimeter`
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
 ```go
 func Perimeter(width float64, height float64) float64 {
@@ -33,9 +33,9 @@ func Perimeter(width float64, height float64) float64 {
 }
 ```
 
-Results in `shapes_test.go:10: got 0.00 want 40.00`.
+Получаем `shapes_test.go:10: got 0.00 want 40.00`.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func Perimeter(width float64, height float64) float64 {
@@ -43,11 +43,11 @@ func Perimeter(width float64, height float64) float64 {
 }
 ```
 
-So far, so easy. Now let's create a function called `Area(width, height float64)` which returns the area of a rectangle.
+Пока всё просто. Теперь напишем функцию `Area(width, height float64)`, которая возвращает площадь прямоугольника.
 
-Try to do it yourself, following the TDD cycle.
+Попробуйте сделать это сами, по циклу TDD.
 
-You should end up with tests like this
+У вас должны получиться примерно такие тесты
 
 ```go
 func TestPerimeter(t *testing.T) {
@@ -69,7 +69,7 @@ func TestArea(t *testing.T) {
 }
 ```
 
-And code like this
+И такой код
 
 ```go
 func Perimeter(width float64, height float64) float64 {
@@ -81,7 +81,7 @@ func Area(width float64, height float64) float64 {
 }
 ```
 
-You may have heard that comparing floating point numbers with `!=`/`==` is a bad idea, because of how they're represented in memory:
+Возможно, вы слышали, что сравнивать числа с плавающей точкой через `!=`/`==` — плохая идея. Всё дело в том, как они хранятся в памяти:
 
 ```go
 func Example_floatComparison() {
@@ -96,20 +96,20 @@ func Example_floatComparison() {
 }
 ```
 
-The second comparison is `false` because `0.1` and `0.2` can't be represented exactly as a `float64`, so adding them together doesn't land exactly on `0.3` either. The first one is `true` only because it's written as a literal expression - Go evaluates those with arbitrary precision, not `float64`, until they're assigned to something.
+Второе сравнение даёт `false`: `0.1` и `0.2` нельзя точно представить в `float64`, поэтому и их сумма не попадает ровно в `0.3`. А первое даёт `true` только потому, что это выражение из литералов. Такие выражения Go вычисляет с произвольной точностью, а не во `float64`, пока их чему-нибудь не присвоят.
 
-That inexactness doesn't apply to our `Area` test above though: every value we're using (`12.0`, `6.0`, `72.0`, and so on) is a whole number, which `float64` _can_ represent exactly, and multiplying two exactly-represented numbers together, so long as the result is still in range, produces another exactly representable result. Exact comparison only becomes unsafe once you introduce values or calculations that aren't exactly representable, like `0.1`, or results of division. If you find yourself writing tests like that, reach for a comparison with an acceptable tolerance instead, for example [`cmp.Diff` with `cmpopts.EquateApprox`](https://pkg.go.dev/github.com/google/go-cmp/cmp/cmpopts#EquateApprox) from `go-cmp`.
+К нашему тесту `Area` эта неточность, впрочем, не относится. Все значения, которые мы используем (`12.0`, `6.0`, `72.0` и так далее), — целые числа, а их `float64` _умеет_ представлять точно. Произведение двух точно представимых чисел, если оно не выходит за пределы диапазона, тоже представимо точно. Точное сравнение становится опасным, только когда появляются значения или вычисления, которые точно не представить: например, `0.1` или результат деления. Если вы пишете такие тесты, сравнивайте с допустимой погрешностью — например, через [`cmp.Diff` с `cmpopts.EquateApprox`](https://pkg.go.dev/github.com/google/go-cmp/cmp/cmpopts#EquateApprox) из `go-cmp`.
 
 
-## Refactor
+## Рефакторинг
 
-Our code does the job, but it doesn't contain anything explicit about rectangles. An unwary developer might try to supply the width and height of a triangle to these functions without realising they will return the wrong answer.
+Код работает, но в нём нигде явно не сказано, что речь о прямоугольниках. Невнимательный разработчик может передать в эти функции ширину и высоту треугольника и не заметить, что ответ получится неверным.
 
-We could just give the functions more specific names like `RectangleArea`. A neater solution is to define our own _type_ called `Rectangle` which encapsulates this concept for us.
+Можно просто дать функциям более конкретные имена, например `RectangleArea`. Но изящнее завести собственный _тип_ `Rectangle`, который и будет описывать это понятие.
 
-We can create a simple type using a **struct**. [A struct](https://golang.org/ref/spec#Struct_types) is just a named collection of fields where you can store data.
+Простой тип можно создать с помощью **структуры**. [Структура](https://golang.org/ref/spec#Struct_types) — это просто именованный набор полей, в которых хранятся данные.
 
-Declare a struct in your `shapes.go` file like this
+Объявите структуру в файле `shapes.go` вот так
 
 ```go
 type Rectangle struct {
@@ -118,7 +118,7 @@ type Rectangle struct {
 }
 ```
 
-Now let's refactor the tests to use `Rectangle` instead of plain `float64`s.
+Теперь отрефакторим тесты: пусть вместо голых `float64` они используют `Rectangle`.
 
 ```go
 func TestPerimeter(t *testing.T) {
@@ -142,7 +142,7 @@ func TestArea(t *testing.T) {
 }
 ```
 
-Remember to run your tests before attempting to fix. The tests should show a helpful error like
+Не забудьте запустить тесты, прежде чем что-то чинить. Они должны выдать полезную ошибку вроде
 
 ```text
 ./shapes_test.go:7:18: not enough arguments in call to Perimeter
@@ -150,9 +150,9 @@ Remember to run your tests before attempting to fix. The tests should show a hel
     want (float64, float64)
 ```
 
-You can access the fields of a struct with the syntax of `myStruct.field`.
+Обратиться к полям структуры можно через `myStruct.field`.
 
-Change the two functions to fix the test.
+Поменяйте обе функции, чтобы тест прошёл.
 
 ```go
 func Perimeter(rectangle Rectangle) float64 {
@@ -164,11 +164,11 @@ func Area(rectangle Rectangle) float64 {
 }
 ```
 
-I hope you'll agree that passing a `Rectangle` to a function conveys our intent more clearly, but there are more benefits of using structs that we will cover later.
+Надеюсь, вы согласитесь, что, когда в функцию передаётся `Rectangle`, наше намерение читается яснее. А у структур есть и другие плюсы — о них позже.
 
-Our next requirement is to write an `Area` function for circles.
+Следующее требование — написать функцию `Area` для кругов.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 func TestArea(t *testing.T) {
@@ -196,17 +196,17 @@ func TestArea(t *testing.T) {
 }
 ```
 
-As you can see, the `f` has been replaced by `g`, with good reason.
-Use of `g` will print a more precise decimal number in the error message \([fmt options](https://golang.org/pkg/fmt/)\).
-For example, using a radius of 1.5 in a circle area calculation, `f` would show `7.068583` whereas `g` would show `7.0685834705770345`.
+Как видите, `f` сменилась на `g`, и неспроста.
+С `g` в сообщении об ошибке будет напечатано более точное десятичное число \([параметры fmt](https://golang.org/pkg/fmt/)\).
+Например, если посчитать площадь круга радиусом 1.5, `f` покажет `7.068583`, а `g` — `7.0685834705770345`.
 
-## Try to run the test
+## Пробуем запустить тест
 
 `./shapes_test.go:28:13: undefined: Circle`
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-We need to define our `Circle` type.
+Нужно объявить тип `Circle`.
 
 ```go
 type Circle struct {
@@ -214,36 +214,36 @@ type Circle struct {
 }
 ```
 
-Now try to run the tests again
+Попробуйте снова запустить тесты
 
 `./shapes_test.go:29:14: cannot use circle (type Circle) as type Rectangle in argument to Area`
 
-Some programming languages allow you to do something like this:
+Некоторые языки программирования позволяют сделать так:
 
 ```go
 func Area(circle Circle) float64       {}
 func Area(rectangle Rectangle) float64 {}
 ```
 
-But you cannot in Go
+Но в Go так нельзя
 
 `./shapes.go:20:32: Area redeclared in this block`
 
-We have two choices:
+У нас два варианта:
 
-* You can have functions with the same name declared in different _packages_. So we could create our `Area(Circle)` in a new package, but that feels overkill here.
-* We can define [_methods_](https://golang.org/ref/spec#Method_declarations) on our newly defined types instead.
+* Функции с одинаковыми именами могут жить в разных _пакетах_. Можно было бы создать `Area(Circle)` в новом пакете, но здесь это явный перебор.
+* Вместо этого можно объявить [_методы_](https://golang.org/ref/spec#Method_declarations) у наших новых типов.
 
-### What are methods?
+### Что такое методы?
 
-So far we have only been writing _functions_ but we have been using some methods. When we call `t.Errorf` we are calling the method `Errorf` on the instance of our `t` \(`testing.T`\).
+До сих пор мы писали только _функции_, но кое-какими методами уже пользовались. Вызывая `t.Errorf`, мы вызываем метод `Errorf` у экземпляра `t` \(`testing.T`\).
 
-A method is a function with a receiver.
-A method declaration binds an identifier, the method name, to a method, and associates the method with the receiver's base type.
+Метод — это функция с получателем.
+Объявление метода связывает идентификатор (имя метода) с методом и привязывает метод к базовому типу получателя.
 
-Methods are very similar to functions but they are called by invoking them on an instance of a particular type. Where you can just call functions wherever you like, such as `Area(rectangle)` you can only call methods on "things".
+Методы очень похожи на функции, но вызываются у экземпляра конкретного типа. Функцию можно вызвать где угодно, например `Area(rectangle)`, а метод — только у какой-то «штуки».
 
-An example will help so let's change our tests first to call methods instead and then fix the code.
+На примере будет понятнее. Давайте сначала поменяем тесты, чтобы они вызывали методы, а потом починим код.
 
 ```go
 func TestArea(t *testing.T) {
@@ -271,7 +271,7 @@ func TestArea(t *testing.T) {
 }
 ```
 
-If we try to run the tests, we get
+Запускаем тесты и получаем
 
 ```text
 ./shapes_test.go:19:19: rectangle.Area undefined (type Rectangle has no field or method Area)
@@ -280,11 +280,11 @@ If we try to run the tests, we get
 
 > type Circle has no field or method Area
 
-I would like to reiterate how great the compiler is here. It is so important to take the time to slowly read the error messages you get, it will help you in the long run.
+Ещё раз подчеркну, как здорово здесь помогает компилятор. Очень важно не торопиться и внимательно читать сообщения об ошибках — в долгосрочной перспективе это окупится.
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Let's add some methods to our types
+Добавим нашим типам методы
 
 ```go
 type Rectangle struct {
@@ -305,21 +305,21 @@ func (c Circle) Area() float64 {
 }
 ```
 
-The syntax for declaring methods is almost the same as functions and that's because they're so similar. The only difference is the syntax of the method receiver `func (receiverName ReceiverType) MethodName(args)`.
+Синтаксис объявления метода почти такой же, как у функции, — потому что они очень похожи. Разница только в получателе: `func (receiverName ReceiverType) MethodName(args)`.
 
-When your method is called on a variable of that type, you get your reference to its data via the `receiverName` variable. In many other programming languages this is done implicitly and you access the receiver via `this`.
+Когда метод вызывают у переменной этого типа, доступ к её данным вы получаете через переменную `receiverName`. Во многих других языках это происходит неявно, и к получателю обращаются через `this`.
 
-It is a convention in Go to have the receiver variable be the first letter of the type.
+В Go принято называть переменную-получатель первой буквой типа.
 
 ```
 r Rectangle
 ```
 
-If you try to re-run the tests they should now compile and give you some failing output.
+Если перезапустить тесты, они должны скомпилироваться и упасть.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Now let's make our rectangle tests pass by fixing our new method
+Теперь сделаем так, чтобы прошли тесты для прямоугольника, — допишем новый метод
 
 ```go
 func (r Rectangle) Area() float64 {
@@ -327,9 +327,9 @@ func (r Rectangle) Area() float64 {
 }
 ```
 
-If you re-run the tests the rectangle tests should be passing but circle should still be failing.
+Перезапустите тесты: тест для прямоугольника должен пройти, а для круга — всё ещё падать.
 
-To make circle's `Area` function pass we will borrow the `Pi` constant from the `math` package \(remember to import it\).
+Чтобы прошёл `Area` для круга, позаимствуем константу `Pi` из пакета `math` \(не забудьте его импортировать\).
 
 ```go
 func (c Circle) Area() float64 {
@@ -337,19 +337,19 @@ func (c Circle) Area() float64 {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-There is some duplication in our tests.
+В тестах есть дублирование.
 
-All we want to do is take a collection of _shapes_, call the `Area()` method on them and then check the result.
+На самом деле мы хотим взять набор _фигур_, вызвать у каждой метод `Area()` и проверить результат.
 
-We want to be able to write some kind of `checkArea` function that we can pass both `Rectangle`s and `Circle`s to, but fail to compile if we try to pass in something that isn't a shape.
+Хочется написать функцию вроде `checkArea`, в которую можно передать и `Rectangle`, и `Circle`, но которая не скомпилируется, если передать в неё что-то, что не фигура.
 
-With Go, we can codify this intent with **interfaces**.
+В Go это намерение можно выразить с помощью **интерфейсов**.
 
-[Interfaces](https://golang.org/ref/spec#Interface_types) are a very powerful concept in statically typed languages like Go because they allow you to make functions that can be used with different types and create highly-decoupled code whilst still maintaining type-safety.
+[Интерфейсы](https://golang.org/ref/spec#Interface_types) — очень мощная штука в статически типизированных языках вроде Go. Они позволяют писать функции, которые работают с разными типами, и получать слабо связанный код, не теряя при этом типобезопасности.
 
-Let's introduce this by refactoring our tests.
+Познакомимся с ними, отрефакторив тесты.
 
 ```go
 func TestArea(t *testing.T) {
@@ -375,9 +375,9 @@ func TestArea(t *testing.T) {
 }
 ```
 
-We are creating a helper function like we have in other exercises but this time we are asking for a `Shape` to be passed in. If we try to call this with something that isn't a shape, then it will not compile.
+Мы создаём хелпер, как и в прошлых упражнениях, но на этот раз просим передать в него `Shape`. Если вызвать его с чем-то, что не фигура, код не скомпилируется.
 
-How does something become a shape? We just tell Go what a `Shape` is using an interface declaration
+Как что-то становится фигурой? Мы просто объясняем Go, что такое `Shape`, объявляя интерфейс
 
 ```go
 type Shape interface {
@@ -385,34 +385,34 @@ type Shape interface {
 }
 ```
 
-We're creating a new `type` just like we did with `Rectangle` and `Circle` but this time it is an `interface` rather than a `struct`.
+Мы создаём новый `type`, как делали с `Rectangle` и `Circle`, только на этот раз это `interface`, а не `struct`.
 
-Once you add this to the code, the tests will pass.
+Добавьте это в код, и тесты пройдут.
 
-### Wait, what?
+### Погодите, что?
 
-This is quite different to interfaces in most other programming languages. Normally you have to write code to say `My type Foo implements interface Bar`.
+Это сильно отличается от интерфейсов в большинстве других языков. Обычно нужно явно написать в коде: `My type Foo implements interface Bar`.
 
-But in our case
+А у нас
 
-* `Rectangle` has a method called `Area` that returns a `float64` so it satisfies the `Shape` interface
-* `Circle` has a method called `Area` that returns a `float64` so it satisfies the `Shape` interface
-* `string` does not have such a method, so it doesn't satisfy the interface
-* etc.
+* У `Rectangle` есть метод `Area`, который возвращает `float64`, значит, он удовлетворяет интерфейсу `Shape`
+* У `Circle` есть метод `Area`, который возвращает `float64`, значит, он удовлетворяет интерфейсу `Shape`
+* У `string` такого метода нет, значит, интерфейсу он не удовлетворяет
+* и т. д.
 
-In Go **interface resolution is implicit**. If the type you pass in matches what the interface is asking for, it will compile.
+В Go **интерфейсы реализуются неявно**. Если переданный тип подходит под то, что требует интерфейс, код скомпилируется.
 
-### Decoupling
+### Ослабляем связанность
 
-Notice how our helper does not need to concern itself with whether the shape is a `Rectangle` or a `Circle` or a `Triangle`. By declaring an interface, the helper is _decoupled_ from the concrete types and only has the method it needs to do its job.
+Заметьте: нашему хелперу всё равно, что перед ним — `Rectangle`, `Circle` или `Triangle`. Благодаря интерфейсу хелпер _не связан_ с конкретными типами и знает только о методе, который нужен ему для работы.
 
-This kind of approach of using interfaces to declare **only what you need** is very important in software design and will be covered in more detail in later sections.
+Объявлять через интерфейсы **только то, что действительно нужно**, — очень важный приём в проектировании программ. Подробнее мы поговорим об этом в следующих главах.
 
-## Further refactoring
+## Рефакторим дальше
 
-Now that you have some understanding of structs we can introduce "table driven tests".
+Теперь, когда вы немного разобрались со структурами, можно познакомиться с «табличными тестами».
 
-[Table driven tests](https://go.dev/wiki/TableDrivenTests) are useful when you want to build a list of test cases that can be tested in the same manner.
+[Табличные тесты](https://go.dev/wiki/TableDrivenTests) пригодятся, когда нужно составить список тестовых случаев, которые проверяются одинаково.
 
 ```go
 func TestArea(t *testing.T) {
@@ -435,20 +435,20 @@ func TestArea(t *testing.T) {
 }
 ```
 
-The only new syntax here is creating an "anonymous struct", `areaTests`. We are declaring a slice of structs by using `[]struct` with two fields, the `shape` and the `want`. Then we fill the slice with cases.
+Единственный новый синтаксис здесь — «анонимная структура» `areaTests`. Мы объявляем слайс структур через `[]struct` с двумя полями, `shape` и `want`, а потом заполняем его тестовыми случаями.
 
-We then iterate over them just like we do any other slice, using the struct fields to run our tests.
+Дальше мы перебираем их, как любой другой слайс, и прогоняем тесты по полям структуры.
 
-You can see how it would be very easy for a developer to introduce a new shape, implement `Area` and then add it to the test cases. In addition, if a bug is found with `Area` it is very easy to add a new test case to exercise it before fixing it.
+Видно, как легко разработчику добавить новую фигуру: реализовать `Area` и дописать её в тестовые случаи. А если в `Area` найдётся баг, очень просто сначала добавить тестовый случай, который его воспроизводит, а уже потом чинить.
 
-Table driven tests can be a great item in your toolbox, but be sure that you have a need for the extra noise in the tests.
-They are a great fit when you wish to test various implementations of an interface, or if the data being passed in to a function has lots of different requirements that need testing.
+Табличные тесты — отличный инструмент, но убедитесь, что лишний шум в тестах действительно оправдан.
+Они особенно хороши, когда нужно проверить разные реализации интерфейса или когда у входных данных функции много разных требований, которые надо протестировать.
 
-Let's demonstrate all this by adding another shape and testing it; a triangle.
+Давайте покажем всё это в деле: добавим ещё одну фигуру — треугольник — и протестируем её.
 
-## Write the test first
+## Сначала пишем тест
 
-Adding a new test for our new shape is very easy. Just add `{Triangle{12, 6}, 36.0},` to our list.
+Добавить тест для новой фигуры очень просто. Достаточно дописать в список `{Triangle{12, 6}, 36.0},`.
 
 ```go
 func TestArea(t *testing.T) {
@@ -472,15 +472,15 @@ func TestArea(t *testing.T) {
 }
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
-Remember, keep trying to run the test and let the compiler guide you toward a solution.
+Помните: продолжайте запускать тест, и пусть компилятор подсказывает вам путь к решению.
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
 `./shapes_test.go:25:4: undefined: Triangle`
 
-We have not defined `Triangle` yet
+`Triangle` мы ещё не объявили
 
 ```go
 type Triangle struct {
@@ -489,14 +489,14 @@ type Triangle struct {
 }
 ```
 
-Try again
+Пробуем снова
 
 ```text
 ./shapes_test.go:25:8: cannot use Triangle literal (type Triangle) as type Shape in field value:
     Triangle does not implement Shape (missing Area method)
 ```
 
-It's telling us we cannot use a `Triangle` as a shape because it does not have an `Area()` method, so add an empty implementation to get the test working
+Компилятор говорит, что `Triangle` нельзя использовать как фигуру: у него нет метода `Area()`. Добавим пустую реализацию, чтобы тест заработал
 
 ```go
 func (t Triangle) Area() float64 {
@@ -504,11 +504,11 @@ func (t Triangle) Area() float64 {
 }
 ```
 
-Finally the code compiles and we get our error
+Наконец код компилируется, и мы видим ошибку
 
 `shapes_test.go:31: got 0.00 want 36.00`
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func (t Triangle) Area() float64 {
@@ -516,13 +516,13 @@ func (t Triangle) Area() float64 {
 }
 ```
 
-And our tests pass!
+И тесты проходят!
 
-## Refactor
+## Рефакторинг
 
-Again, the implementation is fine but our tests could do with some improvement.
+Реализация опять в порядке, а вот тесты можно улучшить.
 
-When you scan this
+Когда пробегаете глазами вот это
 
 ```
 {Rectangle{12, 6}, 72.0},
@@ -530,11 +530,11 @@ When you scan this
 {Triangle{12, 6}, 36.0},
 ```
 
-It's not immediately clear what all the numbers represent and you should be aiming for your tests to be easily understood.
+не сразу понятно, что значат все эти числа. А тесты должны читаться легко.
 
-So far you've only been shown syntax for creating instances of structs `MyStruct{val1, val2}` but you can optionally name the fields.
+Пока мы показали только один способ создавать экземпляры структур — `MyStruct{val1, val2}`. Но поля можно и назвать явно.
 
-Let's see what it looks like
+Посмотрим, как это выглядит
 
 ```
         {shape: Rectangle{Width: 12, Height: 6}, want: 72.0},
@@ -542,30 +542,30 @@ Let's see what it looks like
         {shape: Triangle{Base: 12, Height: 6}, want: 36.0},
 ```
 
-In [Test-Driven Development by Example](https://g.co/kgs/yCzDLF) Kent Beck refactors some tests to a point and asserts:
+В книге [Test-Driven Development by Example](https://g.co/kgs/yCzDLF) Кент Бек доводит рефакторинг тестов до определённого момента и заключает:
 
-> The test speaks to us more clearly, as if it were an assertion of truth, **not a sequence of operations**
+> Тест говорит с нами яснее, как будто это утверждение истины, **а не последовательность операций**
 
-\(emphasis in the quote is mine\)
+\(выделение в цитате моё\)
 
-Now our tests - rather, the list of test cases - make assertions of truth about shapes and their areas.
+Теперь наши тесты — точнее, список тестовых случаев — утверждают истину о фигурах и их площадях.
 
-## Make sure your test output is helpful
+## Сделайте вывод тестов полезным
 
-Remember earlier when we were implementing `Triangle` and we had the failing test? It printed `shapes_test.go:31: got 0.00 want 36.00`.
+Помните, как мы реализовывали `Triangle` и тест падал? Он печатал `shapes_test.go:31: got 0.00 want 36.00`.
 
-We knew this was in relation to `Triangle` because we were just working with it.
-But what if a bug slipped in to the system in one of 20 cases in the table?
-How would a developer know which case failed?
-This is not a great experience for the developer, they will have to manually look through the cases to find out which case actually failed.
+Мы знали, что речь о `Triangle`, — мы как раз с ним и работали.
+А если баг пролезет в один из 20 случаев в таблице?
+Как разработчику понять, какой из них упал?
+Удовольствие так себе: придётся вручную просматривать случаи, чтобы найти тот, что упал.
 
-We can change our error message into `%#v got %g want %g`. The `%#v` format string will print out our struct with the values in its field, so the developer can see at a glance the properties that are being tested.
+Можно поменять сообщение об ошибке на `%#v got %g want %g`. Формат `%#v` выведет структуру со значениями её полей, и разработчик сразу увидит, какие свойства проверяются.
 
-To increase the readability of our test cases further, we can rename the `want` field into something more descriptive like `hasArea`.
+Чтобы тестовые случаи читались ещё лучше, переименуем поле `want` во что-то более говорящее, например `hasArea`.
 
-One final tip with table driven tests is to use `t.Run` and to name the test cases.
+И последний совет по табличным тестам: используйте `t.Run` и давайте тестовым случаям имена.
 
-By wrapping each case in a `t.Run` you will have clearer test output on failures as it will print the name of the case
+Если обернуть каждый случай в `t.Run`, при падении вывод станет понятнее: в нём будет имя случая
 
 ```text
 --- FAIL: TestArea (0.00s)
@@ -573,9 +573,9 @@ By wrapping each case in a `t.Run` you will have clearer test output on failures
         shapes_test.go:33: main.Rectangle{Width:12, Height:6} got 72.00 want 72.10
 ```
 
-And you can run specific tests within your table with `go test -run TestArea/Rectangle`.
+А ещё можно запускать отдельные тесты из таблицы: `go test -run TestArea/Rectangle`.
 
-Here is our final test code which captures this
+Вот итоговый код теста, в котором всё это учтено
 
 ```go
 func TestArea(t *testing.T) {
@@ -604,17 +604,17 @@ func TestArea(t *testing.T) {
 }
 ```
 
-## Wrapping up
+## Подводим итоги
 
-This was more TDD practice, iterating over our solutions to basic mathematic problems and learning new language features motivated by our tests.
+Мы ещё попрактиковались в TDD: шаг за шагом решали простые математические задачки и по подсказкам тестов изучали новые возможности языка.
 
-* Declaring structs to create your own data types which lets you bundle related data together and make the intent of your code clearer
-* Declaring interfaces so you can define functions that can be used by different types \([ad hoc polymorphism](https://en.wikipedia.org/wiki/Ad_hoc_polymorphism)\)
-* Adding methods so you can add functionality to your data types and so you can implement interfaces
-* Table driven tests to make your assertions clearer and your test suites easier to extend & maintain
+* Объявляли структуры, чтобы создавать собственные типы данных: они собирают вместе связанные данные и делают намерение кода яснее
+* Объявляли интерфейсы, чтобы писать функции, которые работают с разными типами \([ad hoc полиморфизм](https://en.wikipedia.org/wiki/Ad_hoc_polymorphism)\)
+* Добавляли методы, чтобы наделять типы данных поведением и реализовывать интерфейсы
+* Писали табличные тесты, чтобы проверки читались яснее, а тестовые наборы было проще расширять и поддерживать
 
-This was an important chapter because we are now starting to define our own types. In statically typed languages like Go, being able to design your own types is essential for building software that is easy to understand, to piece together and to test.
+Это важная глава: мы начали объявлять собственные типы. В статически типизированных языках вроде Go умение проектировать свои типы необходимо, чтобы писать программы, которые легко понимать, собирать из частей и тестировать.
 
-Interfaces are a great tool for hiding complexity away from other parts of the system. In our case our test helper _code_ did not need to know the exact shape it was asserting on, only how to "ask" for its area.
+Интерфейсы — отличный способ спрятать сложность от остальных частей системы. В нашем случае _коду_ хелпера не нужно было знать, какую именно фигуру он проверяет, — только как «спросить» у неё площадь.
 
-As you become more familiar with Go you will start to see the real strength of interfaces and the standard library. You'll learn about interfaces defined in the standard library that are used _everywhere_ and by implementing them against your own types, you can very quickly re-use a lot of great functionality.
+Чем лучше вы будете знать Go, тем яснее увидите настоящую силу интерфейсов и стандартной библиотеки. Вы узнаете об интерфейсах из стандартной библиотеки, которые используются _повсюду_. Реализуйте их для своих типов — и сразу сможете переиспользовать кучу отличной функциональности.

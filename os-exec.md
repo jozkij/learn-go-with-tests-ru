@@ -1,23 +1,23 @@
 # OS Exec
 
-**[You can find all the code here](https://github.com/quii/learn-go-with-tests/tree/main/q-and-a/os-exec)**
+**[Весь код можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/q-and-a/os-exec)**
 
-[keith6014](https://www.reddit.com/user/keith6014) asks on [reddit](https://www.reddit.com/r/golang/comments/aaz8ji/testdata_and_function_setup_help/)
+[keith6014](https://www.reddit.com/user/keith6014) спрашивает на [reddit](https://www.reddit.com/r/golang/comments/aaz8ji/testdata_and_function_setup_help/)
 
-> I am executing a command using os/exec.Command() which generated XML data. The command will be executed in a function called GetData().
+> Я запускаю команду через os/exec.Command(), и она генерирует XML. Команда выполняется в функции GetData().
 
-> In order to test GetData(), I have some testdata which I created.
+> Чтобы протестировать GetData(), я подготовил тестовые данные.
 
-> In my _test.go I have a TestGetData which calls GetData() but that will use os.exec, instead I would like for it to use my testdata.
+> В моём _test.go есть TestGetData, который вызывает GetData(), но та использует os.exec, а мне хотелось бы, чтобы она брала мои тестовые данные.
 
-> What is a good way to achieve this? When calling GetData should I have a "test" flag mode so it will read a file ie GetData(mode string)?
+> Как это лучше сделать? Добавить в GetData флаг «тестового режима», чтобы она читала файл, то есть GetData(mode string)?
 
-A few things
+Несколько соображений
 
-- When something is difficult to test, it's often due to the separation of concerns not being quite right
-- Don't add "test modes" into your code, instead use [Dependency Injection](./dependency-injection.md) so that you can model your dependencies and separate concerns.
+- Если что-то трудно тестировать, чаще всего обязанности в коде разделены не совсем удачно
+- Не добавляйте в код «тестовые режимы». Вместо этого используйте [внедрение зависимостей](./dependency-injection.md): так можно смоделировать зависимости и разделить обязанности.
 
-I have taken the liberty of guessing what the code might look like
+Я позволил себе предположить, как может выглядеть этот код
 
 ```go
 type Payload struct {
@@ -40,12 +40,12 @@ func GetData() string {
 }
 ```
 
-- It uses `exec.Command` which allows you to execute an external command to the process
-- We capture the output in `cmd.StdoutPipe` which returns us a `io.ReadCloser` (this will become important)
-- The rest of the code is more or less copy and pasted from the [excellent documentation](https://golang.org/pkg/os/exec/#example_Cmd_StdoutPipe).
-    - We capture any output from stdout into an `io.ReadCloser` and then we `Start` the command and then wait for all the data to be read by calling `Wait`. In between those two calls we decode the data into our `Payload` struct.
+- Он использует `exec.Command`, чтобы запустить внешнюю команду из процесса
+- Вывод мы получаем через `cmd.StdoutPipe`, который возвращает `io.ReadCloser` (это нам ещё пригодится)
+- Остальной код более-менее скопирован из [отличной документации](https://golang.org/pkg/os/exec/#example_Cmd_StdoutPipe).
+    - Весь вывод из stdout мы ловим в `io.ReadCloser`, затем запускаем команду через `Start` и ждём, пока все данные будут прочитаны, вызвав `Wait`. Между этими двумя вызовами декодируем данные в нашу структуру `Payload`.
 
-Here is what is contained inside `msg.xml`
+Вот что лежит в `msg.xml`
 
 ```xml
 <payload>
@@ -53,7 +53,7 @@ Here is what is contained inside `msg.xml`
 </payload>
 ```
 
-I wrote a simple test to show it in action
+Я написал простой тест, чтобы показать всё это в деле
 
 ```go
 func TestGetData(t *testing.T) {
@@ -66,22 +66,22 @@ func TestGetData(t *testing.T) {
 }
 ```
 
-## Testable code
+## Тестируемый код
 
-Testable code is decoupled and single purpose. To me it feels like there are two main concerns for this code
+Тестируемый код слабо связан и решает одну задачу. Как мне кажется, у этого кода две основные обязанности
 
-1. Retrieving the raw XML data
-2. Decoding the XML data and applying our business logic (in this case `strings.ToUpper` on the `<message>`)
+1. Получить сырые XML-данные
+2. Декодировать XML и применить бизнес-логику (у нас это `strings.ToUpper` для `<message>`)
 
-The first part is just copying the example from the standard lib.
+Первая часть — просто пример, скопированный из стандартной библиотеки.
 
-The second part is where we have our business logic and by looking at the code we can see where the "seam" in our logic starts; it's where we get our `io.ReadCloser`. We can use this existing abstraction to separate concerns and make our code testable.
+Во второй части живёт бизнес-логика, и, глядя на код, видно, где проходит «шов»: там, где мы получаем `io.ReadCloser`. Этой готовой абстракцией и воспользуемся, чтобы разделить обязанности и сделать код тестируемым.
 
-**The problem with GetData is the business logic is coupled with the means of getting the XML. To make our design better we need to decouple them**
+**Проблема GetData в том, что бизнес-логика сцеплена со способом получения XML. Чтобы улучшить дизайн, их нужно развязать**
 
-Our `TestGetData` can act as our integration test between our two concerns so we'll keep hold of that to make sure it keeps working.
+`TestGetData` может служить интеграционным тестом для обеих частей, так что оставим его — пусть следит, что всё по-прежнему работает.
 
-Here is what the newly separated code looks like
+Вот как выглядит код после разделения
 
 ```go
 type Payload struct {
@@ -115,7 +115,7 @@ func TestGetDataIntegration(t *testing.T) {
 }
 ```
 
-Now that `GetData` takes its input from just an `io.Reader` we have made it testable and it is no longer concerned how the data is retrieved; people can re-use the function with anything that returns an `io.Reader` (which is extremely common). For example we could start fetching the XML from a URL instead of the command line.
+Теперь `GetData` получает данные просто из `io.Reader`. Функцию стало можно тестировать, и ей больше нет дела до того, откуда берутся данные. Её можно переиспользовать с чем угодно, что возвращает `io.Reader` (а таких вещей очень много). Например, мы могли бы брать XML не из командной строки, а по URL.
 
 ```go
 func TestGetData(t *testing.T) {
@@ -134,6 +134,6 @@ func TestGetData(t *testing.T) {
 
 ```
 
-Here is an example of a unit test for `GetData`.
+Вот пример юнит-теста для `GetData`.
 
-By separating the concerns and using existing abstractions within Go testing our important business logic is a breeze.
+Мы разделили обязанности, воспользовались готовыми абстракциями Go — и тестировать важную бизнес-логику стало проще простого.

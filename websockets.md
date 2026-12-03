@@ -1,47 +1,47 @@
 # WebSockets
 
-[**You can find all the code for this chapter here**](https://github.com/quii/learn-go-with-tests/tree/main/websockets)
+[**Весь код этой главы можно найти здесь**](https://github.com/quii/learn-go-with-tests/tree/main/websockets)
 
-In this chapter we'll learn how to use WebSockets to improve our application.
+В этой главе мы научимся пользоваться WebSockets, чтобы улучшить наше приложение.
 
-## Project recap
+## Что у нас уже есть
 
-We have two applications in our poker codebase
+В кодовой базе нашего покера два приложения
 
-* _Command line app_. Prompts the user to enter the number of players in a game. From then on informs the players of what the "blind bet" value is, which increases over time. At any point a user can enter `"{Playername} wins"` to finish the game and record the victor in a store.
-* _Web app_. Allows users to record winners of games and displays a league table. Shares the same store as the command line app.
+* _Консольное приложение_. Просит пользователя ввести число игроков в игре. Дальше оно сообщает игрокам текущий размер блайнда (обязательной ставки), который со временем растёт. В любой момент пользователь может ввести `"{Playername} wins"`, чтобы закончить игру и записать победителя в хранилище.
+* _Веб-приложение_. Позволяет записывать победителей игр и показывает таблицу лиги. Пользуется тем же хранилищем, что и консольное приложение.
 
-## Next steps
+## Что дальше
 
-The product owner is thrilled with the command line application but would prefer it if we could bring that functionality to the browser. She imagines a web page with a text box that allows the user to enter the number of players and when they submit the form the page displays the blind value and automatically updates it when appropriate. Like the command line application the user can declare the winner and it'll get saved in the database.
+Продакт-оунер в восторге от консольного приложения, но хочет перенести эту функциональность в браузер. Она представляет себе веб-страницу с текстовым полем, куда пользователь вводит число игроков. Когда он отправляет форму, страница показывает размер блайнда и сама обновляет его, когда приходит время. Как и в консольном приложении, пользователь может объявить победителя, и тот сохранится в базе данных.
 
-On the face of it, it sounds quite simple but as always we must emphasise taking an _iterative_ approach to writing software.
+На первый взгляд звучит довольно просто, но, как всегда, мы делаем упор на _итеративный_ подход к разработке.
 
-First we will need to serve HTML. So far all of our HTTP endpoints have returned either plaintext or JSON. We _could_ use the same techniques we know (as they're all ultimately strings) but we can also use the [html/template](https://golang.org/pkg/html/template/) package for a cleaner solution.
+Сначала нужно научиться отдавать HTML. До сих пор все наши HTTP-эндпоинты возвращали либо простой текст, либо JSON. _Можно_ было бы обойтись уже знакомыми приёмами (в конце концов, это всё строки), но для более чистого решения есть пакет [html/template](https://golang.org/pkg/html/template/).
 
-We also need to be able to asynchronously send messages to the user saying `The blind is now *y*` without having to refresh the browser. We can use [WebSockets](https://en.wikipedia.org/wiki/WebSocket) to facilitate this.
+Ещё нам нужно асинхронно отправлять пользователю сообщения вида `The blind is now *y*`, не перезагружая страницу. Для этого пригодятся [WebSockets](https://en.wikipedia.org/wiki/WebSocket).
 
-> WebSocket is a computer communications protocol, providing full-duplex communication channels over a single TCP connection
+> WebSocket — это протокол связи, который обеспечивает полнодуплексный канал обмена данными поверх одного TCP-соединения
 
-Given we are taking on a number of techniques it's even more important we do the smallest amount of useful work possible first and then iterate.
+Раз уж мы берёмся сразу за несколько технологий, тем важнее сначала сделать минимальный полезный кусок работы, а потом двигаться итерациями.
 
-For that reason the first thing we'll do is create a web page with a form for the user to record a winner. Rather than using a plain form, we will use WebSockets to send that data to our server for it to record.
+Поэтому первым делом мы сделаем веб-страницу с формой, через которую пользователь записывает победителя. Только вместо обычной отправки формы мы передадим данные на сервер через WebSocket, а сервер их сохранит.
 
-After that we'll work on the blind alerts by which point we will have a bit of infrastructure code set up.
+После этого займёмся оповещениями о блайндах — к тому моменту у нас уже будет готова кое-какая инфраструктура.
 
-### What about tests for the JavaScript ?
+### А как же тесты для JavaScript?
 
-There will be some JavaScript written to do this but I won't go in to writing tests.
+Для этого придётся написать немного JavaScript, но тесты к нему я писать не буду.
 
-It is of course possible but for the sake of brevity I won't be including any explanations for it.
+Конечно, это возможно, но чтобы не раздувать главу, объяснять я это не стану.
 
-Sorry folks. Lobby O'Reilly to pay me to make a "Learn JavaScript with tests".
+Извините, друзья. Уговорите O'Reilly заплатить мне за «Learn JavaScript with tests».
 
-## Write the test first
+## Сначала пишем тест
 
-First thing we need to do is serve up some HTML to users when they hit `/game`.
+Первым делом нужно отдавать пользователям HTML, когда они заходят на `/game`.
 
-Here's a reminder of the pertinent code in our web server
+Напомню, как выглядит нужная часть кода нашего веб-сервера
 
 ```go
 type PlayerServer struct {
@@ -66,7 +66,7 @@ func NewPlayerServer(store PlayerStore) *PlayerServer {
 }
 ```
 
-The _easiest_ thing we can do for now is check when we `GET /game` that we get a `200`.
+_Самое простое_, что можно сделать сейчас, — проверить, что на `GET /game` возвращается `200`.
 
 ```go
 func TestGame(t *testing.T) {
@@ -83,7 +83,7 @@ func TestGame(t *testing.T) {
 }
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 --- FAIL: TestGame (0.00s)
@@ -92,17 +92,17 @@ func TestGame(t *testing.T) {
     	server_test.go:109: did not get correct status, got 404, want 200
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Our server has a router setup so it's relatively easy to fix.
+Роутер у сервера уже настроен, так что исправить это довольно легко.
 
-To our router add
+Добавим в роутер
 
 ```go
 router.Handle("/game", http.HandlerFunc(p.game))
 ```
 
-And then write the `game` method
+А затем напишем метод `game`
 
 ```go
 func (p *PlayerServer) game(w http.ResponseWriter, r *http.Request) {
@@ -110,11 +110,11 @@ func (p *PlayerServer) game(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-The server code is already fine due to us slotting in more code into the existing well-factored code very easily.
+Код сервера и так в порядке: новый код легко встал в уже хорошо структурированный.
 
-We can tidy up the test a little by adding a test helper function `newGameRequest` to make the request to `/game`. Try writing this yourself.
+Тест можно немного прибрать, добавив хелпер `newGameRequest`, который делает запрос к `/game`. Попробуйте написать его сами.
 
 ```go
 func TestGame(t *testing.T) {
@@ -131,9 +131,9 @@ func TestGame(t *testing.T) {
 }
 ```
 
-You'll also notice I changed `assertStatus` to accept `response` rather than `response.Code` as I feel it reads better.
+Вы, наверное, заметили, что я поменял `assertStatus`: теперь он принимает `response`, а не `response.Code`. Мне кажется, так читается лучше.
 
-Now we need to make the endpoint return some HTML, here it is
+Теперь эндпоинт должен возвращать HTML. Вот он
 
 ```html
 <!DOCTYPE html>
@@ -167,27 +167,27 @@ Now we need to make the endpoint return some HTML, here it is
 </html>
 ```
 
-We have a very simple web page
+У нас очень простая веб-страница
 
-* A text input for the user to enter the winner into
-* A button they can click to declare the winner.
-* Some JavaScript to open a WebSocket connection to our server and handle the submit button being pressed
+* текстовое поле, куда пользователь вводит победителя;
+* кнопка, которой он объявляет победителя;
+* немного JavaScript, который открывает WebSocket-соединение с сервером и обрабатывает нажатие кнопки отправки.
 
-`WebSocket` is built into most modern browsers so we don't need to worry about bringing in any libraries. The web page won't work for older browsers, but we're ok with that for this scenario.
+`WebSocket` встроен в большинство современных браузеров, так что никакие библиотеки подключать не нужно. В старых браузерах страница работать не будет, но в нашем случае это нормально.
 
-### How do we test we return the correct markup?
+### Как проверить, что мы возвращаем правильную разметку?
 
-There are a few ways. As has been emphasised throughout the book, it is important that the tests you write have sufficient value to justify the cost.
+Способов несколько. Как мы не раз повторяли в этой книге, важно, чтобы польза от тестов оправдывала их стоимость.
 
-1. Write a browser based test, using something like Selenium. These tests are the most "realistic" of all approaches because they start an actual web browser of some kind and simulates a user interacting with it. These tests can give you a lot of confidence your system works but are more difficult to write than unit tests and much slower to run. For the purposes of our product this is overkill.
-2. Do an exact string match. This _can_ be ok but these kind of tests end up being very brittle. The moment someone changes the markup you will have a test failing when in practice nothing has _actually broken_.
-3. Check we call the correct template. We will be using a templating library from the standard lib to serve the HTML (discussed shortly) and we could inject in the _thing_ to generate the HTML and spy on its call to check we're doing it right. This would have an impact on our code's design but doesn't actually test a great deal; other than we're calling it with the correct template file. Given we will only have the one template in our project the chance of failure here seems low.
+1. Написать браузерный тест, например на Selenium. Такие тесты самые «реалистичные»: они запускают настоящий браузер и имитируют действия пользователя. Они дают много уверенности, что система работает, но писать их сложнее, чем юнит-тесты, а работают они гораздо медленнее. Для нашего продукта это перебор.
+2. Сравнивать строку целиком. Это _может_ сработать, но такие тесты получаются очень хрупкими. Стоит кому-нибудь поменять разметку — и тест падает, хотя на деле _ничего не сломалось_.
+3. Проверять, что мы вызываем правильный шаблон. Для HTML мы возьмём библиотеку шаблонов из стандартной библиотеки (о ней чуть ниже). Можно внедрить _нечто_, что генерирует HTML, и шпионить за его вызовами, чтобы убедиться, что всё делаем правильно. Это повлияет на дизайн кода, а проверит не так уж много — разве что то, что мы передаём правильный файл шаблона. Шаблон в проекте будет всего один, так что вероятность ошибки здесь невелика.
 
-So in the book "Learn Go with Tests" for the first time, we're not going to write a test.
+Так что впервые в книге «Learn Go with Tests» мы не будем писать тест.
 
-Put the markup in a file called `game.html`
+Положите разметку в файл `game.html`
 
-Next change the endpoint we just wrote to the following
+Затем поменяйте только что написанный эндпоинт вот так
 
 ```go
 func (p *PlayerServer) game(w http.ResponseWriter, r *http.Request) {
@@ -202,23 +202,23 @@ func (p *PlayerServer) game(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-[`html/template`](https://golang.org/pkg/html/template/) is a Go package for creating HTML. In our case we call `template.ParseFiles`, giving the path of our html file. Assuming there is no error you can then `Execute` the template, which writes it to an `io.Writer`. In our case we want it to `Write` to the internet, so we give it our `http.ResponseWriter`.
+[`html/template`](https://golang.org/pkg/html/template/) — это пакет Go для генерации HTML. Мы вызываем `template.ParseFiles` и передаём путь к html-файлу. Если ошибки нет, шаблон можно выполнить через `Execute` — он запишет результат в `io.Writer`. Мы хотим, чтобы он записал (`Write`) его в интернет, поэтому передаём наш `http.ResponseWriter`.
 
-As we have not written a test, it would be prudent to manually test our web server just to make sure things are working as we'd hope. Go to `cmd/webserver` and run the `main.go` file. Visit `http://localhost:5000/game`.
+Раз теста мы не написали, разумно проверить веб-сервер вручную и убедиться, что всё работает, как задумано. Перейдите в `cmd/webserver` и запустите файл `main.go`. Откройте `http://localhost:5000/game`.
 
-You _should_ have got an error about not being able to find the template. You can either change the path to be relative to your folder, or you can have a copy of the `game.html` in the `cmd/webserver` directory. I chose to create a symlink (`ln -s ../../game.html game.html`) to the file inside the root of the project so if I make changes they are reflected when running the server.
+Вы _должны_ получить ошибку: шаблон не найден. Можно поменять путь, чтобы он был относительным для вашей папки, а можно положить копию `game.html` в директорию `cmd/webserver`. Я сделал симлинк (`ln -s ../../game.html game.html`) на файл в корне проекта: так мои правки сразу видны при запуске сервера.
 
-If you make this change and run again you should see our UI.
+Сделайте это, запустите снова — и увидите наш интерфейс.
 
-Now we need to test that when we get a string over a WebSocket connection to our server that we declare it as a winner of a game.
+Теперь нужно проверить, что когда сервер получает строку через WebSocket-соединение, он объявляет её победителем игры.
 
-## Write the test first
+## Сначала пишем тест
 
-For the first time we are going to use an external library so that we can work with WebSockets.
+Впервые мы подключим внешнюю библиотеку — чтобы работать с WebSockets.
 
-Run `go get github.com/gorilla/websocket`
+Выполните `go get github.com/gorilla/websocket`
 
-This will fetch the code for the excellent [Gorilla WebSocket](https://github.com/gorilla/websocket) library. Now we can update our tests for our new requirement.
+Эта команда скачает код отличной библиотеки [Gorilla WebSocket](https://github.com/gorilla/websocket). Теперь можно обновить тесты под новое требование.
 
 ```go
 t.Run("when we get a message over a websocket it is a winner of a game", func(t *testing.T) {
@@ -243,17 +243,17 @@ t.Run("when we get a message over a websocket it is a winner of a game", func(t 
 })
 ```
 
-Make sure that you have an import for the `websocket` library. My IDE automatically did it for me, so should yours.
+Не забудьте импортировать библиотеку `websocket`. Моя IDE сделала это сама, ваша тоже должна.
 
-To test what happens from the browser we have to open up our own WebSocket connection and write to it.
+Чтобы проверить, что происходит со стороны браузера, нам нужно самим открыть WebSocket-соединение и что-нибудь в него записать.
 
-Our previous tests around our server just called methods on our server but now we need to have a persistent connection to our server. To do that we use `httptest.NewServer` which takes a `http.Handler` and will spin it up and listen for connections.
+Раньше тесты сервера просто вызывали его методы, а теперь нам нужно постоянное соединение с сервером. Для этого есть `httptest.NewServer`: он принимает `http.Handler`, запускает его и слушает входящие соединения.
 
-Using `websocket.DefaultDialer.Dial` we try to dial in to our server and then we'll try and send a message with our `winner`.
+Через `websocket.DefaultDialer.Dial` мы пытаемся подключиться к серверу, а затем отправить сообщение с нашим `winner`.
 
-Finally, we assert on the player store to check the winner was recorded.
+Наконец, проверяем хранилище игроков: записан ли победитель.
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 === RUN   TestGame/when_we_get_a_message_over_a_websocket_it_is_a_winner_of_a_game
@@ -261,17 +261,17 @@ Finally, we assert on the player store to check the winner was recorded.
         server_test.go:124: could not open a ws connection on ws://127.0.0.1:55838/ws websocket: bad handshake
 ```
 
-We have not changed our server to accept WebSocket connections on `/ws` so we're not shaking hands yet.
+Мы ещё не научили сервер принимать WebSocket-соединения на `/ws`, так что рукопожатия не выходит.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Add another listing to our router
+Добавим в роутер ещё один маршрут
 
 ```go
 router.Handle("/ws", http.HandlerFunc(p.webSocket))
 ```
 
-Then add our new `webSocket` handler
+Затем добавим новый обработчик `webSocket`
 
 ```go
 func (p *PlayerServer) webSocket(w http.ResponseWriter, r *http.Request) {
@@ -283,7 +283,7 @@ func (p *PlayerServer) webSocket(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-To accept a WebSocket connection we `Upgrade` the request. If you now re-run the test you should move on to the next error.
+Чтобы принять WebSocket-соединение, мы делаем `Upgrade` запроса. Если теперь перезапустить тест, получим следующую ошибку.
 
 ```
 === RUN   TestGame/when_we_get_a_message_over_a_websocket_it_is_a_winner_of_a_game
@@ -291,7 +291,7 @@ To accept a WebSocket connection we `Upgrade` the request. If you now re-run the
         server_test.go:132: got 0 calls to RecordWin want 1
 ```
 
-Now that we have a connection opened, we'll want to listen for a message and then record it as the winner.
+Соединение открыто, теперь нужно дождаться сообщения и записать его как победителя.
 
 ```go
 func (p *PlayerServer) webSocket(w http.ResponseWriter, r *http.Request) {
@@ -305,30 +305,30 @@ func (p *PlayerServer) webSocket(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-(Yes, we're ignoring a lot of errors right now!)
+(Да, сейчас мы игнорируем кучу ошибок!)
 
-`conn.ReadMessage()` blocks on waiting for a message on the connection. Once we get one we use it to `RecordWin`. This would finally close the WebSocket connection.
+`conn.ReadMessage()` блокируется, пока в соединение не придёт сообщение. Как только оно пришло, передаём его в `RecordWin`. После этого WebSocket-соединение закроется.
 
-If you try and run the test, it's still failing.
+Если запустить тест, он всё ещё падает.
 
-The issue is timing. There is a delay between our WebSocket connection reading the message and recording the win and our test finishes before it happens. You can test this by putting a short `time.Sleep` before the final assertion.
+Дело во времени. Между тем, как WebSocket-соединение прочитает сообщение, и тем, как запишется победа, проходит какое-то время, а тест заканчивается раньше. Это легко проверить, поставив короткий `time.Sleep` перед последней проверкой.
 
-Let's go with that for now but acknowledge that putting in arbitrary sleeps into tests **is very bad practice**.
+Пока так и оставим, но признаем: вставлять в тесты произвольные паузы — **очень плохая практика**.
 
 ```go
 time.Sleep(10 * time.Millisecond)
 AssertPlayerWin(t, store, winner)
 ```
 
-## Refactor
+## Рефакторинг
 
-We committed many sins to make this test work both in the server code and the test code but remember this is the easiest way for us to work.
+Чтобы тест заработал, мы нагрешили и в коде сервера, и в коде теста. Но помните: так нам проще всего работать.
 
-We have nasty, horrible, _working_ software backed by a test, so now we are free to make it nice and know we won't break anything accidentally.
+У нас есть мерзкий, ужасный, но _работающий_ софт, прикрытый тестом. Теперь можно спокойно наводить красоту, зная, что мы случайно ничего не сломаем.
 
-Let's start with the server code.
+Начнём с кода сервера.
 
-We can move the `upgrader` to a private value inside our package because we don't need to redeclare it on every WebSocket connection request
+`upgrader` можно сделать неэкспортируемой переменной пакета: незачем заново объявлять его на каждый запрос WebSocket-соединения
 
 ```go
 var wsUpgrader = websocket.Upgrader{
@@ -343,9 +343,9 @@ func (p *PlayerServer) webSocket(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Our call to `template.ParseFiles("game.html")` will run on every `GET /game` which means we'll go to the file system on every request even though we have no need to re-parse the template. Let's refactor our code so that we parse the template once in `NewPlayerServer` instead. We'll have to make it so this function can now return an error in case we have problems fetching the template from disk or parsing it.
+Вызов `template.ParseFiles("game.html")` выполняется на каждый `GET /game`, то есть на каждый запрос мы лезем в файловую систему, хотя заново разбирать шаблон незачем. Отрефакторим код, чтобы шаблон разбирался один раз в `NewPlayerServer`. Для этого функции придётся возвращать ошибку — на случай, если не получится прочитать шаблон с диска или разобрать его.
 
-Here's the relevant changes to `PlayerServer`
+Вот нужные изменения в `PlayerServer`
 
 ```go
 type PlayerServer struct {
@@ -384,9 +384,9 @@ func (p *PlayerServer) game(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-By changing the signature of `NewPlayerServer` we now have compilation problems. Try and fix them yourself or refer to the source code if you struggle.
+Мы поменяли сигнатуру `NewPlayerServer`, и появились ошибки компиляции. Попробуйте исправить их сами, а если не выйдет — загляните в исходный код.
 
-For the test code I made a helper called `mustMakePlayerServer(t *testing.T, store PlayerStore) *PlayerServer` so that I could hide the error noise away from the tests.
+Для тестов я сделал хелпер `mustMakePlayerServer(t *testing.T, store PlayerStore) *PlayerServer`, чтобы спрятать из тестов шум обработки ошибок.
 
 ```go
 func mustMakePlayerServer(t *testing.T, store PlayerStore) *PlayerServer {
@@ -398,7 +398,7 @@ func mustMakePlayerServer(t *testing.T, store PlayerStore) *PlayerServer {
 }
 ```
 
-Similarly, I created another helper `mustDialWS` so that I could hide nasty error noise when creating the WebSocket connection.
+Точно так же я сделал хелпер `mustDialWS`, чтобы спрятать неприятный шум ошибок при создании WebSocket-соединения.
 
 ```go
 func mustDialWS(t *testing.T, url string) *websocket.Conn {
@@ -412,7 +412,7 @@ func mustDialWS(t *testing.T, url string) *websocket.Conn {
 }
 ```
 
-Finally, in our test code we can create a helper to tidy up sending messages
+И наконец, в тестах можно сделать хелпер, который приберёт отправку сообщений
 
 ```go
 func writeWSMessage(t testing.TB, conn *websocket.Conn, message string) {
@@ -423,11 +423,11 @@ func writeWSMessage(t testing.TB, conn *websocket.Conn, message string) {
 }
 ```
 
-Now the tests are passing try running the server and declare some winners in `/game`. You should see them recorded in `/league`. Remember that every time we get a winner we _close the connection_, you will need to refresh the page to open the connection again.
+Тесты проходят. Запустите сервер и объявите несколько победителей на `/game`. Они должны появиться на `/league`. Помните, что после каждого победителя мы _закрываем соединение_, поэтому, чтобы открыть его снова, страницу придётся обновить.
 
-We've made a trivial web form that lets users record the winner of a game. Let's iterate on it to make it so the user can start a game by providing a number of players and the server will push messages to the client informing them of what the blind value is as time passes.
+Мы сделали простенькую веб-форму, через которую можно записать победителя игры. Давайте доработаем её: пусть пользователь начинает игру, указывая число игроков, а сервер со временем присылает клиенту сообщения о текущем размере блайнда.
 
-First update `game.html` to update our client side code for the new requirements
+Сначала обновим клиентский код в `game.html` под новые требования
 
 ```html
 <!DOCTYPE html>
@@ -506,11 +506,11 @@ First update `game.html` to update our client side code for the new requirements
 </html>
 ```
 
-The main changes is bringing in a section to enter the number of players and a section to display the blind value. We have a little logic to show/hide the user interface depending on the stage of the game.
+Главное изменение — появились блок для ввода числа игроков и блок, где показывается размер блайнда. Есть немного логики, которая показывает и прячет части интерфейса в зависимости от стадии игры.
 
-Any message we receive via `conn.onmessage` we assume to be blind alerts and so we set the `blindContainer.innerText` accordingly.
+Все сообщения, которые приходят через `conn.onmessage`, мы считаем оповещениями о блайндах и записываем в `blindContainer.innerText`.
 
-How do we go about sending the blind alerts? In the previous chapter we introduced the idea of `Game` so our CLI code could call a `Game` and everything else would be taken care of including scheduling blind alerts. This turned out to be a good separation of concern.
+Как отправлять оповещения о блайндах? В прошлой главе мы ввели понятие `Game`: консольный код вызывает `Game`, а всё остальное, включая планирование оповещений о блайндах, берёт на себя она. Такое разделение ответственности оказалось удачным.
 
 ```go
 type Game interface {
@@ -519,9 +519,9 @@ type Game interface {
 }
 ```
 
-When the user was prompted in the CLI for number of players it would `Start` the game which would kick off the blind alerts and when the user declared the winner they would `Finish`. This is the same requirements we have now, just a different way of getting the inputs; so we should look to re-use this concept if we can.
+Когда консольное приложение спрашивало у пользователя число игроков, оно вызывало `Start`, и игра запускала оповещения о блайндах. А когда пользователь объявлял победителя, вызывалось `Finish`. Требования у нас сейчас те же, отличается только способ получения ввода. Так что по возможности стоит переиспользовать эту идею.
 
-Our "real" implementation of `Game` is `TexasHoldem`
+Наша «настоящая» реализация `Game` — это `TexasHoldem`
 
 ```go
 type TexasHoldem struct {
@@ -530,7 +530,7 @@ type TexasHoldem struct {
 }
 ```
 
-By sending in a `BlindAlerter` `TexasHoldem` can schedule blind alerts to be sent to _wherever_
+Благодаря тому, что в `TexasHoldem` передаётся `BlindAlerter`, он может планировать отправку оповещений о блайндах _куда угодно_
 
 ```go
 type BlindAlerter interface {
@@ -538,7 +538,7 @@ type BlindAlerter interface {
 }
 ```
 
-And as a reminder, here is our implementation of the `BlindAlerter` we use in the CLI.
+Напомню, вот реализация `BlindAlerter`, которой мы пользуемся в консольном приложении.
 
 ```go
 func StdOutAlerter(duration time.Duration, amount int) {
@@ -548,11 +548,11 @@ func StdOutAlerter(duration time.Duration, amount int) {
 }
 ```
 
-This works in CLI because we _always want to send the alerts to `os.Stdout`_ but this won't work for our web server. For every request we get a new `http.ResponseWriter` which we then upgrade to `*websocket.Conn`. So we can't know when constructing our dependencies where our alerts need to go.
+В консоли это работает, потому что оповещения мы _всегда отправляем в `os.Stdout`_. Но для веб-сервера так не выйдет. На каждый запрос мы получаем новый `http.ResponseWriter` и превращаем его в `*websocket.Conn`. Так что, собирая зависимости, мы не можем знать, куда должны уходить оповещения.
 
-For that reason we need to change `BlindAlerter.ScheduleAlertAt` so that it takes a destination for the alerts so that we can re-use it in our webserver.
+Поэтому нужно поменять `BlindAlerter.ScheduleAlertAt`, чтобы он принимал место назначения для оповещений. Тогда его можно будет переиспользовать в веб-сервере.
 
-Open `blind_alerter.go` and add the parameter to `io.Writer`
+Откройте `blind_alerter.go` и добавьте параметр типа `io.Writer`
 
 ```go
 type BlindAlerter interface {
@@ -566,7 +566,7 @@ func (a BlindAlerterFunc) ScheduleAlertAt(duration time.Duration, amount int, to
 }
 ```
 
-The idea of a `StdoutAlerter` doesn't fit our new model so just rename it to `Alerter`
+Понятие `StdoutAlerter` в новую модель не вписывается, так что просто переименуем его в `Alerter`
 
 ```go
 func Alerter(duration time.Duration, amount int, to io.Writer) {
@@ -576,11 +576,11 @@ func Alerter(duration time.Duration, amount int, to io.Writer) {
 }
 ```
 
-If you try and compile, it will fail in `TexasHoldem` because it is calling `ScheduleAlertAt` without a destination, to get things compiling again _for now_ hard-code it to `os.Stdout`.
+Если попробовать скомпилировать, ошибка будет в `TexasHoldem`: он вызывает `ScheduleAlertAt` без места назначения. Чтобы всё снова компилировалось, _пока_ захардкодим там `os.Stdout`.
 
-Try and run the tests and they will fail because `SpyBlindAlerter` no longer implements `BlindAlerter`, fix this by updating the signature of `ScheduleAlertAt`, run the tests and we should still be green.
+Запустите тесты — они упадут, потому что `SpyBlindAlerter` больше не реализует `BlindAlerter`. Исправьте сигнатуру `ScheduleAlertAt`, запустите тесты снова — всё должно остаться зелёным.
 
-It doesn't make any sense for `TexasHoldem` to know where to send blind alerts. Let's now update `Game` so that when you start a game you declare _where_ the alerts should go.
+`TexasHoldem` незачем знать, куда отправлять оповещения о блайндах. Давайте поменяем `Game`, чтобы при старте игры вы сами указывали, _куда_ должны уходить оповещения.
 
 ```go
 type Game interface {
@@ -589,19 +589,19 @@ type Game interface {
 }
 ```
 
-Let the compiler tell you what you need to fix. The change isn't so bad:
+Пусть компилятор подскажет, что исправить. Изменения не такие уж страшные:
 
-* Update `TexasHoldem` so it properly implements `Game`
-* In `CLI` when we start the game, pass in our `out` property (`cli.game.Start(numberOfPlayers, cli.out)`)
-* In `TexasHoldem`'s test i use `game.Start(5, io.Discard)` to fix the compilation problem and configure the alert output to be discarded
+* обновите `TexasHoldem`, чтобы он правильно реализовывал `Game`;
+* в `CLI` при старте игры передайте поле `out` (`cli.game.Start(numberOfPlayers, cli.out)`);
+* в тесте `TexasHoldem` я использую `game.Start(5, io.Discard)`: это исправляет ошибку компиляции и отправляет вывод оповещений в никуда.
 
-If you've got everything right, everything should be green! Now we can try and use `Game` within `Server`.
+Если вы всё сделали правильно, всё будет зелёным! Теперь попробуем использовать `Game` внутри `Server`.
 
-## Write the test first
+## Сначала пишем тест
 
-The requirements of `CLI` and `Server` are the same! It's just the delivery mechanism is different.
+Требования у `CLI` и `Server` одинаковые! Отличается только способ доставки.
 
-Let's take a look at our `CLI` test for inspiration.
+Давайте вдохновимся тестом `CLI`.
 
 ```go
 t.Run("start game with 3 players and finish game with 'Chris' as winner", func(t *testing.T) {
@@ -618,9 +618,9 @@ t.Run("start game with 3 players and finish game with 'Chris' as winner", func(t
 })
 ```
 
-It looks like we should be able to test drive out a similar outcome using `GameSpy`
+Кажется, с помощью `GameSpy` можно через TDD прийти к похожему результату
 
-Replace the old websocket test with the following
+Замените старый тест с WebSocket вот этим
 
 ```go
 t.Run("start a game with 3 players and declare Ruth the winner", func(t *testing.T) {
@@ -641,13 +641,13 @@ t.Run("start a game with 3 players and declare Ruth the winner", func(t *testing
 })
 ```
 
-* As discussed we create a spy `Game` and pass it into `mustMakePlayerServer` (be sure to update the helper to support this).
-* We then send the web socket messages for a game.
-* Finally we assert that the game is started and finished with what we expect.
+* Как мы и говорили, создаём шпиона `Game` и передаём его в `mustMakePlayerServer` (не забудьте научить хелпер его принимать).
+* Затем отправляем через WebSocket сообщения для игры.
+* Наконец, проверяем, что игра началась и закончилась с ожидаемыми значениями.
 
-## Try to run the test
+## Пробуем запустить тест
 
-You'll have a number of compilation errors around `mustMakePlayerServer` in other tests. Introduce an unexported variable `dummyGame` and use it through all the tests that aren't compiling
+В других тестах появится несколько ошибок компиляции вокруг `mustMakePlayerServer`. Заведите неэкспортируемую переменную `dummyGame` и используйте её во всех тестах, которые не компилируются
 
 ```go
 var (
@@ -655,7 +655,7 @@ var (
 )
 ```
 
-The final error is where we are trying to pass in `Game` to `NewPlayerServer` but it doesn't support it yet
+Последняя ошибка — там, где мы пытаемся передать `Game` в `NewPlayerServer`, а он этого пока не умеет
 
 ```
 ./server_test.go:21:38: too many arguments in call to "github.com/quii/learn-go-with-tests/WebSockets/v2".NewPlayerServer
@@ -663,15 +663,15 @@ The final error is where we are trying to pass in `Game` to `NewPlayerServer` bu
 	want ("github.com/quii/learn-go-with-tests/WebSockets/v2".PlayerStore)
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Just add it as an argument for now just to get the test running
+Пока просто добавим аргумент, чтобы тест запустился
 
 ```go
 func NewPlayerServer(store PlayerStore, game Game) (*PlayerServer, error)
 ```
 
-Finally!
+Наконец-то!
 
 ```
 === RUN   TestGame/start_a_game_with_3_players_and_declare_Ruth_the_winner
@@ -682,9 +682,9 @@ Finally!
 FAIL
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We need to add `Game` as a field to `PlayerServer` so that it can use it when it gets requests.
+Добавим `Game` полем в `PlayerServer`, чтобы сервер мог пользоваться им при обработке запросов.
 
 ```go
 type PlayerServer struct {
@@ -695,9 +695,9 @@ type PlayerServer struct {
 }
 ```
 
-(We already have a method called `game` so rename that to `playGame`)
+(Метод `game` у нас уже есть, так что переименуем его в `playGame`)
 
-Next lets assign it in our constructor
+Теперь присвоим поле в конструкторе
 
 ```go
 func NewPlayerServer(store PlayerStore, game Game) (*PlayerServer, error) {
@@ -715,7 +715,7 @@ func NewPlayerServer(store PlayerStore, game Game) (*PlayerServer, error) {
 }
 ```
 
-Now we can use our `Game` within `webSocket`.
+Теперь можно пользоваться `Game` внутри `webSocket`.
 
 ```go
 func (p *PlayerServer) webSocket(w http.ResponseWriter, r *http.Request) {
@@ -730,11 +730,11 @@ func (p *PlayerServer) webSocket(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Hooray! The tests pass.
+Ура! Тесты проходят.
 
-We are not going to send the blind messages anywhere _just yet_ as we need to have a think about that. When we call `game.Start` we send in `io.Discard` which will just discard any messages written to it.
+Сообщения о блайндах мы _пока_ никуда не отправляем — над этим надо подумать. Вызывая `game.Start`, мы передаём `io.Discard`, который просто выбрасывает всё, что в него пишут.
 
-For now start the web server up. You'll need to update the `main.go` to pass a `Game` to the `PlayerServer`
+А пока запустите веб-сервер. Придётся поменять `main.go`, чтобы он передавал `Game` в `PlayerServer`
 
 ```go
 func main() {
@@ -762,13 +762,13 @@ func main() {
 }
 ```
 
-Discounting the fact we're not getting blind alerts yet, the app does work! We've managed to re-use `Game` with `PlayerServer` and it has taken care of all the details. Once we figure out how to send our blind alerts through to the web sockets rather than discarding them it _should_ all work.
+Если не считать того, что оповещений о блайндах пока нет, приложение работает! Мы переиспользовали `Game` в `PlayerServer`, и она взяла на себя все детали. Осталось придумать, как отправлять оповещения о блайндах в WebSocket, а не выбрасывать их, — и всё _должно_ заработать.
 
-Before that though, let's tidy up some code.
+Но сначала приберём код.
 
-## Refactor
+## Рефакторинг
 
-The way we're using WebSockets is fairly basic and the error handling is fairly naive, so I wanted to encapsulate that in a type just to remove that messiness from the server code. We may wish to revisit it later but for now this'll tidy things up a bit
+С WebSockets мы работаем довольно примитивно, а обработка ошибок совсем наивная. Поэтому я решил спрятать всё это в отдельный тип и убрать беспорядок из кода сервера. Возможно, позже мы к этому вернёмся, но пока так будет немного чище
 
 ```go
 type playerServerWS struct {
@@ -794,7 +794,7 @@ func (w *playerServerWS) WaitForMsg() string {
 }
 ```
 
-Now the server code is a bit simplified
+Теперь код сервера стал чуть проще
 
 ```go
 func (p *PlayerServer) webSocket(w http.ResponseWriter, r *http.Request) {
@@ -809,23 +809,23 @@ func (p *PlayerServer) webSocket(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-Once we figure out how to not discard the blind messages we're done.
+Осталось придумать, как не выбрасывать сообщения о блайндах, — и готово.
 
-### Let's _not_ write a test!
+### Давайте _не_ писать тест!
 
-Sometimes when we're not sure how to do something, it's best just to play around and try things out! Make sure your work is committed first because once we've figured out a way we should drive it through a test.
+Иногда, когда непонятно, как что-то сделать, лучше просто поэкспериментировать и попробовать разные варианты! Только сначала закоммитьте свою работу: когда мы найдём решение, его нужно будет провести через тест.
 
-The problematic line of code we have is
+Проблемная строка у нас такая
 
 ```go
 p.game.Start(numberOfPlayers, io.Discard) //todo: Don't discard the blinds messages!
 ```
 
-We need to pass in an `io.Writer` for the game to write the blind alerts to.
+Нужно передать `io.Writer`, в который игра будет писать оповещения о блайндах.
 
-Wouldn't it be nice if we could pass in our `playerServerWS` from before? It's our wrapper around our WebSocket so it _feels_ like we should be able to send that to our `Game` to send messages to.
+Вот бы передать туда наш `playerServerWS`! Это же обёртка над WebSocket, так что _кажется_, будто её вполне можно отдать `Game`, чтобы та слала в неё сообщения.
 
-Give it a go:
+Попробуем:
 
 ```go
 func (p *PlayerServer) webSocket(w http.ResponseWriter, r *http.Request) {
@@ -838,14 +838,14 @@ func (p *PlayerServer) webSocket(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-The compiler complains
+Компилятор ругается
 
 ```
 ./server.go:71:14: cannot use ws (type *playerServerWS) as type io.Writer in argument to p.game.Start:
 	*playerServerWS does not implement io.Writer (missing Write method)
 ```
 
-It seems the obvious thing to do, would be to make it so `playerServerWS` _does_ implement `io.Writer`. To do so we use the underlying `*websocket.Conn` to use `WriteMessage` to send the message down the websocket
+Напрашивается очевидное: сделать так, чтобы `playerServerWS` _реализовал_ `io.Writer`. Для этого воспользуемся вложенным `*websocket.Conn` и отправим сообщение в WebSocket через `WriteMessage`
 
 ```go
 func (w *playerServerWS) Write(p []byte) (n int, err error) {
@@ -859,27 +859,27 @@ func (w *playerServerWS) Write(p []byte) (n int, err error) {
 }
 ```
 
-This seems too easy! Try and run the application and see if it works.
+Как-то слишком просто! Запустите приложение и посмотрите, работает ли оно.
 
-Beforehand edit `TexasHoldem` so that the blind increment time is shorter so you can see it in action
+Перед этим поправьте `TexasHoldem`, чтобы блайнды росли чаще и это можно было увидеть
 
 ```go
 blindIncrement := time.Duration(5+numberOfPlayers) * time.Second // (rather than a minute)
 ```
 
-You should see it working! The blind amount increments in the browser as if by magic.
+Должно работать! Размер блайнда в браузере растёт как по волшебству.
 
-Now let's revert the code and think how to test it. In order to _implement_ it all we did was pass through to `StartGame` was `playerServerWS` rather than `io.Discard` so that might make you think we should perhaps spy on the call to verify it works.
+Теперь откатим код и подумаем, как это протестировать. Чтобы это _реализовать_, мы всего лишь передали в `StartGame` наш `playerServerWS` вместо `io.Discard`. Поэтому может показаться, что стоит пошпионить за этим вызовом и проверить, что всё работает.
 
-Spying is great and helps us check implementation details but we should always try and favour testing the _real_ behaviour if we can because when you decide to refactor it's often spy tests that start failing because they are usually checking implementation details that you're trying to change.
+Шпионы — это здорово, они помогают проверять детали реализации. Но по возможности стоит тестировать _настоящее_ поведение. Когда вы решите что-то отрефакторить, первыми обычно падают как раз тесты со шпионами: они проверяют те самые детали реализации, которые вы пытаетесь поменять.
 
-Our test currently opens a websocket connection to our running server and sends messages to make it do things. Equally we should be able to test the messages our server sends back over the websocket connection.
+Сейчас наш тест открывает WebSocket-соединение с запущенным сервером и шлёт сообщения, чтобы тот что-то делал. Точно так же мы можем проверить и сообщения, которые сервер шлёт обратно через WebSocket-соединение.
 
-## Write the test first
+## Сначала пишем тест
 
-We'll edit our existing test.
+Будем править существующий тест.
 
-Currently, our `GameSpy` does not send any data to `out` when you call `Start`. We should change it so we can configure it to send a canned message and then we can check that message gets sent to the websocket. This should give us confidence that we have configured things correctly whilst still exercising the real behaviour we want.
+Сейчас наш `GameSpy` ничего не отправляет в `out`, когда вызывают `Start`. Поменяем его так, чтобы ему можно было задать заготовленное сообщение для отправки. Тогда мы сможем проверить, что это сообщение уходит в WebSocket. Это даст уверенность, что всё настроено правильно, и при этом мы проверяем настоящее поведение, которое нам нужно.
 
 ```go
 type GameSpy struct {
@@ -892,9 +892,9 @@ type GameSpy struct {
 }
 ```
 
-Add `BlindAlert` field.
+Добавьте поле `BlindAlert`.
 
-Update `GameSpy` `Start` to send the canned message to `out`.
+Обновите `Start` у `GameSpy`, чтобы он отправлял заготовленное сообщение в `out`.
 
 ```go
 func (g *GameSpy) Start(numberOfPlayers int, out io.Writer) {
@@ -904,9 +904,9 @@ func (g *GameSpy) Start(numberOfPlayers int, out io.Writer) {
 }
 ```
 
-This now means when we exercise `PlayerServer` when it tries to `Start` the game it should end up sending messages through the websocket if things are working right.
+Теперь, если всё работает правильно, при обращении к `PlayerServer` и попытке запустить игру через `Start` сообщения должны уйти через WebSocket.
 
-Finally, we can update the test
+Наконец, можно обновить тест
 
 ```go
 t.Run("start a game with 3 players, send some blind alerts down WS and declare Ruth the winner", func(t *testing.T) {
@@ -935,16 +935,16 @@ t.Run("start a game with 3 players, send some blind alerts down WS and declare R
 })
 ```
 
-* We've added a `wantedBlindAlert` and configured our `GameSpy` to send it to `out` if `Start` is called.
-* We hope it gets sent in the websocket connection so we've added a call to `ws.ReadMessage()` to wait for a message to be sent and then check it's the one we expected.
+* Мы добавили `wantedBlindAlert` и настроили `GameSpy`, чтобы он отправлял его в `out` при вызове `Start`.
+* Мы рассчитываем, что сообщение уйдёт в WebSocket-соединение, поэтому добавили вызов `ws.ReadMessage()`: он дожидается сообщения, а потом мы проверяем, что оно то самое.
 
-## Try to run the test
+## Пробуем запустить тест
 
-You should find the test hangs forever. This is because `ws.ReadMessage()` will block until it gets a message, which it never will.
+Тест зависнет навсегда. Всё потому, что `ws.ReadMessage()` блокируется, пока не получит сообщение, а оно так и не придёт.
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-We should never have tests that hang so let's introduce a way of handling code that we want to timeout.
+Зависающих тестов быть не должно, поэтому придумаем, как ограничивать код по времени.
 
 ```go
 func within(t testing.TB, d time.Duration, assert func()) {
@@ -965,11 +965,11 @@ func within(t testing.TB, d time.Duration, assert func()) {
 }
 ```
 
-What `within` does is take a function `assert` as an argument and then runs it in a go routine. If/When the function finishes it will signal it is done via the `done` channel.
+`within` принимает аргументом функцию `assert` и запускает её в горутине. Если (и когда) функция завершится, она сообщит об этом через канал `done`.
 
-While that happens we use a `select` statement which lets us wait for a channel to send a message. From here it is a race between the `assert` function and `time.After` which will send a signal when the duration has occurred.
+Тем временем мы ждём в операторе `select`, который позволяет дождаться сообщения из канала. Дальше начинается гонка между функцией `assert` и `time.After`, который пришлёт сигнал, когда истечёт заданное время.
 
-Finally, I made a helper function for our assertion just to make things a bit neater
+Наконец, я сделал хелпер для нашей проверки, чтобы всё выглядело аккуратнее
 
 ```go
 func assertWebsocketGotMsg(t *testing.T, ws *websocket.Conn, want string) {
@@ -980,7 +980,7 @@ func assertWebsocketGotMsg(t *testing.T, ws *websocket.Conn, want string) {
 }
 ```
 
-Here's how the test reads now
+Вот как теперь читается тест
 
 ```go
 t.Run("start a game with 3 players, send some blind alerts down WS and declare Ruth the winner", func(t *testing.T) {
@@ -1005,7 +1005,7 @@ t.Run("start a game with 3 players, send some blind alerts down WS and declare R
 })
 ```
 
-Now if you run the test...
+Если теперь запустить тест...
 
 ```
 === RUN   TestGame
@@ -1016,9 +1016,9 @@ Now if you run the test...
     	server_test.go:150: got "", want "Blind is 100"
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Finally, we can now change our server code, so it sends our WebSocket connection to the game when it starts
+Наконец можно поменять код сервера, чтобы при старте игры он передавал ей наше WebSocket-соединение
 
 ```go
 func (p *PlayerServer) webSocket(w http.ResponseWriter, r *http.Request) {
@@ -1033,13 +1033,13 @@ func (p *PlayerServer) webSocket(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-The server code was a very small change so there's not a lot to change here but the test code still has a `time.Sleep` call because we have to wait for our server to do its work asynchronously.
+Изменение в коде сервера было совсем маленьким, так что менять тут особо нечего. А вот в тесте всё ещё есть вызов `time.Sleep`: приходится ждать, пока сервер асинхронно сделает свою работу.
 
-We can refactor our helpers `assertGameStartedWith` and `assertFinishCalledWith` so that they can retry their assertions for a short period before failing.
+Можно отрефакторить хелперы `assertGameStartedWith` и `assertFinishCalledWith`, чтобы они какое-то время повторяли проверку, прежде чем упасть.
 
-Here's how you can do it for `assertFinishCalledWith` and you can use the same approach for the other helper.
+Вот как это сделать для `assertFinishCalledWith`. Для второго хелпера подход тот же.
 
 ```go
 func assertFinishCalledWith(t testing.TB, game *GameSpy, winner string) {
@@ -1055,7 +1055,7 @@ func assertFinishCalledWith(t testing.TB, game *GameSpy, winner string) {
 }
 ```
 
-Here is how `retryUntil` is defined
+А вот как устроен `retryUntil`
 
 ```go
 func retryUntil(d time.Duration, f func() bool) bool {
@@ -1069,23 +1069,23 @@ func retryUntil(d time.Duration, f func() bool) bool {
 }
 ```
 
-## Wrapping up
+## Подводим итоги
 
-Our application is now complete. A game of poker can be started via a web browser and the users are informed of the blind bet value as time goes by via WebSockets. When the game finishes they can record the winner which is persisted using code we wrote a few chapters ago. The players can find out who is the best (or luckiest) poker player using the website's `/league` endpoint.
+Наше приложение готово. Партию в покер можно начать из браузера, а пользователи со временем узнают через WebSockets текущий размер блайнда. Когда игра заканчивается, можно записать победителя — он сохраняется кодом, который мы написали несколько глав назад. Кто лучший (или самый везучий) игрок в покер, можно узнать на эндпоинте `/league`.
 
-Through the journey we have made mistakes but with the TDD flow we have never been very far away from working software. We were free to keep iterating and experimenting.
+По ходу дела мы ошибались, но благодаря TDD ни разу не уходили далеко от работающего софта. Мы могли спокойно продолжать итерации и экспериментировать.
 
-The final chapter will retrospect on the approach, the design we've arrived at and tie up some loose ends.
+В последней главе мы оглянемся на наш подход и дизайн, к которому пришли, и подчистим хвосты.
 
-We covered a few things in this chapter
+Вот что мы разобрали в этой главе
 
 ### WebSockets
 
-* Convenient way of sending messages between clients and servers that does not require the client to keep polling the server. Both the client and server code we have is very simple.
-* Trivial to test, but you have to be wary of the asynchronous nature of the tests
+* Удобный способ обмениваться сообщениями между клиентом и сервером, при котором клиенту не нужно постоянно опрашивать сервер. Код и клиента, и сервера у нас получился очень простым.
+* Тестировать легко, но нужно помнить об асинхронной природе таких тестов
 
-### Handling code in tests that can be delayed or never finish
+### Код в тестах, который может задержаться или вообще не завершиться
 
-* Create helper functions to retry assertions and add timeouts.
-* We can use go routines to ensure the assertions don't block anything and then use channels to let them signal that they have finished, or not.
-* The `time` package has some helpful functions which also send signals via channels about events in time so we can set timeouts
+* Делайте хелперы, которые повторяют проверки и ограничивают их по времени.
+* Горутины помогают сделать так, чтобы проверки ничего не блокировали, а через каналы они могут сообщить, закончились или нет.
+* В пакете `time` есть полезные функции, которые тоже шлют через каналы сигналы о событиях во времени, — с их помощью можно задавать таймауты

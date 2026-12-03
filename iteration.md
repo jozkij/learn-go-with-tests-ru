@@ -1,14 +1,14 @@
-# Iteration
+# Итерация
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/for)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/for)**
 
-To do stuff repeatedly in Go, you'll need `for`. In Go there are no `while`, `do`, `until` keywords, you can only use `for`. Which is a good thing!
+Чтобы делать что-то в Go многократно, понадобится `for`. Ключевых слов `while`, `do` и `until` в Go нет, есть только `for`. И это хорошо!
 
-Let's write a test for a function that repeats a character 5 times.
+Давайте напишем тест для функции, которая повторяет символ 5 раз.
 
-There's nothing new so far, so try and write it yourself for practice.
+Пока ничего нового, так что попробуйте написать его сами — для практики.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 package iteration
@@ -25,15 +25,15 @@ func TestRepeat(t *testing.T) {
 }
 ```
 
-## Try and run the test
+## Пробуем запустить тест
 
 `./repeat_test.go:6:14: undefined: Repeat`
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-_Keep the discipline!_ You don't need to know anything new right now to make the test fail properly.
+_Держите дисциплину!_ Чтобы тест правильно упал, ничего нового знать пока не нужно.
 
-All you need to do right now is enough to make it compile so you can check your test is written well.
+Сейчас достаточно, чтобы код скомпилировался, — тогда можно убедиться, что тест написан как надо.
 
 ```go
 package iteration
@@ -43,13 +43,13 @@ func Repeat(character string) string {
 }
 ```
 
-Isn't it nice to know you already know enough Go to write tests for some basic problems? This means you can now play with the production code as much as you like and know it's behaving as you'd hope.
+Приятно ведь понимать, что вы уже знаете Go достаточно, чтобы писать тесты для простых задач? Теперь можно сколько угодно экспериментировать с продакшен-кодом и быть уверенным, что он ведёт себя так, как вы задумали.
 
 `repeat_test.go:10: expected 'aaaaa' but got ''`
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-The `for` syntax is very unremarkable and follows most C-like languages.
+Синтаксис `for` ничем не примечателен и похож на большинство C-подобных языков.
 
 ```go
 func Repeat(character string) string {
@@ -61,21 +61,21 @@ func Repeat(character string) string {
 }
 ```
 
-Unlike other languages like C, Java, or JavaScript there are no parentheses surrounding the three components of the for statement and the braces `{ }` are always required. You might wonder what is happening in the row
+В отличие от C, Java или JavaScript, три части оператора for не заключаются в круглые скобки, а фигурные скобки `{ }` обязательны всегда. Возможно, вам интересно, что происходит в строке
 
 ```go
 	var repeated string
 ```
 
-as we've been using `:=` so far to declare and initializing variables. However, `:=` is simply [short hand for both steps](https://gobyexample.com/variables). Here we are declaring a `string` variable only. Hence, the explicit version. We can also use `var` to declare functions, as we'll see later on.
+ведь до сих пор мы объявляли и инициализировали переменные через `:=`. Но `:=` — это просто [сокращённая запись обоих шагов](https://gobyexample.com/variables). Здесь мы только объявляем переменную типа `string`, поэтому и используем полную форму. Через `var` можно объявлять и функции — мы увидим это позже.
 
-Run the test and it should pass.
+Запустите тест — он должен пройти.
 
-Additional variants of the for loop are described [here](https://gobyexample.com/for).
+Другие варианты цикла for описаны [здесь](https://gobyexample.com/for).
 
-## Refactor
+## Рефакторинг
 
-Now it's time to refactor and introduce another construct `+=` assignment operator.
+Пора рефакторить и заодно познакомиться с ещё одной конструкцией — оператором присваивания `+=`.
 
 ```go
 const repeatCount = 5
@@ -89,11 +89,11 @@ func Repeat(character string) string {
 }
 ```
 
-`+=` called _"the Add AND assignment operator"_, adds the right operand to the left operand and assigns the result to left operand. It works with other types like integers.
+`+=` — _«оператор сложения с присваиванием»_ — прибавляет правый операнд к левому и записывает результат в левый операнд. Он работает и с другими типами, например с целыми числами.
 
-### Benchmarking
+### Бенчмарки
 
-Writing [benchmarks](https://golang.org/pkg/testing/#hdr-Benchmarks) in Go is another first-class feature of the language and it is very similar to writing tests.
+[Бенчмарки](https://golang.org/pkg/testing/#hdr-Benchmarks) в Go — ещё одна полноценная возможность языка, и пишутся они почти так же, как тесты.
 
 ```go
 func BenchmarkRepeat(b *testing.B) {
@@ -103,15 +103,15 @@ func BenchmarkRepeat(b *testing.B) {
 }
 ```
 
-You'll see the code is very similar to a test.
+Как видите, код очень похож на тест.
 
-The `testing.B` gives you access to the loop function. `Loop()` returns true as long as the benchmark should continue running. 
+`testing.B` даёт доступ к функции цикла. `Loop()` возвращает true, пока бенчмарк должен продолжать работу. 
 
-When the benchmark code is executed, it measures how long it takes. After `Loop()` returns false, `b.N` contains the total number of iterations that ran.
+Во время выполнения бенчмарк замеряет, сколько времени занимает код. Когда `Loop()` вернёт false, в `b.N` будет общее число выполненных итераций.
 
-The number of times the code is run shouldn't matter to you, the framework will determine what is a "good" value for that to let you have some decent results.
+Сколько раз выполнится код, вас волновать не должно: фреймворк сам подберёт «хорошее» значение, чтобы результаты получились приличными.
 
-To run the benchmarks do `go test -bench=.` (or if you're in Windows Powershell `go test -bench="."`)
+Чтобы запустить бенчмарки, выполните `go test -bench=.` (или, если вы в Windows Powershell, `go test -bench="."`)
 
 ```text
 goos: darwin
@@ -121,11 +121,11 @@ pkg: github.com/quii/learn-go-with-tests/for/v4
 PASS
 ```
 
-What `136 ns/op` means is our function takes on average 136 nanoseconds to run \(on my computer\). Which is pretty ok! To test this it ran it 10000000 times.
+`136 ns/op` значит, что наша функция в среднем выполняется за 136 наносекунд \(на моём компьютере\). Вполне неплохо! Чтобы это измерить, бенчмарк запустил её 10000000 раз.
 
-**Note:** By default benchmarks are run sequentially.
+**Примечание:** по умолчанию бенчмарки выполняются последовательно.
 
-Only the body of the loop is timed; it automatically excludes setup and cleanup code from benchmark timing. A typical benchmark is structured like:
+Замеряется только тело цикла: код подготовки и очистки автоматически исключается из замера. Типичный бенчмарк устроен так:
 
 ```go
 func Benchmark(b *testing.B) {
@@ -137,10 +137,10 @@ func Benchmark(b *testing.B) {
 }
 ```
 
-Strings in Go are immutable, meaning every concatenation, such as in our `Repeat` function, involves copying memory to accommodate the new string. This impacts performance, particularly during heavy string concatenation.
+Строки в Go неизменяемы. Значит, каждая конкатенация, как в нашей функции `Repeat`, копирует память, чтобы уместить новую строку. Это бьёт по производительности, особенно когда строк склеивается много.
 
-The standard library provides the `strings.Builder`[stringsBuilder] type which minimizes memory copying.
-It implements a `WriteString` method which we can use to concatenate strings:
+В стандартной библиотеке есть тип `strings.Builder`[stringsBuilder], который сводит копирование памяти к минимуму.
+У него есть метод `WriteString`, которым можно склеивать строки:
 
 ```go
 const repeatCount = 5
@@ -154,10 +154,10 @@ func Repeat(character string) string {
 }
 ```
 
-**Note**: We have to call the `String` method to retrieve the final result.
+**Примечание**: чтобы получить итоговый результат, нужно вызвать метод `String`.
 
-We can use `BenchmarkRepeat` to confirm that `strings.Builder` significantly improves performance.
-Run `go test -bench=. -benchmem`:
+С помощью `BenchmarkRepeat` можно убедиться, что `strings.Builder` заметно ускоряет код.
+Запустите `go test -bench=. -benchmem`:
 
 ```text
 goos: darwin
@@ -167,21 +167,21 @@ pkg: github.com/quii/learn-go-with-tests/for/v4
 PASS
 ```
 
-The `-benchmem` flag reports information about memory allocations:
+Флаг `-benchmem` выводит информацию о выделениях памяти:
 
-* `B/op`: the number of bytes allocated per iteration
-* `allocs/op`: the number of memory allocations per iteration
+* `B/op`: сколько байт выделяется за итерацию
+* `allocs/op`: сколько раз за итерацию выделяется память
 
-## Practice exercises
+## Упражнения
 
-* Change the test so a caller can specify how many times the character is repeated and then fix the code
-* Write `ExampleRepeat` to document your function
-* Have a look through the [strings](https://golang.org/pkg/strings) package. Find functions you think could be useful and experiment with them by writing tests like we have here. Investing time learning the standard library will really pay off over time.
+* Измените тест так, чтобы вызывающий код мог указать, сколько раз повторить символ, а потом поправьте код
+* Напишите `ExampleRepeat`, чтобы задокументировать функцию
+* Полистайте пакет [strings](https://golang.org/pkg/strings). Найдите функции, которые кажутся вам полезными, и поэкспериментируйте с ними, написав тесты, как мы делали здесь. Время, потраченное на изучение стандартной библиотеки, со временем окупится с лихвой.
 
-## Wrapping up
+## Подводим итоги
 
-* More TDD practice
-* Learned `for`
-* Learned how to write benchmarks
+* Ещё немного практики TDD
+* Разобрались с `for`
+* Научились писать бенчмарки
 
 [stringsBuilder]: https://pkg.go.dev/strings#Builder

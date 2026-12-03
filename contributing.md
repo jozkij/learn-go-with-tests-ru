@@ -1,34 +1,34 @@
-# Contributing
+# Как помочь проекту
 
-Contributions are very welcome. I hope for this to become a great home for guides of how to learn Go by writing tests. Consider submitting a PR or creating an issue which you can do [here](https://github.com/quii/learn-go-with-tests/issues).
+Помощь очень приветствуется. Я надеюсь, что здесь соберутся отличные руководства о том, как учить Go через написание тестов. Присылайте PR или заводите issue — это можно сделать [здесь](https://github.com/quii/learn-go-with-tests/issues).
 
-## What we're looking for
+## Что мы ищем
 
-* Teaching Go features \(e.g things like `if`, `select`, structs, methods, etc\).
-* Showcase interesting functionality within the standard library. Show off how easy it is to TDD a HTTP server for instance.
-* Show how Go's tooling, like benchmarking, race detectors, etc can help you arrive at great software.
+* Объяснение возможностей Go \(например, `if`, `select`, структуры, методы и т. д.\).
+* Интересные возможности стандартной библиотеки. Например, показать, как легко написать HTTP-сервер через TDD.
+* Как инструменты Go — бенчмарки, детектор гонок и прочие — помогают делать отличный софт.
 
-If you don't feel confident to submit your own guide, submitting an issue for something you want to learn is still a valuable contribution.
+Если вы пока не готовы написать собственное руководство, завести issue о том, что вам хочется изучить, — тоже ценный вклад.
 
-### ⚠️ Get feedback quickly for new content ⚠️
+### ⚠️ Получайте обратную связь по новому материалу как можно раньше ⚠️
 
-- TDD teaches us to work iteratively and get feedback and I strongly suggest you do the same if you wish to contribute
-    - Open a PR with your first test and implementation, discuss your approach so I can offer feedback and course correct
-- This is of course open-source but I do have strong opinions on the content. The sooner you talk to me the better.
+- TDD учит работать итерациями и получать обратную связь. Если хотите помочь, очень советую поступать так же
+    - Откройте PR с первым тестом и реализацией и обсудите подход, чтобы я мог дать обратную связь и вовремя поправить курс
+- Это, конечно, open source, но у меня твёрдые взгляды на содержание. Чем раньше вы со мной поговорите, тем лучше.
 
-## Style guide
+## Стиль
 
-* Always be reinforcing the TDD cycle. Take a look at the [Chapter Template](template.md).
-* Emphasis on iterating over functionality driven by tests. The Hello, world example works well because we gradually make it more sophisticated and learning new techniques _driven_ by the tests. For example:
-  * `Hello()` &lt;- how to write functions, return types.
-  * `Hello(name string)` &lt;- arguments, constants.
-  * `Hello(name string)` &lt;- default to "world" using `if`.
+* Всё время закрепляйте цикл TDD. Загляните в [шаблон главы](template.md).
+* Упор на то, чтобы функциональность росла итерациями и её вели тесты. Пример с «Hello, world» хорошо работает, потому что мы постепенно его усложняем и узнаём новые приёмы, а _ведут_ нас тесты. Например:
+  * `Hello()` &lt;- как писать функции, типы возвращаемых значений.
+  * `Hello(name string)` &lt;- аргументы, константы.
+  * `Hello(name string)` &lt;- значение по умолчанию "world" через `if`.
   * `Hello(name, language string)` &lt;- `switch`.
-* Try and minimise the surface area of required knowledge.
-  * Thinking of examples that showcase what you're trying to teach without confusing the reader with other features is important.
-  * For example you can learn about `struct`s without understanding pointers.
-  * Brevity is king.
-* Follow the [Code Review Comments style guide](https://go.dev/wiki/CodeReviewComments). It's important for a consistent style across all the sections.
-* Your section should have a runnable application at the end \(e.g `package main` with a `main` func\) so users can see it in action and play with it.
-* All tests should pass.
-* Run `./build.sh` before raising PR.
+* Старайтесь, чтобы читателю нужно было знать как можно меньше.
+  * Важно придумать примеры, которые показывают то, чему вы учите, и не сбивают читателя с толку другими возможностями языка.
+  * Например, про `struct` можно узнать, не разбираясь в указателях.
+  * Краткость — наше всё.
+* Следуйте [руководству по стилю Code Review Comments](https://go.dev/wiki/CodeReviewComments). Это важно, чтобы стиль во всех разделах был единым.
+* В конце раздела должно быть приложение, которое можно запустить \(например, `package main` с функцией `main`\), чтобы читатели увидели его в деле и поиграли с ним.
+* Все тесты должны проходить.
+* Перед тем как открыть PR, запустите `./build.sh`.

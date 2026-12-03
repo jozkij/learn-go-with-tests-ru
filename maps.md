@@ -1,16 +1,16 @@
-# Maps
+# Мапы
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/maps)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/maps)**
 
-In [arrays & slices](arrays-and-slices.md), you saw how to store values in order. Now, we will look at a way to store items by a `key` and look them up quickly.
+В главе [о массивах и слайсах](arrays-and-slices.md) мы научились хранить значения по порядку. Теперь разберёмся, как хранить элементы по ключу (`key`) и быстро их находить.
 
-Maps allow you to store items in a manner similar to a dictionary. You can think of the `key` as the word and the `value` as the definition. And what better way is there to learn about Maps than to build our own dictionary?
+Мапы (`map`) позволяют хранить элементы примерно как в словаре. Ключ (`key`) — это слово, а значение (`value`) — его определение. И как лучше всего изучить мапы? Конечно, написать собственный словарь!
 
-First, assuming we already have some words with their definitions in the dictionary, if we search for a word, it should return the definition of it.
+Для начала допустим, что в словаре уже есть несколько слов с определениями. Если мы ищем слово, словарь должен вернуть его определение.
 
-## Write the test first
+## Сначала пишем тест
 
-In `dictionary_test.go`
+В `dictionary_test.go`
 
 ```go
 package main
@@ -29,21 +29,21 @@ func TestSearch(t *testing.T) {
 }
 ```
 
-Declaring a Map is somewhat similar to an array. Except, it starts with the `map` keyword and requires two types. The first is the key type, which is written inside the `[]`. The second is the value type, which goes right after the `[]`.
+Мапа объявляется почти как массив. Только начинается объявление с ключевого слова `map`, и типов нужно два. Первый — тип ключа, он пишется внутри `[]`. Второй — тип значения, он идёт сразу после `[]`.
 
-The key type is special. It can only be a comparable type because without the ability to tell if 2 keys are equal, we have no way to ensure that we are getting the correct value. Comparable types are explained in depth in the [language spec](https://golang.org/ref/spec#Comparison_operators).
+С типом ключа есть особенность. Он может быть только сравнимым типом: если нельзя понять, равны ли 2 ключа, то и убедиться, что мы получили правильное значение, никак не выйдет. Сравнимые типы подробно описаны в [спецификации языка](https://golang.org/ref/spec#Comparison_operators).
 
-The value type, on the other hand, can be any type you want. It can even be another map.
+А вот тип значения может быть каким угодно. Хоть другой мапой.
 
-Everything else in this test should be familiar.
+Всё остальное в этом тесте должно быть вам знакомо.
 
-## Try to run the test
+## Пробуем запустить тест
 
-By running `go test` the compiler will fail with `./dictionary_test.go:8:9: undefined: Search`.
+`go test` упадёт на компиляции с ошибкой `./dictionary_test.go:8:9: undefined: Search`.
 
-## Write the minimal amount of code for the test to run and check the output
+## Пишем минимум кода, чтобы тест запустился, и смотрим на вывод
 
-In `dictionary.go`
+В `dictionary.go`
 
 ```go
 package main
@@ -53,11 +53,11 @@ func Search(dictionary map[string]string, word string) string {
 }
 ```
 
-Your test should now fail with a *clear error message*
+Теперь тест должен упасть с *понятным сообщением об ошибке*
 
 `dictionary_test.go:12: got '' want 'this is just a test' given, 'test'`.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func Search(dictionary map[string]string, word string) string {
@@ -65,9 +65,9 @@ func Search(dictionary map[string]string, word string) string {
 }
 ```
 
-Getting a value out of a Map is the same as getting a value out of Array `map[key]`.
+Значение из мапы достаётся так же, как из массива: `map[key]`.
 
-## Refactor
+## Рефакторинг
 
 ```go
 func TestSearch(t *testing.T) {
@@ -88,13 +88,13 @@ func assertStrings(t testing.TB, got, want string) {
 }
 ```
 
-I decided to create an `assertStrings` helper to make the implementation more general.
+Я решил завести хелпер `assertStrings`, чтобы сделать реализацию более универсальной.
 
-### Using a custom type
+### Свой тип
 
-We can improve our dictionary's usage by creating a new type around map and making `Search` a method.
+Пользоваться словарём станет удобнее, если обернуть мапу в новый тип и сделать `Search` методом.
 
-In `dictionary_test.go`:
+В `dictionary_test.go`:
 
 ```go
 func TestSearch(t *testing.T) {
@@ -107,11 +107,11 @@ func TestSearch(t *testing.T) {
 }
 ```
 
-We started using the `Dictionary` type, which we have not defined yet. Then called `Search` on the `Dictionary` instance.
+Мы начали пользоваться типом `Dictionary`, который ещё не объявили, и вызвали `Search` у экземпляра `Dictionary`.
 
-We did not need to change `assertStrings`.
+`assertStrings` менять не пришлось.
 
-In `dictionary.go`:
+В `dictionary.go`:
 
 ```go
 type Dictionary map[string]string
@@ -121,13 +121,13 @@ func (d Dictionary) Search(word string) string {
 }
 ```
 
-Here we created a `Dictionary` type which acts as a thin wrapper around `map`. With the custom type defined, we can create the `Search` method.
+Здесь мы создали тип `Dictionary` — тонкую обёртку над `map`. Когда свой тип объявлен, можно написать метод `Search`.
 
-## Write the test first
+## Сначала пишем тест
 
-The basic search was very easy to implement, but what will happen if we supply a word that's not in our dictionary?
+Простой поиск реализовать было очень легко. А что будет, если передать слово, которого в словаре нет?
 
-We actually get nothing back. This is good because the program can continue to run, but there is a better approach. The function can report that the word is not in the dictionary. This way, the user isn't left wondering if the word doesn't exist or if there is just no definition (this might not seem very useful for a dictionary. However, it's a scenario that could be key in other use cases).
+На самом деле мы просто ничего не получим. Это неплохо: программа продолжит работать. Но есть подход получше. Функция может сообщить, что такого слова в словаре нет. Тогда пользователю не придётся гадать, то ли слова не существует, то ли у него просто нет определения (для словаря это, может, и не самая полезная вещь, но в других сценариях она может оказаться ключевой).
 
 ```go
 func TestSearch(t *testing.T) {
@@ -153,20 +153,20 @@ func TestSearch(t *testing.T) {
 }
 ```
 
-The way to handle this scenario in Go is to return a second argument which is an `Error` type.
+В Go такой сценарий обрабатывают, возвращая второе значение типа `Error`.
 
-Notice that as we've seen in the [pointers and error section](./pointers-and-errors.md) here in order to assert the error message
-we first check that the error is not `nil` and then use `.Error()` method to get the string which we can then pass to the assertion.
+Обратите внимание: как мы уже видели в [главе об указателях и ошибках](./pointers-and-errors.md), чтобы проверить сообщение об ошибке,
+мы сначала убеждаемся, что ошибка не `nil`, а потом методом `.Error()` получаем строку, которую и передаём в проверку.
 
-## Try and run the test
+## Пробуем запустить тест
 
-This does not compile
+Не компилируется
 
 ```
 ./dictionary_test.go:18:10: assignment mismatch: 2 variables but 1 values
 ```
 
-## Write the minimal amount of code for the test to run and check the output
+## Пишем минимум кода, чтобы тест запустился, и смотрим на вывод
 
 ```go
 func (d Dictionary) Search(word string) (string, error) {
@@ -174,11 +174,11 @@ func (d Dictionary) Search(word string) (string, error) {
 }
 ```
 
-Your test should now fail with a much clearer error message.
+Теперь тест должен упасть с куда более понятным сообщением.
 
 `dictionary_test.go:22: expected to get an error.`
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func (d Dictionary) Search(word string) (string, error) {
@@ -191,11 +191,11 @@ func (d Dictionary) Search(word string) (string, error) {
 }
 ```
 
-In order to make this pass, we are using an interesting property of the map lookup. It can return 2 values. The second value is a boolean which indicates if the key was found successfully.
+Чтобы тест прошёл, мы пользуемся интересным свойством поиска по мапе: он может вернуть 2 значения. Второе — булево, оно показывает, нашёлся ли ключ.
 
-This property allows us to differentiate between a word that doesn't exist and a word that just doesn't have a definition.
+Благодаря этому можно отличить слово, которого нет, от слова, у которого просто нет определения.
 
-## Refactor
+## Рефакторинг
 
 ```go
 var ErrNotFound = errors.New("could not find the word you were looking for")
@@ -210,7 +210,7 @@ func (d Dictionary) Search(word string) (string, error) {
 }
 ```
 
-We can get rid of the magic error in our `Search` function by extracting it into a variable. This will also allow us to have a better test.
+От «магической» ошибки в функции `Search` можно избавиться, вынеся её в переменную. Заодно и тест станет лучше.
 
 ```go
 t.Run("unknown word", func(t *testing.T) {
@@ -231,11 +231,11 @@ func assertError(t testing.TB, got, want error) {
 }
 ```
 
-By creating a new helper we were able to simplify our test, and start using our `ErrNotFound` variable so our test doesn't fail if we change the error text in the future.
+Новый хелпер упростил тест, а благодаря переменной `ErrNotFound` тест не упадёт, если мы когда-нибудь поменяем текст ошибки.
 
-## Write the test first
+## Сначала пишем тест
 
-We have a great way to search the dictionary. However, we have no way to add new words to our dictionary.
+Искать по словарю мы уже умеем отлично. А вот добавлять в него новые слова — пока никак.
 
 ```go
 func TestAdd(t *testing.T) {
@@ -252,24 +252,24 @@ func TestAdd(t *testing.T) {
 }
 ```
 
-In this test, we are utilizing our `Search` function to make the validation of the dictionary a little easier.
+В этом тесте мы пользуемся функцией `Search`, чтобы проверять словарь было чуть проще.
 
-## Write the minimal amount of code for the test to run and check output
+## Пишем минимум кода, чтобы тест запустился, и смотрим на вывод
 
-In `dictionary.go`
+В `dictionary.go`
 
 ```go
 func (d Dictionary) Add(word, definition string) {
 }
 ```
 
-Your test should now fail
+Теперь тест должен упасть
 
 ```
 dictionary_test.go:31: should find added word: could not find the word you were looking for
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func (d Dictionary) Add(word, definition string) {
@@ -277,27 +277,27 @@ func (d Dictionary) Add(word, definition string) {
 }
 ```
 
-Adding to a map is also similar to an array. You just need to specify a key and set it equal to a value.
+Добавление в мапу тоже похоже на работу с массивом. Достаточно указать ключ и присвоить ему значение.
 
-### Pointers, copies, et al
+### Указатели, копии и всё такое
 
-An interesting property of maps is that you can modify them without passing as an address to it (e.g `&myMap`)
+У мап есть интересное свойство: их можно изменять, не передавая адрес (например, `&myMap`).
 
-This may make them _feel_ like a "reference type", [but as Dave Cheney describes](https://dave.cheney.net/2017/04/30/if-a-map-isnt-a-reference-variable-what-is-it) they are not.
+Из-за этого может _показаться_, что мапа — это «ссылочный тип», [но, как объясняет Дейв Чейни](https://dave.cheney.net/2017/04/30/if-a-map-isnt-a-reference-variable-what-is-it), это не так.
 
-> A map value is a pointer to a runtime.hmap structure.
+> Значение мапы — это указатель на структуру runtime.hmap.
 
-So when you pass a map to a function/method, you are indeed copying it, but just the pointer part, not the underlying data structure that contains the data.
+Поэтому, когда вы передаёте мапу в функцию или метод, она действительно копируется, но копируется только указатель, а не лежащая под ним структура с данными.
 
-A gotcha with maps is that they can be a `nil` value. A `nil` map behaves like an empty map when reading, but attempts to write to a `nil` map will cause a runtime panic. You can read more about maps [here](https://blog.golang.org/go-maps-in-action).
+Подвох в том, что мапа может быть `nil`. При чтении `nil`-мапа ведёт себя как пустая, но попытка записать что-нибудь в `nil`-мапу приведёт к панике во время выполнения. Подробнее о мапах можно почитать [здесь](https://blog.golang.org/go-maps-in-action).
 
-Therefore, you should never initialize a nil map variable:
+Поэтому никогда не объявляйте мапу так, чтобы она осталась nil:
 
 ```go
 var m map[string]string
 ```
 
-Instead, you can initialize an empty map or use the `make` keyword to create a map for you:
+Вместо этого инициализируйте пустую мапу или создайте её с помощью `make`:
 
 ```go
 var dictionary = map[string]string{}
@@ -307,11 +307,11 @@ var dictionary = map[string]string{}
 var dictionary = make(map[string]string)
 ```
 
-Both approaches create an empty `hash map` and point `dictionary` at it. Which ensures that you will never get a runtime panic.
+Оба способа создают пустую хеш-таблицу (`hash map`), и `dictionary` указывает на неё. Так паники во время выполнения точно не будет.
 
-## Refactor
+## Рефакторинг
 
-There isn't much to refactor in our implementation but the test could use a little simplification.
+В реализации рефакторить особо нечего, а вот тест можно немного упростить.
 
 ```go
 func TestAdd(t *testing.T) {
@@ -335,13 +335,13 @@ func assertDefinition(t testing.TB, dictionary Dictionary, word, definition stri
 }
 ```
 
-We made variables for word and definition, and moved the definition assertion into its own helper function.
+Мы завели переменные для слова и определения и вынесли проверку определения в отдельный хелпер.
 
-Our `Add` is looking good. Except, we didn't consider what happens when the value we are trying to add already exists!
+`Add` выглядит хорошо. Вот только мы не подумали, что будет, если добавляемое значение уже есть!
 
-Map will not throw an error if the value already exists. Instead, they will go ahead and overwrite the value with the newly provided value. This can be convenient in practice, but makes our function name less than accurate. `Add` should not modify existing values. It should only add new words to our dictionary.
+Если значение уже существует, мапа не вернёт ошибку. Она просто перезапишет его новым. На практике это бывает удобно, но тогда название нашей функции не совсем точное. `Add` не должна менять существующие значения. Она должна только добавлять в словарь новые слова.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 func TestAdd(t *testing.T) {
@@ -368,20 +368,20 @@ func TestAdd(t *testing.T) {
 }
 ```
 
-For this test, we modified `Add` to return an error, which we are validating against a new error variable, `ErrWordExists`. We also modified the previous test to check for a `nil` error.
+В этом тесте `Add` возвращает ошибку, и мы сравниваем её с новой переменной `ErrWordExists`. Предыдущий тест мы тоже поправили: теперь он проверяет, что ошибка равна `nil`.
 
-## Try to run test
+## Пробуем запустить тест
 
-The compiler will fail because we are not returning a value for `Add`.
+Компилятор выдаст ошибку, потому что `Add` ничего не возвращает.
 
 ```
 ./dictionary_test.go:30:13: dictionary.Add(word, definition) used as value
 ./dictionary_test.go:41:13: dictionary.Add(word, "new test") used as value
 ```
 
-## Write the minimal amount of code for the test to run and check the output
+## Пишем минимум кода, чтобы тест запустился, и смотрим на вывод
 
-In `dictionary.go`
+В `dictionary.go`
 
 ```go
 var (
@@ -395,14 +395,14 @@ func (d Dictionary) Add(word, definition string) error {
 }
 ```
 
-Now we get two more errors. We are still modifying the value, and returning a `nil` error.
+Теперь у нас ещё две ошибки: мы по-прежнему меняем значение и возвращаем ошибку `nil`.
 
 ```
 dictionary_test.go:43: got error '%!q(<nil>)' want 'cannot add word because it already exists'
 dictionary_test.go:44: got 'new test' want 'this is just a test'
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func (d Dictionary) Add(word, definition string) error {
@@ -421,11 +421,11 @@ func (d Dictionary) Add(word, definition string) error {
 }
 ```
 
-Here we are using a `switch` statement to match on the error. Having a `switch` like this provides an extra safety net, in case `Search` returns an error other than `ErrNotFound`.
+Здесь мы разбираем ошибку с помощью `switch`. Такой `switch` — дополнительная страховка на случай, если `Search` вернёт какую-то другую ошибку, а не `ErrNotFound`.
 
-## Refactor
+## Рефакторинг
 
-We don't have too much to refactor, but as our error usage grows we can make a few modifications.
+Рефакторить почти нечего, но раз ошибок становится всё больше, кое-что можно поменять.
 
 ```go
 const (
@@ -440,11 +440,11 @@ func (e DictionaryErr) Error() string {
 }
 ```
 
-We made the errors constant; this required us to create our own `DictionaryErr` type which implements the `error` interface. You can read more about the details in [this excellent article by Dave Cheney](https://dave.cheney.net/2016/04/07/constant-errors). Simply put, it makes the errors more reusable and immutable.
+Мы сделали ошибки константами. Для этого пришлось создать свой тип `DictionaryErr`, который реализует интерфейс `error`. Подробности — в [отличной статье Дейва Чейни](https://dave.cheney.net/2016/04/07/constant-errors). Если коротко, такие ошибки проще переиспользовать, и изменить их нельзя.
 
-Next, let's create a function to `Update` the definition of a word.
+Дальше напишем функцию `Update`, которая обновляет определение слова.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 func TestUpdate(t *testing.T) {
@@ -459,31 +459,31 @@ func TestUpdate(t *testing.T) {
 }
 ```
 
-`Update` is very closely related to `Add` and will be our next implementation.
+`Update` очень похожа на `Add`, её мы и реализуем следующей.
 
-## Try and run the test
+## Пробуем запустить тест
 
 ```
 ./dictionary_test.go:53:2: dictionary.Update undefined (type Dictionary has no field or method Update)
 ```
 
-## Write minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-We already know how to deal with an error like this. We need to define our function.
+С такой ошибкой мы уже умеем справляться: нужно объявить функцию.
 
 ```go
 func (d Dictionary) Update(word, definition string) {}
 ```
 
-With that in place, we are able to see that we need to change the definition of the word.
+Теперь видно, что нам нужно поменять определение слова.
 
 ```
 dictionary_test.go:55: got 'this is just a test' want 'new definition'
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-We already saw how to do this when we fixed the issue with `Add`. So let's implement something really similar to `Add`.
+Как это сделать, мы уже видели, когда исправляли проблему с `Add`. Так что напишем что-то очень похожее на `Add`.
 
 ```go
 func (d Dictionary) Update(word, definition string) {
@@ -491,9 +491,9 @@ func (d Dictionary) Update(word, definition string) {
 }
 ```
 
-There is no refactoring we need to do on this since it was a simple change. However, we now have the same issue as with `Add`. If we pass in a new word, `Update` will add it to the dictionary.
+Изменение простое, рефакторить тут нечего. Но теперь у нас та же проблема, что была с `Add`: если передать новое слово, `Update` добавит его в словарь.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 t.Run("existing word", func(t *testing.T) {
@@ -519,9 +519,9 @@ t.Run("new word", func(t *testing.T) {
 })
 ```
 
-We added yet another error type for when the word does not exist. We also modified `Update` to return an `error` value.
+Мы добавили ещё одну ошибку — на случай, когда слова нет. А `Update` теперь возвращает значение типа `error`.
 
-## Try and run the test
+## Пробуем запустить тест
 
 ```
 ./dictionary_test.go:53:16: dictionary.Update(word, newDefinition) used as value
@@ -529,9 +529,9 @@ We added yet another error type for when the word does not exist. We also modifi
 ./dictionary_test.go:66:23: undefined: ErrWordDoesNotExist
 ```
 
-We get 3 errors this time, but we know how to deal with these.
+На этот раз ошибки целых 3, но мы знаем, что с ними делать.
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
 ```go
 const (
@@ -546,15 +546,15 @@ func (d Dictionary) Update(word, definition string) error {
 }
 ```
 
-We added our own error type and are returning a `nil` error.
+Мы добавили свою ошибку и возвращаем `nil`.
 
-With these changes, we now get a very clear error:
+После этих изменений ошибка теперь очень понятная:
 
 ```
 dictionary_test.go:66: got error '%!q(<nil>)' want 'cannot perform operation on word because it does not exist'
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func (d Dictionary) Update(word, definition string) error {
@@ -573,19 +573,19 @@ func (d Dictionary) Update(word, definition string) error {
 }
 ```
 
-This function looks almost identical to `Add` except we switched when we update the `dictionary` and when we return an error.
+Функция почти такая же, как `Add`, только мы поменяли местами, когда обновляем `dictionary`, а когда возвращаем ошибку.
 
-### Note on declaring a new error for Update
+### Зачем для Update отдельная ошибка
 
-We could reuse `ErrNotFound` and not add a new error. However, it is often better to have a precise error for when an update fails.
+Можно было бы переиспользовать `ErrNotFound` и не добавлять новую ошибку. Но часто лучше, когда для неудачного обновления есть своя, точная ошибка.
 
-Having specific errors gives you more information about what went wrong. Here is an example in a web app:
+Конкретные ошибки дают больше информации о том, что пошло не так. Вот пример из веб-приложения:
 
-> You can redirect the user when `ErrNotFound` is encountered, but display an error message when `ErrWordDoesNotExist` is encountered.
+> При `ErrNotFound` можно перенаправить пользователя на другую страницу, а при `ErrWordDoesNotExist` — показать сообщение об ошибке.
 
-Next, let's create a function to `Delete` a word in the dictionary.
+Дальше напишем функцию `Delete`, которая удаляет слово из словаря.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 func TestDelete(t *testing.T) {
@@ -599,17 +599,17 @@ func TestDelete(t *testing.T) {
 }
 ```
 
-Our test creates a `Dictionary` with a word and then checks if the word has been removed.
+Тест создаёт `Dictionary` со словом, а потом проверяет, что слово удалилось.
 
-## Try to run the test
+## Пробуем запустить тест
 
-By running `go test` we get:
+`go test` выдаёт:
 
 ```
 ./dictionary_test.go:74:6: dictionary.Delete undefined (type Dictionary has no field or method Delete)
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
 ```go
 func (d Dictionary) Delete(word string) {
@@ -617,13 +617,13 @@ func (d Dictionary) Delete(word string) {
 }
 ```
 
-After we add this, the test tells us we are not deleting the word.
+После этого тест сообщает, что слово мы не удаляем.
 
 ```
 dictionary_test.go:78: got error '%!q(<nil>)' want 'could not find the word you were looking for'
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func (d Dictionary) Delete(word string) {
@@ -631,10 +631,10 @@ func (d Dictionary) Delete(word string) {
 }
 ```
 
-Go has a built-in function `delete` that works on maps. It takes two arguments and returns nothing. The first argument is the map and the second is the key to be removed.
+В Go есть встроенная функция `delete` для работы с мапами. Она принимает два аргумента и ничего не возвращает. Первый аргумент — мапа, второй — ключ, который нужно удалить.
 
-## Refactor
-There isn't much to refactor, but we can implement the same logic from `Update` to handle cases where word doesn't exist.
+## Рефакторинг
+Рефакторить особо нечего, но можно применить ту же логику, что и в `Update`, чтобы обработать случай, когда слова нет.
 
 ```go
 func TestDelete(t *testing.T) {
@@ -662,16 +662,16 @@ func TestDelete(t *testing.T) {
 }
 ```
 
-## Try to run test
+## Пробуем запустить тест
 
-The compiler will fail because we are not returning a value for `Delete`.
+Компилятор выдаст ошибку, потому что `Delete` ничего не возвращает.
 
 ```
 ./dictionary_test.go:77:10: dictionary.Delete(word) (no value) used as value
 ./dictionary_test.go:90:10: dictionary.Delete(word) (no value) used as value
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func (d Dictionary) Delete(word string) error {
@@ -690,17 +690,17 @@ func (d Dictionary) Delete(word string) error {
 }
 ```
 
-We are again using a switch statement to match on the error when we attempt to delete a word that doesn't exist. 
+И снова мы разбираем ошибку с помощью switch — на случай, если пытаемся удалить слово, которого нет.
 
-## Wrapping up
+## Подводим итоги
 
-In this section, we covered a lot. We made a full CRUD (Create, Read, Update and Delete) API for our dictionary. Throughout the process we learned how to:
+В этой главе мы разобрали немало. Мы сделали для словаря полноценный CRUD API (Create, Read, Update и Delete — создание, чтение, обновление и удаление). По ходу дела мы научились:
 
-* Create maps
-* Search for items in maps
-* Add new items to maps
-* Update items in maps
-* Delete items from a map
-* Learned more about errors
-  * How to create errors that are constants
-  * Writing error wrappers
+* Создавать мапы
+* Искать элементы в мапах
+* Добавлять в мапы новые элементы
+* Обновлять элементы в мапах
+* Удалять элементы из мапы
+* Узнали больше об ошибках
+  * Как создавать ошибки-константы
+  * Как писать обёртки для ошибок

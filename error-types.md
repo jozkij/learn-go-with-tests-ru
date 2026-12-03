@@ -1,14 +1,14 @@
-# Error types
+# Типы ошибок
 
-**[You can find all the code here](https://github.com/quii/learn-go-with-tests/tree/main/q-and-a/error-types)**
+**[Весь код можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/q-and-a/error-types)**
 
-**Creating your own types for errors can be an elegant way of tidying up your code, making your code easier to use and test.**
+**Собственные типы ошибок — элегантный способ навести порядок в коде: им становится проще пользоваться и его проще тестировать.**
 
-Pedro on the Gopher Slack asks
+Педро спрашивает в Slack-сообществе гоферов:
 
-> If I’m creating an error like `fmt.Errorf("%s must be foo, got %s", bar, baz)`, is there a way to test equality without comparing the string value?
+> Если я создаю ошибку вроде `fmt.Errorf("%s must be foo, got %s", bar, baz)`, можно ли проверить её на равенство, не сравнивая строки?
 
-Let's make up a function to help explore this idea.
+Давайте придумаем функцию, на которой разберёмся с этим вопросом.
 
 ```go
 // DumbGetter will get the string body of url if it gets a 200
@@ -30,9 +30,9 @@ func DumbGetter(url string) (string, error) {
 }
 ```
 
-It's not uncommon to write a function that might fail for different reasons and we want to make sure we handle each scenario correctly.
+Функции, которые могут упасть по разным причинам, — дело обычное, и мы хотим убедиться, что каждый сценарий обрабатывается правильно.
 
-As Pedro says, we _could_ write a test for the status error like so.
+Как говорит Педро, тест на ошибку статуса _можно_ написать вот так.
 
 ```go
 t.Run("when you don't get a 200 you get a status error", func(t *testing.T) {
@@ -57,29 +57,29 @@ t.Run("when you don't get a 200 you get a status error", func(t *testing.T) {
 })
 ```
 
-This test creates a server which always returns `StatusTeapot` and then we use its URL as the argument to `DumbGetter` so we can see it handles non `200` responses correctly.
+Тест поднимает сервер, который всегда возвращает `StatusTeapot`, и передаёт его URL в `DumbGetter`. Так мы проверяем, что функция правильно обрабатывает ответы, отличные от `200`.
 
-## Problems with this way of testing
+## Что не так с таким тестом
 
-This book tries to emphasise _listen to your tests_ and this test doesn't _feel_ good:
+Эта книга постоянно призывает _прислушиваться к тестам_, а от этого теста _ощущения_ так себе:
 
-- We're constructing the same string as production code does to test it
-- It's annoying to read and write
-- Is the exact error message string what we're _actually concerned with_ ?
+- Чтобы проверить код, мы собираем ту же самую строку, что и продакшен-код
+- Его неприятно и читать, и писать
+- Нас _действительно_ волнует точный текст сообщения об ошибке?
 
-What does this tell us? The ergonomics of our test would be reflected on another bit of code trying to use our code.
+О чём это говорит? Насколько неудобно пользоваться нашим кодом в тесте, настолько же неудобно будет и любому другому коду, который захочет им воспользоваться.
 
-How does a user of our code react to the specific kind of errors we return? The best they can do is look at the error string which is extremely error prone and horrible to write.
+Как пользователю нашего кода отреагировать на конкретный вид ошибки, которую мы вернули? В лучшем случае — разобрать строку ошибки, а это очень ненадёжно и писать такое — сплошное мучение.
 
-## What we should do
+## Как надо
 
-With TDD we have the benefit of getting into the mindset of:
+TDD помогает настроиться на правильный лад и спросить себя:
 
-> How would _I_ want to use this code?
+> Как _я_ хотел бы пользоваться этим кодом?
 
-What we could do for `DumbGetter` is provide a way for users to use the type system to understand what kind of error has happened.
+Для `DumbGetter` мы можем дать пользователям возможность понять, что за ошибка случилась, с помощью системы типов.
 
-What if `DumbGetter` could return us something like
+Что, если бы `DumbGetter` возвращала нам что-то вроде
 
 ```go
 type BadStatusError struct {
@@ -88,9 +88,9 @@ type BadStatusError struct {
 }
 ```
 
-Rather than a magical string, we have actual _data_ to work with.
+Вместо магической строки у нас появляются настоящие _данные_, с которыми можно работать.
 
-Let's change our existing test to reflect this need
+Поменяем существующий тест под эту потребность
 
 ```go
 t.Run("when you don't get a 200 you get a status error", func(t *testing.T) {
@@ -120,7 +120,7 @@ t.Run("when you don't get a 200 you get a status error", func(t *testing.T) {
 })
 ```
 
-We'll have to make `BadStatusError` implement the error interface.
+Чтобы всё заработало, `BadStatusError` должна реализовать интерфейс error.
 
 ```go
 func (b BadStatusError) Error() string {
@@ -128,11 +128,11 @@ func (b BadStatusError) Error() string {
 }
 ```
 
-### What does the test do?
+### Что делает тест?
 
-Instead of checking the exact string of the error, we are doing a [type assertion](https://tour.golang.org/methods/15) on the error to see if it is a `BadStatusError`. This reflects our desire for the _kind_ of error clearer. Assuming the assertion passes we can then check the properties of the error are correct.
+Вместо того чтобы сверять точный текст ошибки, мы делаем [утверждение типа](https://tour.golang.org/methods/15) (type assertion) и проверяем, что ошибка — это `BadStatusError`. Так яснее видно, что нам важен именно _вид_ ошибки. Если утверждение прошло, проверяем, что поля ошибки правильные.
 
-When we run the test, it tells us we didn't return the right kind of error
+Запускаем тест — он сообщает, что мы вернули ошибку не того вида
 
 ```
 --- FAIL: TestDumbGetter (0.00s)
@@ -140,7 +140,7 @@ When we run the test, it tells us we didn't return the right kind of error
     	error-types_test.go:56: was not a BadStatusError, got *errors.errorString
 ```
 
-Let's fix `DumbGetter` by updating our error handling code to use our type
+Исправим `DumbGetter`: пусть код обработки ошибок использует наш тип
 
 ```go
 if res.StatusCode != http.StatusOK {
@@ -148,23 +148,23 @@ if res.StatusCode != http.StatusOK {
 }
 ```
 
-This change has had some _real positive effects_
+У этого изменения есть _вполне реальные плюсы_
 
-- Our `DumbGetter` function has become simpler, it's no longer concerned with the intricacies of an error string, it just creates a `BadStatusError`.
-- Our tests now reflect (and document) what a user of our code _could_ do if they decided they wanted to do some more sophisticated error handling than just logging. Just do a type assertion and then you get easy access to the properties of the error.
-- It is still "just" an `error`, so if they choose to they can pass it up the call stack or log it like any other `error`.
+- Функция `DumbGetter` стала проще. Её больше не заботят тонкости строки ошибки — она просто создаёт `BadStatusError`.
+- Тесты теперь показывают (и документируют), что _может_ сделать пользователь нашего кода, если захочет обрабатывать ошибки как-то хитрее, чем просто писать их в лог. Достаточно сделать утверждение типа — и все поля ошибки под рукой.
+- Это по-прежнему «просто» `error`, поэтому при желании её можно передать выше по стеку вызовов или записать в лог, как любую другую `error`.
 
-## Wrapping up
+## Подводим итоги
 
-If you find yourself testing for multiple error conditions don't fall in to the trap of comparing the error messages.
+Если вы проверяете в тестах несколько вариантов ошибок, не попадайтесь в ловушку сравнения сообщений об ошибках.
 
-This leads to flaky and difficult to read/write tests and it reflects the difficulties the users of your code will have if they also need to start doing things differently depending on the kind of errors that have occurred.
+Такие тесты получаются хрупкими, их трудно читать и писать. К тому же они отражают трудности, с которыми столкнутся пользователи вашего кода, если им тоже понадобится вести себя по-разному в зависимости от вида ошибки.
 
-Always make sure your tests reflect how _you'd_ like to use your code, so in this respect consider creating error types to encapsulate your kinds of errors. This makes handling different kinds of errors easier for users of your code and also makes writing your error handling code simpler and easier to read.
+Следите, чтобы тесты показывали, как _вы сами_ хотели бы пользоваться своим кодом. В этом смысле стоит подумать о собственных типах ошибок, которые инкапсулируют разные виды ошибок. Пользователям вашего кода будет проще обрабатывать разные ошибки, а ваш собственный код обработки ошибок станет проще и понятнее.
 
-## Addendum
+## Дополнение
 
-As of Go 1.13 there are new ways to work with errors in the standard library which is covered in the [Go Blog](https://blog.golang.org/go1.13-errors)
+Начиная с Go 1.13 в стандартной библиотеке появились новые способы работы с ошибками — о них рассказано в [блоге Go](https://blog.golang.org/go1.13-errors)
 
 ```go
 t.Run("when you don't get a 200 you get a status error", func(t *testing.T) {
@@ -194,4 +194,4 @@ t.Run("when you don't get a 200 you get a status error", func(t *testing.T) {
 })
 ```
 
-In this case we are using [`errors.As`](https://pkg.go.dev/errors#example-As) to try and extract our error into our custom type. It returns a `bool` to denote success and extracts it into `got` for us.
+Здесь мы с помощью [`errors.As`](https://pkg.go.dev/errors#example-As) пытаемся извлечь ошибку в наш собственный тип. Функция возвращает `bool`, который сообщает об успехе, и заодно записывает ошибку в `got`.

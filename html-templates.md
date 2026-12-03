@@ -1,26 +1,26 @@
-# HTML Templates
+# HTML-шаблоны
 
-**[You can find all the code here](https://github.com/quii/learn-go-with-tests/tree/main/blogrenderer)**
+**[Весь код можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/blogrenderer)**
 
-We live in a world where everyone wants to build web applications with the latest flavour of the month frontend framework built upon gigabytes of transpiled JavaScript, working with a Byzantine build system; [but maybe that's not always necessary](https://quii.dev/The_Web_I_Want).  
+Мы живём в мире, где все хотят делать веб-приложения на модном фронтенд-фреймворке этого месяца, поверх гигабайтов транспилированного JavaScript и с византийской системой сборки. [Но, может быть, это не всегда нужно](https://quii.dev/The_Web_I_Want).
 
-I'd say most Go developers value a simple, stable & fast toolchain but the frontend world frequently fails to deliver on this front.
+Мне кажется, большинство Go-разработчиков ценят простой, стабильный и быстрый инструментарий, а мир фронтенда с этим частенько не справляется.
 
-Many websites do not need to be an [SPA](https://en.wikipedia.org/wiki/Single-page_application). **HTML and CSS are fantastic ways of delivering content** and you can use Go to make a website to deliver HTML. 
+Многим сайтам не нужно быть [SPA](https://en.wikipedia.org/wiki/Single-page_application). **HTML и CSS — отличный способ доставлять контент**, и сайт, который отдаёт HTML, можно сделать на Go.
 
-If you wish to still have some dynamic elements, you can still sprinkle in some client side JavaScript, or you may even want to try experimenting with [Hotwire](https://hotwired.dev) which allows you to deliver a dynamic experience with a server-side approach. 
+Если всё-таки нужны динамические элементы, можно добавить немного клиентского JavaScript. А можно поэкспериментировать с [Hotwire](https://hotwired.dev) — он позволяет сделать динамический интерфейс, оставаясь на стороне сервера.
 
-You can generate your HTML in Go with elaborate usage of [`fmt.Fprintf`](https://pkg.go.dev/fmt#Fprintf), but in this chapter you'll learn that Go's standard library has some tools to generate HTML in a simpler and more maintainable way. You'll also learn more effective ways of testing this kind of code that you may not have run in to before.
+Генерировать HTML на Go можно и хитрым использованием [`fmt.Fprintf`](https://pkg.go.dev/fmt#Fprintf), но в этой главе вы узнаете, что в стандартной библиотеке Go есть инструменты, которые делают это проще и удобнее в поддержке. А ещё вы познакомитесь с более эффективными способами тестировать такой код, с которыми, возможно, раньше не сталкивались.
 
-## What we're going to build
+## Что мы будем делать
 
-In the [Reading Files](/reading-files.md) chapter we wrote some code that would take an [`fs.FS`](https://pkg.go.dev/io/fs)  (a file-system), and return a slice of `Post` for each markdown file it encountered.
+В главе [«Чтение файлов»](/reading-files.md) мы написали код, который принимает [`fs.FS`](https://pkg.go.dev/io/fs) (файловую систему) и возвращает слайс `Post` — по одному на каждый найденный markdown-файл.
 
 ```go
 posts, err := blogposts.NewPostsFromFS(os.DirFS("posts"))
 ```
 
-Here is how we defined `Post`
+Вот как мы определили `Post`
 
 ```go
 type Post struct {
@@ -29,7 +29,7 @@ type Post struct {
 }
 ```
 
-Here's an example of one of the markdown files that can be parsed.
+А вот пример одного из markdown-файлов, которые можно разобрать.
 
 ```markdown
 Title: Welcome to my blog
@@ -40,32 +40,32 @@ Tags: cooking, family, live-laugh-love
 Welcome to my **amazing recipe blog**. I am going to write about my family recipes, and make sure I write a long, irrelevant and boring story about my family before you get to the actual instructions.
 ```
 
-If we continue our journey of writing blog software, we'd take this data and generate HTML from it for our web server to return in response to HTTP requests.
+Если продолжить писать движок для блога, следующим шагом мы бы брали эти данные и генерировали из них HTML, который веб-сервер будет отдавать в ответ на HTTP-запросы.
 
-For our blog, we want to generate two kinds of page:
+Для блога нам нужны страницы двух видов:
 
-1. **View post**. Renders a specific post. The `Body` field in `Post` is a string containing markdown so that should be converted to HTML. 
-2. **Index**. Lists all of the posts, with hyperlinks to view the specific post.
+1. **Просмотр поста**. Показывает конкретный пост. Поле `Body` в `Post` — это строка с markdown, так что её нужно перевести в HTML.
+2. **Главная**. Список всех постов со ссылками на каждый из них.
 
-We'll also want a consistent look and feel across our site, so for each page we'll have the usual HTML furniture like `<html>` and a `<head>` containing links to CSS stylesheets and whatever else we may want.
+Ещё мы хотим, чтобы весь сайт выглядел единообразно, так что на каждой странице будет обычная HTML-обвязка: `<html>`, `<head>` со ссылками на CSS-стили и всё прочее, что может понадобиться.
 
-When you're building blog software you have a few options in terms of approach of how you build and send HTML to the user's browser. 
+Когда пишешь движок для блога, есть несколько вариантов, как собирать HTML и отправлять его в браузер пользователя.
 
-We'll design our code so it accepts an `io.Writer`. This means the caller of our code has the flexibility to:
+Мы спроектируем код так, чтобы он принимал `io.Writer`. Тогда у вызывающего кода будет свобода:
 
-- Write them to an [os.File](https://pkg.go.dev/os#File) , so they can be statically served
-- Write out the HTML directly to a [`http.ResponseWriter`](https://pkg.go.dev/net/http#ResponseWriter)
-- Or just write them to anything really! So long as it implements `io.Writer` the user can generate some HTML from a `Post`
+- Записать страницы в [os.File](https://pkg.go.dev/os#File), чтобы раздавать их как статику
+- Записать HTML прямо в [`http.ResponseWriter`](https://pkg.go.dev/net/http#ResponseWriter)
+- Или вообще записать их куда угодно! Лишь бы это реализовывало `io.Writer` — тогда пользователь сможет сгенерировать HTML из `Post`
 
-## Write the test first
+## Сначала пишем тест
 
-As always, it's important to think about requirements before diving in too fast. How can we take this large-ish set of requirements and break it down in to a small, achievable step that we can focus on?
+Как всегда, важно подумать о требованиях, прежде чем бросаться в бой. Как разбить этот довольно большой набор требований на маленький выполнимый шаг, на котором можно сосредоточиться?
 
-In my view, actually viewing content is higher priority than an index page. We could launch this product and share direct links to our wonderful content. An index page which can't link to the actual content isn't useful.
+На мой взгляд, просмотр самого контента важнее главной страницы. Мы могли бы запустить продукт и делиться прямыми ссылками на наш замечательный контент. А от главной, которая не может сослаться на сам контент, толку нет.
 
-Still, rendering a post as described earlier still feels big. All the HTML furniture, converting the body markdown into HTML, listing tags, e.t.c. 
+И всё же отрисовка поста, как мы её описали, по-прежнему кажется большой задачей. Вся HTML-обвязка, перевод markdown из тела в HTML, список тегов и т. д.
 
-At this stage I'm not overly concerned with the specific markup, and an easy first step would be just to check we can render the post's title as an `<h1>`. This *feels* like the smallest first step that can move us forward a bit.
+На этом этапе меня не слишком волнует конкретная разметка. Простым первым шагом будет проверить, что мы можем вывести заголовок поста в `<h1>`. Это *похоже* на самый маленький шаг, который хоть немного продвинет нас вперёд.
 
 ```go
 package blogrenderer_test
@@ -103,17 +103,17 @@ func TestRender(t *testing.T) {
 }
 ```
 
-Our decision to accept an `io.Writer` also makes testing simple, in this case we're writing to a [`bytes.Buffer`](https://pkg.go.dev/bytes#Buffer) which we can then later inspect the contents.
+Решение принимать `io.Writer` заодно упрощает тестирование: здесь мы пишем в [`bytes.Buffer`](https://pkg.go.dev/bytes#Buffer), а потом проверяем его содержимое.
 
-## Try to run the test
+## Пробуем запустить тест
 
-If you've read the previous chapters of this book you should be well-practiced at this now. You won't be able to run the test because we don't have the package defined or the `Render` function. Try and follow the compiler messages yourself and get to a state where you can run the test and see that it fails with a clear message. 
+Если вы читали предыдущие главы книги, у вас уже должна быть хорошая практика. Тест не запустится: у нас нет ни пакета, ни функции `Render`. Попробуйте сами пройти по сообщениям компилятора и добиться того, чтобы тест запускался и падал с понятным сообщением.
 
-It's really important that you exercise your tests failing, you'll thank yourself when you accidentally make a test fail 6 months later that you put in the effort *now* to check it fails with a clear message.
+Очень важно отработать падение тестов. Когда через полгода вы случайно сломаете тест, вы скажете себе спасибо за то, что *сейчас* постарались и проверили, что он падает с понятным сообщением.
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-This is the minimal code to get the test running
+Вот минимальный код, чтобы тест запустился
 
 ```go
 package blogrenderer
@@ -129,9 +129,9 @@ func Render(w io.Writer, p Post) error {
 }
 ```
 
-The test should complain that an empty string doesn't equal what we want.
+Тест должен пожаловаться, что пустая строка не равна ожидаемой.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func Render(w io.Writer, p Post) error {
@@ -140,17 +140,17 @@ func Render(w io.Writer, p Post) error {
 }
 ```
 
-Remember, software development is primarily a learning activity. In order to discover and learn as we work, we need to work in a way that gives us frequent, high-quality feedback loops, and the easiest way to do that is work in small steps. 
+Помните: разработка софта — это прежде всего процесс обучения. Чтобы по ходу работы открывать новое и учиться, нужно работать так, чтобы получать частую и качественную обратную связь. А проще всего этого добиться, двигаясь маленькими шагами.
 
-So we're not worrying about using any templating libraries right now. You can make HTML just with "normal" string templating just fine, and by skipping the template part we can validate a small bit of useful behaviour and we've done a small bit of design work for our package's API.
+Поэтому о библиотеках шаблонов мы сейчас не думаем. HTML прекрасно собирается и «обычной» подстановкой в строку. А пропустив шаблоны, мы смогли проверить небольшой кусочек полезного поведения и немного поработали над дизайном API нашего пакета.
 
-## Refactor
+## Рефакторинг
 
-Not much to refactor yet, so let's move to the next iteration
+Рефакторить пока особо нечего, так что переходим к следующей итерации
 
-## Write the test first
+## Сначала пишем тест
 
-Now we have a very basic version working, we can now iterate on the test to expand on the functionality. In this case, rendering more information from the `Post`.
+Теперь, когда у нас работает самая простая версия, можно дорабатывать тест и расширять функциональность. В нашем случае — выводить больше информации из `Post`.
 
 ```go
 	t.Run("it converts a single post into HTML", func(t *testing.T) {
@@ -172,17 +172,17 @@ Tags: <ul><li>go</li><li>tdd</li></ul>`
 	})
 ```
 
-Notice that writing this, *feels* awkward. Seeing all that markup in the test feels bad, and we haven't even put the body in, or the actual HTML we'd want with all of the `<head>` content and whatever page furniture we need.
+Заметьте: писать такое *неудобно*. Видеть всю эту разметку в тесте неприятно, а ведь мы ещё даже не добавили тело поста и настоящий HTML со всем содержимым `<head>` и прочей обвязкой страницы.
 
-Nonetheless, let's put up with the pain *for now*.
+Тем не менее *пока* потерпим.
 
-## Try to run the test
+## Пробуем запустить тест
 
-It should fail, complaining it doesn't have the string we expect, as we're not rendering the description and tags. 
+Тест должен упасть с жалобой, что в выводе нет ожидаемой строки: описание и теги мы пока не выводим.
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Try and do this yourself rather than copying the code. What you should find is that making this test pass _is a bit annoying_! When I tried, my first attempt got this error
+Попробуйте сделать это сами, а не копировать код. Вы обнаружите, что заставить этот тест пройти _слегка раздражает_! Когда я попробовал, с первой попытки получил вот такую ошибку
 
 ```
 === RUN   TestRender
@@ -192,7 +192,7 @@ Try and do this yourself rather than copying the code. What you should find is t
         Tags: <ul><li>go</li><li></li></ul>'
 ```
 
-New lines! Who cares? Well, our test does, because it's matching on an exact string value. Should it? I removed the newlines for now just to get the test passing.
+Переводы строк! Да кому до них есть дело? Ну, нашему тесту есть: он сравнивает с точным строковым значением. А должен ли? Пока я просто убрал переводы строк, чтобы тест прошёл.
 
 ```go
 func Render(w io.Writer, p Post) error {
@@ -222,33 +222,33 @@ func Render(w io.Writer, p Post) error {
 }
 ```
 
-**Yikes**. Not the nicest code i've written, and we're still only at a very early implementation of our markup. We'll need so much more content and things on our page, we're quickly seeing that this approach is not appropriate. 
+**Ой-ой**. Не самый красивый код в моей жизни, а ведь это лишь самая ранняя реализация разметки. На странице понадобится гораздо больше контента и всего прочего, и уже видно, что такой подход не годится.
 
-Crucially though, we have a passing test; we have working software.
+Но главное — у нас есть проходящий тест, а значит, работающий софт.
 
-## Refactor
+## Рефакторинг
 
-With the safety-net of a passing test for working code, we can now think about changing our implementation approach at the refactoring stage. 
+Раз работающий код подстрахован проходящим тестом, на этапе рефакторинга можно подумать о том, чтобы поменять подход к реализации.
 
-### Introducing templates
+### Знакомимся с шаблонами
 
-Go has two templating packages [text/template](https://pkg.go.dev/text/template) and [html/template](https://pkg.go.dev/html/template) and they share the same interface.  What they both do is allow you to combine a template and some data to produce a string. 
+В Go есть два пакета для шаблонов: [text/template](https://pkg.go.dev/text/template) и [html/template](https://pkg.go.dev/html/template), и интерфейс у них одинаковый. Оба позволяют совместить шаблон с данными и получить строку.
 
-What's the difference with the HTML version?
+Чем же отличается HTML-версия?
 
-> Package template (html/template) implements data-driven templates for generating HTML output safe against code injection. It provides the same interface as package text/template and should be used instead of text/template whenever the output is HTML.
+> Пакет template (html/template) реализует управляемые данными шаблоны для генерации HTML-вывода, защищённого от внедрения кода. Он предоставляет тот же интерфейс, что и пакет text/template, и его следует использовать вместо text/template всегда, когда на выходе HTML.
 
-The templating language is very similar to [Mustache](https://mustache.github.io) and allows you to dynamically generate content in a very clean fashion with a nice separation of concerns. Compared to other templating languages you may have used, it is very constrained or "logic-less" as Mustache likes to say. This is an important, **and deliberate** design decision.
+Язык шаблонов очень похож на [Mustache](https://mustache.github.io) и позволяет очень аккуратно генерировать динамический контент, чётко разделяя ответственность. По сравнению с другими языками шаблонов, с которыми вы могли работать, он сильно ограничен — или, как любят говорить в Mustache, «лишён логики». Это важное **и сознательное** проектное решение.
 
-Whilst we're focusing on generating HTML here, if your project is doing complex string concatenations and incantations, you might want to reach for `text/template` to clean up your code.
+Хотя здесь мы занимаемся генерацией HTML, если в вашем проекте творятся сложные склейки строк и прочие заклинания, возможно, стоит взяться за `text/template`, чтобы навести в коде порядок.
 
-### Back to the code
+### Возвращаемся к коду
 
-Here is a template for our blog: 
+Вот шаблон для нашего блога:
 
 `<h1>{{.Title}}</h1><p>{{.Description}}</p>Tags: <ul>{{range .Tags}}<li>{{.}}</li>{{end}}</ul>`
 
-Where do we define this string? Well, we have a few options, but to keep the steps small, let's just start with a plain old string
+Где определить эту строку? Вариантов несколько, но чтобы шаги оставались маленькими, начнём с самой обычной строки
 
 ```go
 package blogrenderer
@@ -272,27 +272,27 @@ func Render(w io.Writer, p Post) error {
 }
 ```
 
-We create a new template with a name, and then parse our template string. We can then use the `Execute` method on it, passing in our data, in this case the `Post`. 
+Мы создаём новый шаблон с именем и разбираем строку шаблона. Затем вызываем у него метод `Execute` и передаём данные — в нашем случае `Post`.
 
-The template will substitute things like `{{.Description}}` with the content of `p.Description`. Templates also give you some programming primitives like `range` to loop over values, and `if`. You can find more details in the [text/template documentation](https://pkg.go.dev/text/template).
+Шаблон подставит вместо конструкций вроде `{{.Description}}` содержимое `p.Description`. Ещё в шаблонах есть кое-какие программные примитивы: `range` для перебора значений и `if`. Подробнее — в [документации text/template](https://pkg.go.dev/text/template).
 
-*This should be a pure refactor.* We shouldn't need to change our tests and they should continue to pass. Importantly, our code is easier to read and has far less annoying error handling to contend with. 
+*Это должен быть чистый рефакторинг.* Тесты менять не нужно, и они должны по-прежнему проходить. Важно, что код стало проще читать, а возни с раздражающей обработкой ошибок стало куда меньше.
 
-Frequently people complain about the verbosity of error handling in Go, but you might find you can find better ways to write your code so it's less error-prone in the first place, like here.
+Люди часто жалуются на многословную обработку ошибок в Go, но иногда, как здесь, можно найти способ написать код так, чтобы ошибок в нём изначально было меньше.
 
-### More refactoring
+### Ещё немного рефакторинга
 
-Using the `html/template` has definitely been an improvement, but having it as a string constant in our code isn't great:
+С `html/template` стало определённо лучше, но держать шаблон строковой константой в коде — так себе идея:
 
-- It's still quite difficult to read.
-- It's not IDE/editor friendly. No syntax highlighting, ability to reformat, refactor, e.t.c.
-- It looks like HTML, but you can't really work with it like you could a "normal" HTML file
+- Его всё ещё довольно трудно читать.
+- Он неудобен для IDE и редактора: ни подсветки синтаксиса, ни переформатирования, ни рефакторинга и т. д.
+- Он похож на HTML, но работать с ним как с «обычным» HTML-файлом толком не получится
 
-What we'd like to do is have our templates live in separate files so we can better organise them, and work with them as if they're HTML files.
+Нам хочется, чтобы шаблоны жили в отдельных файлах: так их удобнее организовать, и с ними можно работать как с HTML-файлами.
 
-Create a folder called "templates" and inside it make a file called `blog.gohtml`, paste our template into the file.
+Создайте папку «templates», а в ней файл `blog.gohtml`, и вставьте туда наш шаблон.
 
-Now change our code to embed the file systems using the [embedding functionality included in go 1.16](https://pkg.go.dev/embed).
+Теперь поменяем код, чтобы встроить файловую систему с помощью [встраивания, которое появилось в go 1.16](https://pkg.go.dev/embed).
 
 ```go
 package blogrenderer
@@ -318,27 +318,27 @@ func Render(w io.Writer, p Post) error {
 }
 ```
 
-By embedding a "file system" into our code, we can load multiple templates and combine them freely. This will become useful when we want to share rendering logic across different templates, such as a header for the top of the HTML page and a footer.
+Встроив «файловую систему» в код, мы можем загрузить несколько шаблонов и свободно их комбинировать. Это пригодится, когда мы захотим использовать общую логику отрисовки в разных шаблонах — например, шапку вверху HTML-страницы и подвал.
 
 ### Embed?
 
-Embed was lightly touched on in [reading files](reading-files.md). The [documentation from the standard library explains](https://pkg.go.dev/embed)
+Мы слегка касались embed в главе [«Чтение файлов»](reading-files.md). [Документация стандартной библиотеки объясняет](https://pkg.go.dev/embed)
 
-> Package embed provides access to files embedded in the running Go program.
+> Пакет embed предоставляет доступ к файлам, встроенным в работающую программу на Go.
 >
-> Go source files that import "embed" can use the //go:embed directive to initialize a variable of type string, []byte, or FS with the contents of files read from the package directory or subdirectories at compile time.
+> Исходные файлы Go, импортирующие "embed", могут использовать директиву //go:embed, чтобы во время компиляции инициализировать переменную типа string, []byte или FS содержимым файлов, прочитанных из каталога пакета или его подкаталогов.
 
-Why would we want to use this? Well the alternative is that we _can_ load our templates from a "normal" file system. However this means we'd have to make sure that the templates are in the correct file path wherever we want to use this software. In your job you may have various environments like development, staging and live. For this to work, you'd need to make sure your templates are copied to the correct place. 
+Зачем нам это? Альтернатива — загружать шаблоны из «обычной» файловой системы. _Можно_ и так, но тогда придётся следить, чтобы шаблоны лежали по правильному пути везде, где мы запускаем программу. На работе у вас могут быть разные окружения: разработка, staging, прод. Чтобы всё работало, шаблоны придётся копировать в нужное место.
 
-With embed, the files are included in your Go program when you build it. This means once you've built your program (which you should only do once), the files are always available to you. 
+С embed файлы попадают в программу на Go при сборке. Значит, собрав программу (а делать это нужно лишь один раз), вы всегда имеете доступ к этим файлам.
 
-What's handy is you can not only embed individual files, but also file systems; and that filesystem implements [io/fs](https://pkg.go.dev/io/fs) which means your code doesn't need to care what kind of file system it is working with.
+Удобно, что встраивать можно не только отдельные файлы, но и целые файловые системы. А такая файловая система реализует [io/fs](https://pkg.go.dev/io/fs), так что вашему коду всё равно, с какой именно файловой системой он работает.
 
-If you wish to use different templates depending on configuration though, you may wish to stick to loading templates from disk in the more conventional way.
+Но если вам нужны разные шаблоны в зависимости от конфигурации, возможно, лучше по старинке загружать их с диска.
 
-## Next: Make the template "nice"
+## Дальше: делаем шаблон «красивым»
 
-We don't really want our template to be defined as a one line string. We want to be able to space it out to make it easier to read and work with, something like this:
+Нам не очень хочется, чтобы шаблон был записан одной строкой. Хочется разнести его по строкам, чтобы было проще читать и работать, примерно так:
 
 ```handlebars
 <h1>{{.Title}}</h1>
@@ -348,19 +348,19 @@ We don't really want our template to be defined as a one line string. We want to
 Tags: <ul>{{range .Tags}}<li>{{.}}</li>{{end}}</ul>
 ```
 
-But if we do this, our test fails. This is because our test is expecting a very specific string to be returned. 
+Но если так сделать, тест упадёт. Ведь он ожидает очень конкретную строку.
 
-But really, we don't actually care about whitespace. Maintaining this test will become a nightmare if we have to keep painstakingly updating the assertion string every time we make minor changes to the markup. As the template grows, these kind of edits become harder to manage and the costs of work will spiral out of control.
+На самом деле пробелы нас не волнуют. Поддерживать такой тест станет кошмаром, если при каждой мелкой правке разметки придётся кропотливо обновлять строку для проверки. По мере роста шаблона такие правки будет всё труднее контролировать, и стоимость работы выйдет из-под контроля.
 
-## Introducing Approval Tests
+## Знакомимся с approval-тестами
 
 [Go Approval Tests](https://github.com/approvals/go-approval-tests)
 
-> ApprovalTests allows for easy testing of larger objects, strings and anything else that can be saved to a file (images, sounds, CSV, etc...)
+> ApprovalTests позволяет легко тестировать большие объекты, строки и всё остальное, что можно сохранить в файл (картинки, звуки, CSV и т. д.)
 
-The idea is similar to "golden" files, or snapshot testing. Rather than awkwardly maintaining strings within a test file, the approval tool can compare the output for you with an "approved" file you created. You then simply copy over the new version if you approve it. Re-run the test and you're back to green.
+Идея похожа на «золотые» файлы или снапшот-тестирование. Вместо того чтобы мучительно поддерживать строки в файле с тестом, инструмент сам сравнит вывод с «одобренным» файлом, который вы создали. Если новая версия вас устраивает, вы просто копируете её поверх старой. Перезапускаете тест — и снова зелёный.
 
-Add a dependency to `"github.com/approvals/go-approval-tests"` (with the command `go get github.com/approvals/go-approval-tests`) to your project and edit the test to the following
+Добавьте в проект зависимость `"github.com/approvals/go-approval-tests"` (командой `go get github.com/approvals/go-approval-tests`) и поменяйте тест так
 
 ```go
 func TestRender(t *testing.T) {
@@ -385,7 +385,7 @@ func TestRender(t *testing.T) {
 }
 ```
 
-The first time you run it, it will fail because we haven't approved anything yet
+При первом запуске тест упадёт, потому что мы ещё ничего не одобрили
 
 ```
 === RUN   TestRender
@@ -393,16 +393,16 @@ The first time you run it, it will fail because we haven't approved anything yet
     renderer_test.go:29: Failed Approval: received does not match approved.
 ```
 
-It will have created two files, that look like the following
+Появятся два файла примерно с такими именами
 
 - `renderer_test.TestRender.it_converts_a_single_post_into_HTML.received.txt`
 - `renderer_test.TestRender.it_converts_a_single_post_into_HTML.approved.txt`
 
-The received file has the new, unapproved version of the output. Copy that into the empty approved file and re-run the test.
+В файле received лежит новая, ещё не одобренная версия вывода. Скопируйте её в пустой файл approved и перезапустите тест.
 
-By copying the new version you have "approved" the change, and the test now passes.
+Скопировав новую версию, вы «одобрили» изменение, и теперь тест проходит.
 
-To see the workflow in action, edit the template to how we discussed to make it easier to read (but semantically, it's the same).
+Чтобы посмотреть на этот процесс в деле, поменяйте шаблон так, как мы обсуждали, — чтобы его было проще читать (семантически он останется тем же).
 
 ```handlebars
 <h1>{{.Title}}</h1>
@@ -412,41 +412,41 @@ To see the workflow in action, edit the template to how we discussed to make it 
 Tags: <ul>{{range .Tags}}<li>{{.}}</li>{{end}}</ul>
 ```
 
-Re-run the test. A new "received" file will be generated because the output of our code differs to the approved version. Give them a look, and if you're happy with the changes, simply copy over the new version and re-run the test. Be sure to commit the approved files to source control.
+Перезапустите тест. Появится новый файл received, потому что вывод кода отличается от одобренной версии. Посмотрите на них, и если изменения вас устраивают, просто скопируйте новую версию и перезапустите тест. Одобренные файлы обязательно коммитьте в систему контроля версий.
 
-This approach makes managing changes to big ugly things like HTML far simpler. You can use a diff tool to view and manage the differences, and it keeps your test code cleaner.
+С таким подходом управлять изменениями в больших и некрасивых вещах вроде HTML гораздо проще. Различия можно смотреть и разбирать в diff-инструменте, а код тестов остаётся чище.
 
-![Use diff tool to manage changes](https://i.imgur.com/0MoNdva.png)
+![Используем diff-инструмент, чтобы разбираться с изменениями](https://i.imgur.com/0MoNdva.png)
 
-This is actually a fairly minor usage of approval tests, which are an extremely useful tool in your testing arsenal. [Emily Bache](https://twitter.com/emilybache) has an [interesting video where she uses approval tests to add an incredibly extensive set of tests to a complicated codebase that has zero tests](https://www.youtube.com/watch?v=zyM2Ep28ED8). "Combinatorial Testing" is definitely something worth looking into.
+На самом деле это довольно скромное применение approval-тестов, а они — чрезвычайно полезный инструмент в вашем тестовом арсенале. У [Эмили Бах](https://twitter.com/emilybache) есть [интересное видео, где она с помощью approval-тестов добавляет невероятно обширный набор тестов в сложную кодовую базу, где тестов не было вовсе](https://www.youtube.com/watch?v=zyM2Ep28ED8). «Комбинаторное тестирование» определённо стоит изучить.
 
-Now that we have made this change, we still benefit from having our code well-tested, but the tests won't get in the way too much when we're tinkering with the markup.
+После этого изменения код по-прежнему хорошо протестирован, но тесты не будут слишком мешать, когда мы возимся с разметкой.
 
-### Are we still doing TDD?
+### Мы всё ещё занимаемся TDD?
 
-An interesting side-effect of this approach is it takes us away from TDD. Of course you _could_ manually edit the approved files to the state you want, run your tests and then fix the templates so they output what you defined. 
+Интересный побочный эффект такого подхода — он уводит нас от TDD. Конечно, _можно_ вручную отредактировать одобренные файлы до нужного состояния, запустить тесты, а потом поправить шаблоны, чтобы они выдавали то, что вы задали.
 
-But that's just silly! TDD is a method for doing work, specifically designing; but that doesn't mean we have to dogmatically use it for **everything**. 
+Но это же глупо! TDD — это способ работать, а точнее проектировать, но это не значит, что его нужно догматично применять **ко всему**.
 
-The important thing is, we've done the right thing and used TDD as a **design tool** to design our package's API. For templates changes our process can be:
+Главное, что мы поступили правильно и использовали TDD как **инструмент проектирования**, чтобы спроектировать API пакета. Для изменений в шаблонах процесс может быть таким:
 
-- Make a small change to the template
-- Run the approval test
-- Eyeball the output to check it looks correct
-- Make the approval
-- Repeat
+- Вносим небольшое изменение в шаблон
+- Запускаем approval-тест
+- На глаз проверяем, что вывод выглядит правильно
+- Одобряем
+- Повторяем
 
-We still shouldn't give up the value of working in small achievable steps. Try to find ways to make the changes small and keep re-running the tests to get real feedback on what you're doing.
+Отказываться от работы маленькими выполнимыми шагами всё равно не стоит. Ищите способы делать изменения небольшими и почаще перезапускайте тесты, чтобы получать реальную обратную связь о том, что вы делаете.
 
-If we start doing things like changing the code _around_ the templates, then of course that may warrant going back to our TDD method of work. 
+Если же мы начнём менять код _вокруг_ шаблонов, тогда, конечно, может быть разумно вернуться к работе по TDD.
 
-## Expand the markup
+## Расширяем разметку
 
-Most websites have richer HTML than we have right now. For starters, a `html` element, along with a `head`, perhaps some `nav` too. Usually there's an idea of a footer too.
+У большинства сайтов HTML побогаче, чем у нас сейчас. Для начала — элемент `html`, а с ним `head` и, может быть, ещё `nav`. Обычно есть и что-то вроде подвала.
 
-If our site is going to have different pages, we'd want to define these things in one place to keep our site looking consistent. Go templates support us defining sections which we can then import in to other templates.
+Если на сайте будут разные страницы, все эти вещи хочется определить в одном месте, чтобы сайт выглядел единообразно. Шаблоны Go позволяют определять секции, которые потом можно подключать в другие шаблоны.
 
-Edit our existing template to import a top and bottom template
+Поменяйте существующий шаблон, чтобы он подключал шаблоны шапки и подвала
 
 ```handlebars
 {{template "top" .}}
@@ -458,7 +458,7 @@ Tags: <ul>{{range .Tags}}<li>{{.}}</li>{{end}}</ul>
 {{template "bottom" .}}
 ```
 
-Then create `top.gohtml` with the following
+Затем создайте `top.gohtml` с таким содержимым
 
 ```handlebars
 {{define "top"}}
@@ -484,7 +484,7 @@ Then create `top.gohtml` with the following
 {{end}}
 ```
 
-And `bottom.gohtml`
+И `bottom.gohtml`
 
 ```handlebars
 {{define "bottom"}}
@@ -500,9 +500,9 @@ And `bottom.gohtml`
 {{end}}
 ```
 
-(Obviously, feel free to put whatever markup you like!)
+(Разумеется, разметку можете написать какую угодно!)
 
-We now need to specify a specific template to run. In the blog renderer, change the `Execute` command to `ExecuteTemplate`
+Теперь нужно указать, какой именно шаблон выполнять. В отрисовщике блога замените вызов `Execute` на `ExecuteTemplate`
 
 ```go
 if err := templ.ExecuteTemplate(w, "blog.gohtml", p); err != nil {
@@ -510,11 +510,11 @@ if err := templ.ExecuteTemplate(w, "blog.gohtml", p); err != nil {
 }
 ```
 
-Re-run your test. A new "received" file should be made and the test will fail. Check it over and if you're happy, approve it by copying it over the old version. Re-run the test again and it should pass.
+Перезапустите тест. Должен появиться новый файл received, а тест упадёт. Проверьте его и, если всё устраивает, одобрите, скопировав поверх старой версии. Запустите тест ещё раз — он должен пройти.
 
-## An excuse to mess around with Benchmarking
+## Повод повозиться с бенчмарками
 
-Before pressing on, let's consider what our code does.
+Прежде чем двигаться дальше, посмотрим, что делает наш код.
 
 ```go
 func Render(w io.Writer, p Post) error {
@@ -527,12 +527,12 @@ func Render(w io.Writer, p Post) error {
 }
 ```
 
-- Parse the templates
-- Use the template to render a post to an `io.Writer`
+- Разбирает шаблоны
+- С помощью шаблона отрисовывает пост в `io.Writer`
 
-Whilst the performance impact of re-parsing the templates for each post in most cases will be fairly negligible, the effort to *not* do this is also pretty negligible and should tidy the code up a bit too.
+В большинстве случаев повторный разбор шаблонов для каждого поста почти не скажется на производительности. Но и усилия, чтобы *не* делать этого, почти ничего не стоят, а заодно немного приведут код в порядок.
 
-To see the impact of not doing this parsing over and over, we can use the benchmarking tool to see how fast our function is.
+Чтобы увидеть, что даст отказ от разбора снова и снова, можно с помощью бенчмарка посмотреть, насколько быстра наша функция.
 
 ```go
 func BenchmarkRender(b *testing.B) {
@@ -551,13 +551,13 @@ func BenchmarkRender(b *testing.B) {
 }
 ```
 
-On my computer, here are the results
+Вот результаты на моём компьютере
 
 ```
 BenchmarkRender-8 22124 53812 ns/op
 ```
 
-To stop us having to re-parse the templates over and over, we'll create a type that'll hold the parsed template, and that'll have a method to do the rendering
+Чтобы не разбирать шаблоны снова и снова, создадим тип, который будет хранить разобранный шаблон и иметь метод для отрисовки
 
 ```go
 type PostRenderer struct {
@@ -578,7 +578,7 @@ func (r *PostRenderer) Render(w io.Writer, p Post) error {
 }
 ```
 
-This does change the interface of our code, so we'll need to update our test
+Интерфейс кода от этого меняется, так что тест нужно обновить
 
 ```go
 func TestRender(t *testing.T) {
@@ -609,7 +609,7 @@ func TestRender(t *testing.T) {
 }
 ```
 
-And our benchmark
+И бенчмарк
 
 ```go
 func BenchmarkRender(b *testing.B) {
@@ -634,33 +634,33 @@ func BenchmarkRender(b *testing.B) {
 }
 ```
 
-The test should continue to pass. How about our benchmark?
+Тест должен по-прежнему проходить. А что с бенчмарком?
 
-`BenchmarkRender-8 362124 3131 ns/op`. The old NS per op were `53812 ns/op`, so this is a decent improvement! As we add other methods to render, say an Index page, it should simplify the code as we don't need to duplicate the template parsing.
+`BenchmarkRender-8 362124 3131 ns/op`. Раньше было `53812 ns/op`, так что улучшение неплохое! Когда мы добавим другие методы отрисовки, скажем главную страницу, код станет проще, потому что разбор шаблонов не придётся дублировать.
 
-## Back to the real work
+## Возвращаемся к настоящей работе
 
-In terms of rendering posts, the important part left is actually rendering the `Body`. If you recall, that should be markdown that the author has written, so it'll need converting to HTML. 
+Что касается отрисовки постов, осталась важная часть — собственно вывод `Body`. Как вы помните, там markdown, который написал автор, так что его нужно перевести в HTML.
 
-We'll leave this as an exercise for you, the reader. You should be able to find a Go library to do this for you. Use the approval test to validate what you're doing. 
+Оставим это вам, читатель, в качестве упражнения. Вы наверняка найдёте библиотеку на Go, которая сделает это за вас. Проверяйте свою работу approval-тестом.
 
-### On testing 3rd-party libraries
+### О тестировании сторонних библиотек
 
-**Note**. Be careful not to worry too much about explicitly testing how a 3rd party library behaves in unit tests. 
+**Примечание**. Не увлекайтесь явной проверкой поведения сторонней библиотеки в юнит-тестах.
 
-Writing tests against code you don't control is wasteful and adds maintenance overhead. Sometimes you may wish to use [dependency injection](./dependency-injection.md) to control a dependency and mock its behaviour for a test.
+Писать тесты на код, который вы не контролируете, — пустая трата сил, да ещё и лишние затраты на поддержку. Иногда стоит воспользоваться [внедрением зависимостей](./dependency-injection.md), чтобы управлять зависимостью и подменить её поведение моком в тесте.
 
-In this case though, I view converting the markdown into HTML as implementation detail of rendering, and our approval tests should give us enough confidence.
+Но здесь я считаю перевод markdown в HTML деталью реализации отрисовки, и approval-тестов должно хватить для уверенности.
 
-### Render index
+### Отрисовываем главную страницу
 
-The next bit of functionality we're going to do is rendering an Index, listing the posts as a HTML ordered list. 
+Следующая функциональность — отрисовка главной страницы со списком постов в виде упорядоченного HTML-списка.
 
-We're expanding upon our API, so we'll put our TDD hat back on. 
+Мы расширяем API, так что снова надеваем шляпу TDD.
 
-## Write the test first
+## Сначала пишем тест
 
-On the face of it an index page seems simple, but writing the test still prompts us to make some design choices
+На первый взгляд главная страница кажется простой, но написание теста всё равно заставляет принять несколько проектных решений
 
 ```go
 t.Run("it renders an index of posts", func(t *testing.T) {
@@ -680,18 +680,18 @@ t.Run("it renders an index of posts", func(t *testing.T) {
 })
 ```
 
-1. We're using the `Post`'s title field as a part of the path of the URL, but we don't really want spaces in the URL so we're replacing them with hyphens.
-2. We've added a `RenderIndex` method to our `PostRenderer` that again takes an `io.Writer` and a slice of `Post`.
+1. Мы используем заголовок `Post` как часть пути в URL, но пробелы в URL нам не нужны, так что заменяем их дефисами.
+2. Мы добавили в `PostRenderer` метод `RenderIndex`, который снова принимает `io.Writer` и слайс `Post`.
 
-If we had stuck with a test-after, approval tests approach here we would not be answering these questions in a controlled environment. **Tests give us space to think**. 
+Если бы мы здесь писали тесты после кода в стиле approval-тестов, то не отвечали бы на эти вопросы в контролируемой обстановке. **Тесты дают нам пространство, чтобы подумать**.
 
-## Try to run the test
+## Пробуем запустить тест
 
 ```
 ./renderer_test.go:41:13: undefined: blogrenderer.RenderIndex
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
 ```go
 func (r *PostRenderer) RenderIndex(w io.Writer, posts []Post) error {
@@ -699,7 +699,7 @@ func (r *PostRenderer) RenderIndex(w io.Writer, posts []Post) error {
 }
 ```
 
-The above should get the following test failure
+С этим кодом тест должен упасть вот так
 
 ```
 === RUN   TestRender
@@ -708,9 +708,9 @@ The above should get the following test failure
 --- FAIL: TestRender (0.00s)
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Even though this _feels_ like it should be easy, it is a bit awkward. I did it in multiple steps
+Хотя _кажется_, что это должно быть легко, получается немного неуклюже. Я сделал это в несколько шагов
 
 ```go
 func (r *PostRenderer) RenderIndex(w io.Writer, posts []Post) error {
@@ -729,9 +729,9 @@ func (r *PostRenderer) RenderIndex(w io.Writer, posts []Post) error {
 }
 ```
 
-I didn't want to bother with separate template files at first, I just wanted to get it working. I view the upfront template parsing and separation as refactoring I can do later. 
+Сначала я не хотел возиться с отдельными файлами шаблонов — мне просто нужно было, чтобы всё заработало. Предварительный разбор шаблонов и вынос их в файлы я считаю рефакторингом, который можно сделать позже.
 
-This doesn't pass, but it's close.
+Тест не проходит, но мы близко.
 
 ```
 === RUN   TestRender
@@ -741,11 +741,11 @@ This doesn't pass, but it's close.
     --- FAIL: TestRender/it_renders_an_index_of_posts (0.00s)
 ```
 
-You can see that the templating code is escaping the spaces in the `href` attributes. We need a way to do a string replace of spaces with hyphens. We can't just loop through the `[]Post` and replace them in-memory because we still want the spaces displayed to the user in the anchors. 
+Видно, что шаблонизатор экранирует пробелы в атрибутах `href`. Нужно как-то заменить в строке пробелы на дефисы. Просто пройтись по `[]Post` и заменить их в памяти нельзя: в тексте ссылок пользователь по-прежнему должен видеть пробелы.
 
-We have a few options. The first one we'll explore is passing a function in to our template. 
+Вариантов несколько. Первый, который мы рассмотрим, — передать в шаблон функцию.
 
-### Passing functions into templates 
+### Передаём функции в шаблоны
 
 ```go
 func (r *PostRenderer) RenderIndex(w io.Writer, posts []Post) error {
@@ -768,33 +768,33 @@ func (r *PostRenderer) RenderIndex(w io.Writer, posts []Post) error {
 }
 ```
 
-_Before you parse a template_ you can add a `template.FuncMap` into your template, which allows you to define functions that can be called within your template. In this case we've made a `sanitiseTitle` function which we then call inside our template with `{{sanitiseTitle .Title}}`.
+_Прежде чем разбирать шаблон_, в него можно добавить `template.FuncMap`. Так вы определяете функции, которые можно вызывать внутри шаблона. Здесь мы сделали функцию `sanitiseTitle` и вызываем её в шаблоне через `{{sanitiseTitle .Title}}`.
 
-This is a powerful feature, being able to send functions in to your template will allow you to do some very cool things, but, should you? Going back to the principles of Mustache and logic-less templates, why did they advocate for logic-less? **What is wrong with logic in templates?** 
+Это мощная возможность: передавая функции в шаблон, можно делать очень классные вещи. Но стоит ли? Вернёмся к принципам Mustache и шаблонов без логики. Почему там так ратуют за отсутствие логики? **Что плохого в логике в шаблонах?**
 
-As we've shown, in order to test our templates, *we've had to introduce a whole different kind of testing*. 
+Как мы видели, чтобы тестировать шаблоны, *нам пришлось ввести совершенно другой вид тестирования*.
 
-Imagine you introduce a function into a template which has a few different permutations of behaviour and edge cases, **how will you test it**? With this current design, your only means of testing this logic is by _rendering HTML and comparing strings_. This is not an easy or sane way of testing logic, and definitely not what you'd want for _important_ business logic. 
+Представьте, что вы добавили в шаблон функцию с несколькими вариантами поведения и граничными случаями. **Как вы будете её тестировать?** При текущем дизайне единственный способ проверить эту логику — _отрисовать HTML и сравнить строки_. Это неудобный и не самый здравый способ тестировать логику, и уж точно не то, что вам нужно для _важной_ бизнес-логики.
 
-Even though the approval tests technique has reduced the cost of maintaining these tests, they're still more expensive to maintain than most unit tests you'll write. They're still sensitive to any minor markup changes you might make, it's just we've made it easier to manage. We should still strive to architect our code so we don't have to write many tests around our templates, and try and separate concerns so any logic that doesn't need to live inside our rendering code is properly separated.
+Approval-тесты снизили стоимость поддержки таких тестов, но поддерживать их всё равно дороже, чем большинство юнит-тестов. Они по-прежнему чувствительны к любым мелким правкам разметки — мы лишь упростили работу с ними. Всё равно стоит выстраивать архитектуру так, чтобы не писать много тестов вокруг шаблонов, и разделять ответственность, чтобы логика, которой не место в коде отрисовки, жила отдельно.
 
-What Mustache-influenced templating engines give you is a useful constraint, don't try to circumvent it too often; **don't go against the grain**. Instead, embrace the idea of [view models](https://stackoverflow.com/a/11074506/3193), where you construct specific types that contain the data you need to render, in a way that's convenient for the templating language. 
+Шаблонизаторы в духе Mustache дают полезное ограничение — не пытайтесь слишком часто его обходить; **не идите против течения**. Лучше возьмите на вооружение идею [моделей представления](https://stackoverflow.com/a/11074506/3193) (view model): вы создаёте специальные типы с данными, которые нужно отрисовать, в виде, удобном для языка шаблонов.
 
-This way, whatever important business logic you use to generate that bag of data can be unit tested separately, away from the messy world of HTML and templating. 
+Тогда любую важную бизнес-логику, которая собирает этот набор данных, можно протестировать юнит-тестами отдельно, вдали от беспорядочного мира HTML и шаблонов.
 
-### Separating concerns
+### Разделяем ответственность
 
-So what could we do instead?
+Что же можно сделать вместо этого?
 
-#### Add a method to `Post` and then call that in the template
+#### Добавить метод в `Post` и вызывать его в шаблоне
 
-We can call methods in our templating code on the types we send, so we could add a `SanitisedTitle` method to `Post`. This would simplify the template and we could easily unit test this logic separately if we wish. This is probably the easiest solution, although not necessarily the simplest.  
+В шаблоне можно вызывать методы типов, которые мы передаём, так что можно добавить в `Post` метод `SanitisedTitle`. Это упростит шаблон, а логику при желании легко протестировать отдельно. Пожалуй, это самое лёгкое решение, хотя и не обязательно самое простое.
 
-A downside to this approach is that this is still _view_ logic. It's not interesting to the rest of the system but it now becomes a part of the API for a core domain object. This kind of approach over time can lead to you creating [God Objects](https://en.wikipedia.org/wiki/God_object).
+Минус такого подхода в том, что это всё равно логика _представления_. Остальной системе она неинтересна, но теперь становится частью API ключевого доменного объекта. Со временем такой подход может привести к появлению [божественных объектов](https://en.wikipedia.org/wiki/God_object).
 
-#### Create a dedicated view model type, such as `PostViewModel` with exactly the data we need
+#### Создать отдельный тип модели представления, например `PostViewModel`, ровно с теми данными, которые нам нужны
 
-Rather than our rendering code being coupled to the domain object, `Post`, it instead takes a view model.
+Код отрисовки тогда не привязан к доменному объекту `Post`, а принимает модель представления.
 
 ```go
 type PostViewModel struct {
@@ -803,13 +803,13 @@ type PostViewModel struct {
 }
 ```
 
-Callers of our code would have to map from `[]Post` to `[]PostView`, generating the `SanitizedTitle`. A way to keep this clean would be to have a `func NewPostView(p Post) PostView` which would encapsulate the mapping.
+Вызывающему коду придётся преобразовывать `[]Post` в `[]PostView`, генерируя `SanitizedTitle`. Чтобы это оставалось аккуратным, можно завести `func NewPostView(p Post) PostView`, которая инкапсулирует преобразование.
 
-This would keep our rendering code logic-less and is probably the strictest separation of concerns we could do, but the trade-off is a slightly more convoluted process to get our posts rendered.
+Так код отрисовки останется без логики, и это, пожалуй, самое строгое разделение ответственности, какое можно сделать. Цена — чуть более запутанный процесс отрисовки постов.
 
-Both options are fine, in this case I am tempted to go with the first. As you evolve the system you should be wary of adding more and more ad-hoc methods just to grease the wheels of rendering; dedicated view models become more useful when the transformation between the domain object and view becomes more involved.
+Оба варианта годятся, и здесь меня тянет выбрать первый. Но по мере развития системы стоит остерегаться добавлять всё больше и больше разовых методов только ради того, чтобы смазать колёса отрисовки. Отдельные модели представления становятся полезнее, когда преобразование между доменным объектом и представлением усложняется.
 
-So we can add our method to `Post`
+Итак, добавим метод в `Post`
 
 ```go
 func (p Post) SanitisedTitle() string {
@@ -817,7 +817,7 @@ func (p Post) SanitisedTitle() string {
 }
 ```
 
-And then we can go back to a simpler world in our rendering code
+И вернёмся к более простому миру в коде отрисовки
 
 ```go
 func (r *PostRenderer) RenderIndex(w io.Writer, posts []Post) error {
@@ -836,9 +836,9 @@ func (r *PostRenderer) RenderIndex(w io.Writer, posts []Post) error {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-Finally the test should be passing. We can now move our template into a file (`templates/index.gohtml`) and load it once, when we construct our renderer.
+Наконец-то тест должен проходить. Теперь можно перенести шаблон в файл (`templates/index.gohtml`) и загружать его один раз — при создании отрисовщика.
 
 ```go
 package blogrenderer
@@ -876,11 +876,11 @@ func (r *PostRenderer) RenderIndex(w io.Writer, posts []Post) error {
 }
 ```
 
-By parsing more than one template into `templ` we now have to call `ExecuteTemplate` and specify _which_ template we wish to render as appropriate, but hopefully you'll agree the code we've arrived at looks great.
+Раз мы разбираем в `templ` больше одного шаблона, теперь нужно вызывать `ExecuteTemplate` и указывать, _какой_ шаблон отрисовывать. Но, надеюсь, вы согласитесь, что код получился отличный.
 
-There is a _slight_ risk if someone renames one of the template files, it would introduce a bug, but our fast to run unit tests would catch this quickly. 
+Есть _небольшой_ риск: если кто-нибудь переименует один из файлов шаблонов, появится баг. Но наши быстрые юнит-тесты его сразу поймают.
 
-Now we're happy with our package's API design and got some basic behaviour driven out with TDD, let's change our test to use approvals.
+Теперь, когда дизайн API пакета нас устраивает и базовое поведение выведено через TDD, поменяем тест на approval-тесты.
 
 ```go
 	t.Run("it renders an index of posts", func(t *testing.T) {
@@ -895,9 +895,9 @@ Now we're happy with our package's API design and got some basic behaviour drive
 	})
 ```
 
-Remember to run the test to see it fail, and then approve the change. 
+Не забудьте запустить тест, увидеть, как он падает, а потом одобрить изменение.
 
-Finally we can add our page furniture to our index page:
+Наконец, добавим на главную страницу обвязку:
 
 ```handlebars
 {{template "top" .}}
@@ -905,11 +905,11 @@ Finally we can add our page furniture to our index page:
 {{template "bottom" .}}
 ```
 
-Re-run the test, approve the change and we're done with the index!
+Перезапустите тест, одобрите изменение — и с главной страницей покончено!
 
-## Rendering the markdown body
+## Отрисовываем тело поста из markdown
 
-I encouraged you to try it yourself, here's the approach I ended up taking.
+Я предлагал вам попробовать сделать это самим, а вот к какому подходу пришёл я.
 
 ```go
 package blogrenderer
@@ -962,46 +962,46 @@ func newPostVM(p Post) postViewModel {
 }
 ```
 
-I used the excellent [gomarkdown](https://github.com/gomarkdown/markdown) library which worked exactly how I'd hope. 
+Я взял отличную библиотеку [gomarkdown](https://github.com/gomarkdown/markdown), и она сработала ровно так, как я надеялся.
 
-Notice that we create a new `parser.Parser` on every call to `newPostVM`, rather than constructing one once and storing it on `PostRenderer`. Normally, if you can construct something once and reuse it, that's worth doing - it saves the repeated construction cost. But that general instinct breaks down here: gomarkdown's parser keeps internal state while it builds the document tree, and isn't safe to reuse across multiple `Parse` calls - you'll get a panic (or, in older versions, a much less helpful nil pointer dereference) the second time you use the same one. Since a `PostRenderer` is meant to `Render` many posts over its lifetime, a fresh parser per call is the correct way to use it - and it's cheap regardless, since constructing it is trivial compared to the parsing work itself.
+Заметьте, что мы создаём новый `parser.Parser` при каждом вызове `newPostVM`, а не создаём его один раз и не храним в `PostRenderer`. Обычно, если что-то можно создать один раз и переиспользовать, так и стоит делать — это экономит на повторном создании. Но здесь это общее правило не работает. Парсер gomarkdown хранит внутреннее состояние, пока строит дерево документа, и переиспользовать его между несколькими вызовами `Parse` небезопасно: при втором использовании того же парсера вы получите панику (а в старых версиях — куда менее понятное разыменование nil-указателя). `PostRenderer` за свою жизнь должен отрисовать через `Render` много постов, так что свежий парсер на каждый вызов — правильный способ им пользоваться. К тому же это в любом случае дёшево: создать парсер — сущий пустяк по сравнению с самим разбором.
 
-If you tried to do this yourself you may have found that your body render had the HTML escaped. This is a security feature of Go's html/template package to stop malicious 3rd-party HTML being outputted. 
+Если вы пробовали сделать это сами, то могли заметить, что HTML в отрисованном теле экранируется. Это защитная функция пакета html/template в Go, которая не даёт выводить вредоносный сторонний HTML.
 
-To circumvent this, in the type you send to the render, you'll need to wrap your trusted HTML in [template.HTML](https://pkg.go.dev/html/template#HTML)
+Чтобы обойти это, в типе, который вы передаёте на отрисовку, нужно обернуть доверенный HTML в [template.HTML](https://pkg.go.dev/html/template#HTML)
 
-> HTML encapsulates a known safe HTML document fragment. It should not be used for HTML from a third-party, or HTML with unclosed tags or comments. The outputs of a sound HTML sanitiser and a template escaped by this package are fine for use with HTML.
+> HTML инкапсулирует заведомо безопасный фрагмент HTML-документа. Его не следует использовать для HTML из сторонних источников или для HTML с незакрытыми тегами или комментариями. Вывод надёжного HTML-санитайзера и шаблон, экранированный этим пакетом, вполне подходят для использования с HTML.
 >
-> Use of this type presents a security risk: the encapsulated content should come from a trusted source, as it will be included verbatim in the template output.
+> Использование этого типа несёт угрозу безопасности: инкапсулированное содержимое должно поступать из доверенного источника, так как оно будет включено в вывод шаблона дословно.
 
-So I created an **unexported** view model (`postViewModel`), because I still viewed this as internal implementation detail to rendering. I have no need to test this separately and I don't want it polluting my API. 
+Поэтому я создал **неэкспортируемую** модель представления (`postViewModel`): для меня это по-прежнему внутренняя деталь реализации отрисовки. Тестировать её отдельно мне незачем, и засорять ею API я не хочу.
 
-I construct one when rendering so I can parse the `Body` into `HTMLBody` and then I use that field in the template to render the HTML.
+Я создаю её при отрисовке, чтобы разобрать `Body` в `HTMLBody`, а потом использую это поле в шаблоне для вывода HTML.
 
-## Wrapping up
+## Подводим итоги
 
-If you combine your learnings of the [reading files](reading-files.md) chapter and this one, you can comfortably make a well-tested, simple, static site generator and spin up a blog of your own. Find some CSS tutorials and you can make it look nice too. 
+Если совместить то, что вы узнали в главе [«Чтение файлов»](reading-files.md), с этой главой, можно без труда сделать хорошо протестированный простой генератор статических сайтов и запустить собственный блог. Найдите пару уроков по CSS — и он будет ещё и красиво выглядеть.
 
-This approach extends beyond blogs. Taking data from any source, be it a database, an API or a file-system and converting it into HTML and returning it from a server is a simple technique spanning many decades. People like to bemoan the complexity of modern web development but are you sure you're not just inflicting the complexity on yourself?
+Этот подход годится не только для блогов. Брать данные из любого источника — базы данных, API или файловой системы, — превращать их в HTML и отдавать с сервера — простая техника, которой уже не один десяток лет. Люди любят сетовать на сложность современной веб-разработки, но уверены ли вы, что не навлекаете эту сложность на себя сами?
 
-Go is wonderful for web development, especially when you think clearly about what your real requirements are for the website you're making. Generating HTML on the server is often a better, simpler and more performant approach than creating a "web application" with technologies like React.
+Go прекрасно подходит для веб-разработки, особенно если чётко понимать, какие требования на самом деле предъявляются к вашему сайту. Генерировать HTML на сервере часто лучше, проще и производительнее, чем делать «веб-приложение» на технологиях вроде React.
 
-### What we've learned
+### Что мы узнали
 
-- How to create and render HTML templates.
-- How to compose templates together and [DRY](https://en.wikipedia.org/wiki/Don't_repeat_yourself) up related markup and help us keep a consistent look and feel.
-- How to pass functions into templates, and why you should think twice about it.
-- How to write "Approval Tests", which help us test the big ugly output of things like template renderers. 
+- Как создавать и отрисовывать HTML-шаблоны.
+- Как составлять шаблоны вместе, избавляться от повторов в общей разметке по принципу [DRY](https://en.wikipedia.org/wiki/Don't_repeat_yourself) и поддерживать единый внешний вид.
+- Как передавать функции в шаблоны и почему стоит дважды подумать, прежде чем это делать.
+- Как писать approval-тесты, которые помогают тестировать большой и некрасивый вывод — например, у отрисовщиков шаблонов.
 
-### On logic-less templates
+### О шаблонах без логики
 
-As always, this is all about **separation of concerns**. It's important we consider what the responsibilities are of the various parts of our system. Too often people leak important business logic into templates, mixing up concerns and making systems difficult to understand, maintain and test.
+Как всегда, всё упирается в **разделение ответственности**. Важно понимать, за что отвечают разные части системы. Слишком часто важная бизнес-логика просачивается в шаблоны: ответственность перемешивается, а систему становится трудно понимать, поддерживать и тестировать.
 
-### Not just for HTML
+### Не только для HTML
 
-Remember that go has `text/template` to generate other kinds of data from a template. If you find yourself needing to transform data into some kind of structured output, the techniques laid out in this chapter can be useful. 
+Помните, что в go есть `text/template` для генерации из шаблона других видов данных. Если вам нужно превратить данные в какой-то структурированный вывод, приёмы из этой главы могут пригодиться.
 
-### References and further material 
+### Ссылки и что почитать
 
-- [John Calhoun's 'Learn Web Development with Go'](https://www.calhoun.io/intro-to-templates-p1-contextual-encoding/) has a number of excellent articles on templating.
-- [Hotwire](https://hotwired.dev) - You can use these techniques to create Hotwire web applications. It has been built by Basecamp who are primarily a Ruby on Rails shop, but because it is server-side, we can use it with Go. 
+- В [«Learn Web Development with Go» Джона Калхуна](https://www.calhoun.io/intro-to-templates-p1-contextual-encoding/) есть несколько отличных статей о шаблонах.
+- [Hotwire](https://hotwired.dev) — с помощью этих приёмов можно делать веб-приложения на Hotwire. Его создали в Basecamp, где в основном пишут на Ruby on Rails, но раз он работает на стороне сервера, его можно использовать и с Go.

@@ -1,8 +1,8 @@
-# Revisiting arrays and slices with generics
+# Снова о массивах и слайсах, теперь с дженериками
 
-**[The code for this chapter is a continuation from Arrays and Slices, found here](https://github.com/quii/learn-go-with-tests/tree/main/arrays)**
+**[Код этой главы продолжает главу «Массивы и слайсы», его можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/arrays)**
 
-Take a look at both `SumAll` and `SumAllTails` that we wrote in [arrays and slices](arrays-and-slices.md). If you don't have your version please copy the code from the [arrays and slices](arrays-and-slices.md) chapter along with the tests.
+Взгляните на `SumAll` и `SumAllTails`, которые мы написали в главе [о массивах и слайсах](arrays-and-slices.md). Если своей версии у вас не осталось, скопируйте код из главы [о массивах и слайсах](arrays-and-slices.md) вместе с тестами.
 
 ```go
 // Sum calculates the total from a slice of numbers.
@@ -30,49 +30,49 @@ func SumAllTails(numbersToSum ...[]int) []int {
 }
 ```
 
-Do you see a recurring pattern?
+Видите повторяющийся шаблон?
 
-- Create some kind of "initial" result value.
-- Iterate over the collection, applying some kind of operation (or function) to the result and the next item in the slice, setting a new value for the result
-- Return the result.
+- Создаём какое-то «начальное» значение результата.
+- Проходим по коллекции и применяем к результату и очередному элементу слайса какую-то операцию (или функцию), получая новое значение результата.
+- Возвращаем результат.
 
-This idea is commonly talked about in functional programming circles, often times called 'reduce' or [fold](https://en.wikipedia.org/wiki/Fold_(higher-order_function)).
+Эта идея хорошо знакома любителям функционального программирования. Её часто называют reduce или [fold (свёртка)](https://en.wikipedia.org/wiki/Fold_(higher-order_function)).
 
-> In functional programming, fold (also termed reduce, accumulate, aggregate, compress, or inject) refers to a family of higher-order functions that analyze a recursive data structure and through use of a given combining operation, recombine the results of recursively processing its constituent parts, building up a return value. Typically, a fold is presented with a combining function, a top node of a data structure, and possibly some default values to be used under certain conditions. The fold then proceeds to combine elements of the data structure's hierarchy, using the function in a systematic way.
+> В функциональном программировании свёртка (fold; также reduce, accumulate, aggregate, compress или inject) — это семейство функций высшего порядка, которые обходят рекурсивную структуру данных и с помощью заданной комбинирующей операции заново объединяют результаты рекурсивной обработки её составных частей, формируя возвращаемое значение. Обычно свёртке передают комбинирующую функцию, корневой узел структуры данных и, возможно, значения по умолчанию на определённые случаи. Затем свёртка последовательно объединяет элементы иерархии структуры данных, систематически применяя эту функцию.
 
-Go has always had higher-order functions, and as of version 1.18 it also has [generics](./generics.md), so it is now possible to define some of these functions discussed in our wider field. There's no point burying your head in the sand, this is a very common abstraction outside the Go ecosystem and it'll be beneficial to understand it.
+Функции высшего порядка в Go были всегда, а с версии 1.18 появились ещё и [дженерики](./generics.md). Так что теперь можно написать некоторые из функций, о которых давно говорят в нашей профессии. Прятать голову в песок нет смысла: за пределами экосистемы Go это очень распространённая абстракция, и разобраться в ней полезно.
 
-Now, I know some of you are probably cringing at this.
+Знаю, кто-то из вас сейчас наверняка поморщился.
 
-> Go is supposed to be simple
+> Go должен быть простым
 
-**Don't conflate easiness, with simplicity**. Doing loops and copy-pasting code is easy, but it's not necessarily simple. For more on simple vs easy, watch [Rich Hickey's masterpiece of a talk - Simple Made Easy](https://www.youtube.com/watch?v=SxdOUGdseq4).
+**Не путайте лёгкость с простотой**. Писать циклы и копипастить код легко, но это не обязательно просто. Подробнее о разнице между простым и лёгким — в [великолепном докладе Рича Хики Simple Made Easy](https://www.youtube.com/watch?v=SxdOUGdseq4).
 
-**Don't conflate unfamiliarity, with complexity**. Fold/reduce may initially sound scary and computer-sciencey but all it really is, is an abstraction over a very common operation. Taking a collection, and combining it into one item. When you step back, you'll realise you probably do this _a lot_.
+**Не путайте непривычность со сложностью**. Fold/reduce поначалу может звучать пугающе и слишком по-научному, но на самом деле это просто абстракция над очень частой операцией: взять коллекцию и свести её к одному значению. Если присмотреться, вы наверняка делаете это _постоянно_.
 
-## A generic refactor
+## Рефакторинг с дженериками
 
-A mistake people often make with shiny new language features is they start by using them without having a concrete use-case. They rely on conjecture and guesswork to guide their efforts.
+С блестящими новыми фичами языка люди часто ошибаются одинаково: начинают ими пользоваться, не имея конкретного сценария. И действуют по догадкам и наитию.
 
-Thankfully we've written our "useful" functions and have tests around them, so now we are free to experiment with ideas in the refactoring stage of TDD and know that whatever we're trying, has a verification of its value via our unit tests.
+К счастью, наши «полезные» функции уже написаны и покрыты тестами. Так что на этапе рефакторинга мы можем спокойно экспериментировать: какую бы идею мы ни пробовали, юнит-тесты покажут, есть ли от неё толк.
 
-Using generics as a tool for simplifying code via the refactoring step is far more likely to guide you to useful improvements, rather than premature abstractions.
+Если использовать дженерики как инструмент упрощения кода на этапе рефакторинга, вы с куда большей вероятностью придёте к полезным улучшениям, а не к преждевременным абстракциям.
 
-We are safe to try things out, re-run our tests, if we like the change we can commit. If not, just revert the change. This freedom to experiment is one of the truly huge values of TDD.
+Мы можем безопасно пробовать разное и перезапускать тесты. Понравилось изменение — коммитим. Не понравилось — просто откатываем. Эта свобода экспериментировать — одно из по-настоящему огромных преимуществ TDD.
 
-You should be familiar with the generics syntax [from the previous chapter](generics.md), try and write your own `Reduce` function and use it inside `Sum` and `SumAllTails`.
+С синтаксисом дженериков вы уже знакомы [по предыдущей главе](generics.md), так что попробуйте написать собственную функцию `Reduce` и использовать её внутри `Sum` и `SumAllTails`.
 
-### Hints
+### Подсказки
 
-If you think about the arguments to your function first, it'll give you a very small set of valid solutions
-  - The array you want to reduce
-  - Some kind of combining function
+Если сначала подумать об аргументах функции, круг правильных решений сильно сузится
+  - Массив, который нужно свернуть
+  - Какая-то комбинирующая функция
 
-"Reduce" is an incredibly well documented pattern, there's no need to re-invent the wheel. [Read the wiki, in particular the lists section](https://en.wikipedia.org/wiki/Fold_(higher-order_function)), it should prompt you for another argument you'll need.
+Reduce — невероятно хорошо описанный шаблон, изобретать велосипед незачем. [Почитайте Википедию, особенно раздел про списки](https://en.wikipedia.org/wiki/Fold_(higher-order_function)): он подскажет, какой ещё аргумент вам понадобится.
 
-> In practice, it is convenient and natural to have an initial value
+> На практике удобно и естественно иметь начальное значение
 
-### My first-pass of `Reduce`
+### Мой первый вариант `Reduce`
 
 ```go
 func Reduce[A any](collection []A, f func(A, A) A, initialValue A) A {
@@ -84,11 +84,11 @@ func Reduce[A any](collection []A, f func(A, A) A, initialValue A) A {
 }
 ```
 
-Reduce captures the _essence_ of the pattern, it's a function that takes a collection, an accumulating function, an initial value, and returns a single value. There's no messy distractions around concrete types.
+Reduce ухватывает самую _суть_ шаблона: это функция, которая принимает коллекцию, накапливающую функцию и начальное значение и возвращает одно значение. Никаких отвлекающих деталей про конкретные типы.
 
-If you understand generics syntax, you should have no problem understanding what this function does. By using the recognised term `Reduce`, programmers from other languages understand the intent too.
+Если вы понимаете синтаксис дженериков, разобраться, что делает эта функция, будет несложно. А благодаря общепринятому названию `Reduce` её назначение поймут и программисты, пришедшие из других языков.
 
-### The usage
+### Применение
 
 ```go
 // Sum calculates the total from a slice of numbers.
@@ -112,11 +112,11 @@ func SumAllTails(numbers ...[]int) []int {
 }
 ```
 
-`Sum` and `SumAllTails` now describe the behaviour of their computations as the functions declared on their first lines respectively. The act of running the computation on the collection is abstracted away in `Reduce`.
+Теперь `Sum` и `SumAllTails` описывают суть своих вычислений функциями, объявленными в первой строке каждой из них. А сам проход вычисления по коллекции спрятан внутри `Reduce`.
 
-## Further applications of reduce
+## Где ещё пригодится reduce
 
-Using tests we can play around with our reduce function to see how re-usable it is. I have copied over our generic assertion functions from the previous chapter.
+С помощью тестов можно поиграть с нашей функцией reduce и посмотреть, насколько она переиспользуемая. Я скопировал сюда обобщённые функции проверок из предыдущей главы.
 
 ```go
 func TestReduce(t *testing.T) {
@@ -138,29 +138,29 @@ func TestReduce(t *testing.T) {
 }
 ```
 
-### The zero value
+### Нулевое значение
 
-In the multiplication example, we show the reason for having a default value as an argument to `Reduce`. If we relied on Go's default value of 0 for `int`, we'd multiply our initial value by 0, and then the following ones, so you'd only ever get 0. By setting it to 1, the first element in the slice will stay the same, and the rest will multiply by the next elements.
+Пример с умножением показывает, зачем `Reduce` принимает значение по умолчанию аргументом. Если бы мы полагались на значение по умолчанию для `int` в Go, то есть на 0, то умножили бы начальное значение на 0, а потом и все следующие, и всегда получали бы 0. Если же задать 1, первый элемент слайса останется как есть, а дальше результат будет умножаться на следующие элементы.
 
-If you wish to sound clever with your nerd friends, you'd call this [The Identity Element](https://en.wikipedia.org/wiki/Identity_element).
+Если хотите блеснуть перед друзьями-гиками, называйте это [нейтральным элементом](https://en.wikipedia.org/wiki/Identity_element).
 
-> In mathematics, an identity element, or neutral element, of a binary operation operating on a set is an element of the set which leaves unchanged every element of the set when the operation is applied.
+> В математике нейтральный (или единичный) элемент бинарной операции на множестве — это такой элемент множества, который оставляет любой элемент множества неизменным при применении операции.
 
-In addition, the identity element is 0.
+Для сложения нейтральный элемент — 0.
 
 `1 + 0 = 1`
 
-With multiplication, it is 1.
+Для умножения — 1.
 
 `1 * 1 = 1`
 
-## What if we wish to reduce into a different type from `A`?
+## А если нужно свернуть в тип, отличный от `A`?
 
-Suppose we had a list of transactions `Transaction` and we wanted a function that would take them, plus a name to figure out their bank balance.
+Допустим, у нас есть список транзакций `Transaction`, и нам нужна функция, которая по ним и по имени человека посчитает его банковский баланс.
 
-Let's follow the TDD process.
+Пойдём по TDD.
 
-## Write the test first
+## Сначала пишем тест
 
 ```go
 func TestBadBank(t *testing.T) {
@@ -183,16 +183,16 @@ func TestBadBank(t *testing.T) {
 }
 ```
 
-## Try to run the test
+## Пробуем запустить тест
 ```
 # github.com/quii/learn-go-with-tests/arrays/v8 [github.com/quii/learn-go-with-tests/arrays/v8.test]
 ./bad_bank_test.go:6:20: undefined: Transaction
 ./bad_bank_test.go:18:14: undefined: BalanceFor
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-We don't have our types or functions yet, add them to make the test run.
+Ни типов, ни функций у нас пока нет — добавим их, чтобы тест запустился.
 
 ```go
 type Transaction struct {
@@ -206,7 +206,7 @@ func BalanceFor(transactions []Transaction, name string) float64 {
 }
 ```
 
-When you run the test you should see the following:
+Запустив тест, вы увидите:
 
 ```
 === RUN   TestBadBank
@@ -216,9 +216,9 @@ When you run the test you should see the following:
 --- FAIL: TestBadBank (0.00s)
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-Let's write the code as if we didn't have a `Reduce` function first.
+Сначала напишем код так, будто функции `Reduce` у нас нет.
 
 ```go
 func BalanceFor(transactions []Transaction, name string) float64 {
@@ -235,11 +235,11 @@ func BalanceFor(transactions []Transaction, name string) float64 {
 }
 ```
 
-## Refactor
+## Рефакторинг
 
-At this point, have some source control discipline and commit your work. We have working software, ready to challenge Monzo, Barclays, et al.
+Самое время проявить дисциплину и закоммитить работу. У нас есть работающий софт, готовый бросить вызов Monzo, Barclays и прочим.
 
-Now our work is committed, we are free to play around with it, and try some different ideas out in the refactoring phase. To be fair, the code we have isn't exactly bad, but for the sake of this exercise, I want to demonstrate the same code using `Reduce`.
+Работа закоммичена, так что теперь можно с ней поиграть и попробовать на этапе рефакторинга разные идеи. Справедливости ради, код у нас и так неплохой, но ради упражнения я хочу показать тот же код с `Reduce`.
 
 ```go
 func BalanceFor(transactions []Transaction, name string) float64 {
@@ -256,13 +256,13 @@ func BalanceFor(transactions []Transaction, name string) float64 {
 }
 ```
 
-But this won't compile.
+Но это не скомпилируется.
 
 ```
 ./bad_bank.go:19:35: type func(acc float64, t Transaction) float64 of adjustBalance does not match inferred type func(Transaction, Transaction) Transaction for func(A, A) A
 ```
 
-The reason is we're trying to reduce to a _different_ type than the type of the collection. This sounds scary, but actually just requires us to adjust the type signature of `Reduce` to make it work. We won't have to change the function body, and we won't have to change any of our existing callers.
+Дело в том, что мы пытаемся свернуть коллекцию в _другой_ тип, не тот, что у её элементов. Звучит страшно, но на деле нужно всего лишь поправить сигнатуру `Reduce`. Тело функции менять не придётся, как и существующие вызовы.
 
 ```go
 func Reduce[A, B any](collection []A, f func(B, A) B, initialValue B) B {
@@ -274,13 +274,13 @@ func Reduce[A, B any](collection []A, f func(B, A) B, initialValue B) B {
 }
 ```
 
-We've added a second type constraint which has allowed us to loosen the constraints on `Reduce`. This allows people to `Reduce` from a collection of `A` into a `B`. In our case from `Transaction` to `float64`.
+Мы добавили второй параметр типа и тем самым ослабили ограничения `Reduce`. Теперь с помощью `Reduce` можно свернуть коллекцию `A` в `B`. В нашем случае — `Transaction` в `float64`.
 
-This makes `Reduce` more general-purpose and reusable, and still type-safe. If you try and run the tests again they should compile, and pass.
+`Reduce` стала универсальнее и переиспользуемее, но по-прежнему типобезопасна. Запустите тесты ещё раз: они должны скомпилироваться и пройти.
 
-## Extending the bank
+## Расширяем банк
 
-For fun, I wanted to improve the ergonomics of the bank code. I've omitted the TDD process for brevity.
+Ради интереса я решил сделать код банка поудобнее. Процесс TDD для краткости опущу.
 
 ```go
 func TestBadBank(t *testing.T) {
@@ -305,7 +305,7 @@ func TestBadBank(t *testing.T) {
 }
 ```
 
-And here's the updated code
+А вот обновлённый код
 
 ```go
 package main
@@ -344,26 +344,26 @@ func applyTransaction(a Account, transaction Transaction) Account {
 }
 ```
 
-I feel this really shows the power of using concepts like `Reduce`. The `NewBalanceFor` feels more _declarative_, describing _what_ happens, rather than _how_. Often when we're reading code, we're darting through lots of files, and we're trying to understand _what_ is happening, rather than _how_, and this style of code facilitates this well.
+Мне кажется, это отлично показывает силу концепций вроде `Reduce`. `NewBalanceFor` выглядит более _декларативно_: она описывает, _что_ происходит, а не _как_. Читая код, мы часто прыгаем по куче файлов и пытаемся понять, _что_ происходит, а не _как_. Такой стиль кода в этом здорово помогает.
 
-If I wish to dig in to the detail I can, and I can see the _business logic_ of `applyTransaction` without worrying about loops and mutating state; `Reduce` takes care of that separately.
+Если захочу вникнуть в детали — пожалуйста: я вижу _бизнес-логику_ `applyTransaction` и не отвлекаюсь на циклы и изменение состояния. Этим отдельно занимается `Reduce`.
 
 
-### Fold/reduce are pretty universal
+### Fold/reduce — штука довольно универсальная
 
-The possibilities are endless™️ with `Reduce` (or `Fold`). It's a common pattern for a reason, it's not just for arithmetic or string concatenation. Try a few other applications.
+С `Reduce` (или `Fold`) возможности безграничны™️. Это распространённый шаблон не просто так, и он годится не только для арифметики или склеивания строк. Попробуйте применить его ещё где-нибудь.
 
-- Why not mix some `color.RGBA` into a single colour?
-- Total up the number of votes in a poll, or items in a shopping basket.
-- More or less anything involving processing a list.
+- Почему бы не смешать несколько `color.RGBA` в один цвет?
+- Подсчитайте число голосов в опросе или товаров в корзине.
+- Да почти что угодно, где нужно обработать список.
 
 ## Find
 
-Now that Go has generics, combining them with higher-order-functions, we can reduce a lot of boilerplate code within our projects, to help our systems be easier to understand and manage.
+Теперь в Go есть дженерики. Вместе с функциями высшего порядка они помогают избавиться от изрядной доли шаблонного кода, а наши системы становится проще понимать и поддерживать.
 
-No longer do you need to write specific `Find` functions for each type of collection you want to search, instead re-use or write a `Find` function. If you understood the `Reduce` function above, writing a `Find` function will be trivial.
+Больше не нужно писать отдельную функцию `Find` для каждого типа коллекции, в которой хочется что-то искать: достаточно переиспользовать или один раз написать функцию `Find`. Если вы разобрались с функцией `Reduce` выше, написать `Find` будет проще простого.
 
-Here's a test
+Вот тест
 
 ```go
 func TestFind(t *testing.T) {
@@ -379,7 +379,7 @@ func TestFind(t *testing.T) {
 }
 ```
 
-And here's the implementation
+А вот реализация
 
 ```go
 func Find[A any](items []A, predicate func(A) bool) (value A, found bool) {
@@ -392,7 +392,7 @@ func Find[A any](items []A, predicate func(A) bool) (value A, found bool) {
 }
 ```
 
-Again, because it takes a generic type, we can re-use it in many ways
+И снова: раз функция принимает обобщённый тип, её можно переиспользовать как угодно
 
 ```go
 type Person struct {
@@ -415,38 +415,38 @@ t.Run("Find the best programmer", func(t *testing.T) {
 })
 ```
 
-As you can see, this code is flawless.
+Как видите, код безупречен.
 
-## Wrapping up
+## Подводим итоги
 
-When done tastefully, higher-order functions like these will make your code simpler to read and maintain, but remember the rule of thumb:
+Если применять их со вкусом, такие функции высшего порядка сделают код проще для чтения и поддержки. Но помните простое правило:
 
-Use the TDD process to drive out real, specific behaviour that you actually need, in the refactoring stage you then _might_ discover some useful abstractions to help tidy the code up.
+С помощью TDD выводите реальное, конкретное поведение, которое вам действительно нужно. А уже на этапе рефакторинга вы, _возможно_, обнаружите полезные абстракции, которые помогут навести порядок в коде.
 
-Practice combining TDD with good source control habits. Commit your work when your test is passing, _before_ trying to refactor. This way if you make a mess, you can easily get yourself back to your working state.
+Приучайтесь сочетать TDD с хорошими привычками работы с системой контроля версий. Коммитьте, когда тест проходит, _до_ того как браться за рефакторинг. Тогда, если что-то пойдёт не так, вы легко вернётесь к рабочему состоянию.
 
-### Names matter
+### Названия важны
 
-Make an effort to do some research outside of Go, so you don't re-invent patterns that already exist with an already established name.
+Не поленитесь заглянуть за пределы Go, чтобы не изобретать заново шаблоны, у которых уже есть устоявшееся название.
 
-Writing a function that takes a collection of `A` and converts them to `B`? Don't call it `Convert`, that's [`Map`](https://en.wikipedia.org/wiki/Map_(higher-order_function)). Using the "proper" name for these items will reduce the cognitive burden for others and make it more search engine friendly to learn more.
+Пишете функцию, которая принимает коллекцию `A` и превращает её в `B`? Не называйте её `Convert`: это [`Map`](https://en.wikipedia.org/wiki/Map_(higher-order_function)). «Правильные» названия снижают когнитивную нагрузку на коллег, да и искать по ним дополнительные материалы проще.
 
-### This doesn't feel idiomatic?
+### Это же не идиоматично?
 
-Try to have an open-mind.
+Постарайтесь сохранять непредвзятость.
 
-Whilst the idioms of Go won't, and shouldn't _radically_ change due to generics being released, the idioms _will_ change - due to the language changing! This should not be a controversial point.
+Идиомы Go не изменятся, да и не должны меняться _радикально_ из-за появления дженериков. Но меняться они _будут_ — потому что меняется сам язык! Тут спорить не о чем.
 
-Saying
+Фраза
 
-> This is not idiomatic
+> Это не идиоматично
 
-Without any more detail, is not an actionable, or useful thing to say, especially when discussing new language features.
+без подробностей ничего не даёт: с ней нельзя ничего сделать, особенно когда речь о новых возможностях языка.
 
-Discuss with your colleagues patterns and style of code based on their merits rather than dogma. So long as you have well-designed tests, you'll always be able to refactor and shift things as you understand what works well for you, and your team.
+Обсуждайте с коллегами шаблоны и стиль кода по существу, а не по догме. Пока у вас есть хорошо спроектированные тесты, вы всегда сможете отрефакторить и поменять код, когда поймёте, что лучше подходит вам и вашей команде.
 
-### Resources
+### Что почитать
 
-Fold is a real fundamental in computer science. Here's some interesting resources if you wish to dig more into it:
+Свёртка — одно из по-настоящему фундаментальных понятий computer science. Вот несколько интересных материалов, если хотите копнуть глубже:
 - [Wikipedia: Fold](https://en.wikipedia.org/wiki/Fold)
 - [A tutorial on the universality and expressiveness of fold](http://www.cs.nott.ac.uk/~pszgmh/fold.pdf)

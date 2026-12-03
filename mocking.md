@@ -1,8 +1,8 @@
-# Mocking
+# Мокирование
 
-**[You can find all the code for this chapter here](https://github.com/quii/learn-go-with-tests/tree/main/mocking)**
+**[Весь код этой главы можно найти здесь](https://github.com/quii/learn-go-with-tests/tree/main/mocking)**
 
-You have been asked to write a program which counts down from 3, printing each number on a new line (with a 1-second pause) and when it reaches zero it will print "Go!" and exit.
+Вас попросили написать программу, которая ведёт обратный отсчёт от 3: печатает каждое число с новой строки (с паузой в 1 секунду), а дойдя до нуля, печатает "Go!" и завершается.
 
 ```
 3
@@ -11,7 +11,7 @@ You have been asked to write a program which counts down from 3, printing each n
 Go!
 ```
 
-We'll tackle this by writing a function called `Countdown` which we will then put inside a `main` program so it looks something like this:
+Мы решим задачу так: напишем функцию `Countdown` и вызовем её из программы `main`, примерно вот так:
 
 ```go
 package main
@@ -21,21 +21,21 @@ func main() {
 }
 ```
 
-While this is a pretty trivial program, to test it fully we will need as always to take an _iterative_, _test-driven_ approach.
+Программа совсем простая, но чтобы полностью её протестировать, нам, как всегда, понадобится _итеративный_ подход, _через тесты_.
 
-What do I mean by iterative? We make sure we take the smallest steps we can to have _useful software_.
+Что значит итеративный? Мы двигаемся как можно более мелкими шагами, и после каждого у нас есть _полезная программа_.
 
-We don't want to spend a long time with code that will theoretically work after some hacking because that's often how developers fall down rabbit holes. **It's an important skill to be able to slice up requirements as small as you can so you can have _working software_.**
+Мы не хотим долго возиться с кодом, который теоретически заработает после пары хаков: именно так разработчики и проваливаются в кроличьи норы. **Важно уметь нарезать требования как можно мельче, чтобы у вас всегда была _работающая программа_.**
 
-Here's how we can divide our work up and iterate on it:
+Вот как можно разбить работу на шаги:
 
-- Print 3
-- Print 3, 2, 1 and Go!
-- Wait a second between each line
+- Напечатать 3
+- Напечатать 3, 2, 1 и Go!
+- Ждать секунду между строками
 
-## Write the test first
+## Сначала пишем тест
 
-Our software needs to print to stdout and we saw how we could use Dependency Injection (DI) to facilitate testing this in the DI section.
+Программа должна печатать в stdout, а в главе про DI мы видели, как внедрение зависимостей (Dependency Injection, DI) помогает такое тестировать.
 
 ```go
 func TestCountdown(t *testing.T) {
@@ -52,26 +52,26 @@ func TestCountdown(t *testing.T) {
 }
 ```
 
-If anything like `buffer` is unfamiliar to you, re-read [the previous section](dependency-injection.md).
+Если что-то вроде `buffer` вам незнакомо, перечитайте [предыдущую главу](dependency-injection.md).
 
-We know we want our `Countdown` function to write data somewhere and `io.Writer` is the de-facto way of capturing that as an interface in Go.
+Мы знаем, что функция `Countdown` должна куда-то писать данные, а в Go для этого де-факто стандартный интерфейс — `io.Writer`.
 
-- In `main` we will send to `os.Stdout` so our users see the countdown printed to the terminal.
-- In test we will send to `bytes.Buffer` so our tests can capture what data is being generated.
+- В `main` мы будем отправлять данные в `os.Stdout`, чтобы пользователи видели отсчёт в терминале.
+- В тесте — в `bytes.Buffer`, чтобы тесты могли перехватить, какие данные получаются.
 
-## Try and run the test
+## Пробуем запустить тест
 
 `./countdown_test.go:11:2: undefined: Countdown`
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-Define `Countdown`
+Объявим `Countdown`
 
 ```go
 func Countdown() {}
 ```
 
-Try again
+Пробуем ещё раз
 
 ```
 ./countdown_test.go:11:11: too many arguments in call to Countdown
@@ -79,7 +79,7 @@ Try again
     want ()
 ```
 
-The compiler is telling you what your function signature could be, so update it.
+Компилятор подсказывает, какой может быть сигнатура функции, — обновим её.
 
 ```go
 func Countdown(out *bytes.Buffer) {}
@@ -87,9 +87,9 @@ func Countdown(out *bytes.Buffer) {}
 
 `countdown_test.go:17: got '' want '3'`
 
-Perfect!
+Отлично!
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func Countdown(out *bytes.Buffer) {
@@ -97,11 +97,11 @@ func Countdown(out *bytes.Buffer) {
 }
 ```
 
-We're using `fmt.Fprint` which takes an `io.Writer` (like `*bytes.Buffer`) and sends a `string` to it. The test should pass.
+Мы используем `fmt.Fprint`: она принимает `io.Writer` (вроде `*bytes.Buffer`) и отправляет в него `string`. Тест должен пройти.
 
-## Refactor
+## Рефакторинг
 
-We know that while `*bytes.Buffer` works, it would be better to use a general purpose interface instead.
+`*bytes.Buffer` работает, но мы знаем, что лучше взять универсальный интерфейс.
 
 ```go
 func Countdown(out io.Writer) {
@@ -109,9 +109,9 @@ func Countdown(out io.Writer) {
 }
 ```
 
-Re-run the tests and they should be passing.
+Перезапустите тесты — они должны проходить.
 
-To complete matters, let's now wire up our function into a `main` so we have some working software to reassure ourselves we're making progress.
+Чтобы довести дело до конца, подключим функцию к `main`. Так у нас будет работающая программа, и мы сможем убедиться, что продвигаемся вперёд.
 
 ```go
 package main
@@ -131,15 +131,15 @@ func main() {
 }
 ```
 
-Try and run the program and be amazed at your handywork.
+Запустите программу и полюбуйтесь на дело рук своих.
 
-Yes this seems trivial but this approach is what I would recommend for any project. **Take a thin slice of functionality and make it work end-to-end, backed by tests.**
+Да, выглядит тривиально, но я рекомендую такой подход в любом проекте. **Возьмите тонкий срез функциональности и заставьте его работать от начала до конца, под прикрытием тестов.**
 
-Next we can make it print 2,1 and then "Go!".
+Дальше научим программу печатать 2, 1, а потом "Go!".
 
-## Write the test first
+## Сначала пишем тест
 
-By investing in getting the overall plumbing working right, we can iterate on our solution safely and easily. We will no longer need to stop and re-run the program to be confident of it working as all the logic is tested.
+Мы вложились в то, чтобы вся обвязка работала правильно, и теперь можем развивать решение безопасно и легко. Больше не нужно останавливаться и перезапускать программу, чтобы убедиться, что она работает: вся логика покрыта тестами.
 
 ```go
 func TestCountdown(t *testing.T) {
@@ -159,9 +159,9 @@ Go!`
 }
 ```
 
-The backtick syntax is another way of creating a `string` but lets you include things like newlines, which is perfect for our test.
+Обратные кавычки — ещё один способ создать `string`. В такую строку можно вставлять, например, переводы строк, что для нашего теста идеально.
 
-## Try and run the test
+## Пробуем запустить тест
 
 ```
 countdown_test.go:21: got '3' want '3
@@ -169,7 +169,7 @@ countdown_test.go:21: got '3' want '3
         1
         Go!'
 ```
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
 ```go
 func Countdown(out io.Writer) {
@@ -180,11 +180,11 @@ func Countdown(out io.Writer) {
 }
 ```
 
-Use a `for` loop counting backwards with `i--` and use `fmt.Fprintln` to print to `out` with our number followed by a newline character. Finally use `fmt.Fprint` to send "Go!" aftward.
+Используем цикл `for`, который считает в обратную сторону с помощью `i--`, и печатаем в `out` через `fmt.Fprintln` число и символ перевода строки. В конце через `fmt.Fprint` отправляем "Go!".
 
-## Refactor
+## Рефакторинг
 
-There's not much to refactor other than refactoring some magic values into named constants.
+Рефакторить особо нечего — разве что вынести магические значения в именованные константы.
 
 ```go
 const finalWord = "Go!"
@@ -198,9 +198,9 @@ func Countdown(out io.Writer) {
 }
 ```
 
-If you run the program now, you should get the desired output but we don't have it as a dramatic countdown with the 1-second pauses.
+Если сейчас запустить программу, вывод будет тот, что нужно, только без драматичных пауз в 1 секунду.
 
-Go lets you achieve this with `time.Sleep`. Try adding it in to our code.
+В Go для этого есть `time.Sleep`. Попробуйте добавить его в код.
 
 ```go
 func Countdown(out io.Writer) {
@@ -213,24 +213,24 @@ func Countdown(out io.Writer) {
 }
 ```
 
-If you run the program it works as we want it to.
+Запустите программу — она работает как задумано.
 
-## Mocking
+## Мокирование
 
-The tests still pass and the software works as intended but we have some problems:
-- Our tests take 3 seconds to run.
-    - Every forward-thinking post about software development emphasises the importance of quick feedback loops.
-    - **Slow tests ruin developer productivity**.
-    - Imagine if the requirements get more sophisticated warranting more tests. Are we happy with 3s added to the test run for every new test of `Countdown`?
-- We have not tested an important property of our function.
+Тесты по-прежнему проходят, программа работает как надо, но есть проблемы:
+- Тесты выполняются 3 секунды.
+    - В каждой толковой статье о разработке подчёркивают, как важна быстрая обратная связь.
+    - **Медленные тесты убивают продуктивность разработчика**.
+    - Представьте, что требования усложнятся и тестов понадобится больше. Готовы ли мы добавлять к прогону по 3 секунды на каждый новый тест `Countdown`?
+- Мы не протестировали важное свойство нашей функции.
 
-We have a dependency on `Sleep`ing which we need to extract so we can then control it in our tests.
+Наш код зависит от `Sleep`, и эту зависимость нужно вынести наружу, чтобы управлять ею в тестах.
 
-If we can _mock_ `time.Sleep` we can use _dependency injection_ to use it instead of a "real" `time.Sleep` and then we can **spy on the calls** to make assertions on them.
+Если _замокать_ `time.Sleep`, то с помощью _внедрения зависимостей_ можно подставить мок вместо «настоящего» `time.Sleep`, а потом **шпионить за вызовами** и делать по ним проверки.
 
-## Write the test first
+## Сначала пишем тест
 
-Let's define our dependency as an interface. This lets us then use a _real_ Sleeper in `main` and a _spy sleeper_ in our tests. By using an interface our `Countdown` function is oblivious to this and adds some flexibility for the caller.
+Опишем зависимость как интерфейс. Тогда в `main` можно использовать _настоящий_ Sleeper, а в тестах — _шпиона_. Благодаря интерфейсу функция `Countdown` об этом даже не догадывается, а у вызывающего кода появляется гибкость.
 
 ```go
 type Sleeper interface {
@@ -238,9 +238,9 @@ type Sleeper interface {
 }
 ```
 
-I made a design decision that our `Countdown` function would not be responsible for how long the sleep is. This simplifies our code a little for now at least and means a user of our function can configure that sleepiness however they like.
+Я принял решение: функция `Countdown` не отвечает за то, сколько длится пауза. Это хотя бы на время упрощает код, а пользователь функции может настроить паузы как ему угодно.
 
-Now we need to make a _mock_ of it for our tests to use.
+Теперь нужно сделать _мок_ для тестов.
 
 ```go
 type SpySleeper struct {
@@ -252,9 +252,9 @@ func (s *SpySleeper) Sleep() {
 }
 ```
 
-_Spies_ are a kind of _mock_ which can record how a dependency is used. They can record the arguments sent in, how many times it has been called, etc. In our case, we're keeping track of how many times `Sleep()` is called so we can check it in our test.
+_Шпионы_ — это разновидность _моков_, которая записывает, как используется зависимость: с какими аргументами её вызывали, сколько раз и т. д. Мы считаем, сколько раз вызван `Sleep()`, чтобы проверить это в тесте.
 
-Update the tests to inject a dependency on our Spy and assert that the sleep has been called 3 times.
+Обновите тесты: внедрите шпиона как зависимость и проверьте, что пауза вызвана 3 раза.
 
 ```go
 func TestCountdown(t *testing.T) {
@@ -279,7 +279,7 @@ Go!`
 }
 ```
 
-## Try and run the test
+## Пробуем запустить тест
 
 ```
 too many arguments in call to Countdown
@@ -287,9 +287,9 @@ too many arguments in call to Countdown
     want (io.Writer)
 ```
 
-## Write the minimal amount of code for the test to run and check the failing test output
+## Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 
-We need to update `Countdown` to accept our `Sleeper`
+Нужно, чтобы `Countdown` принимала наш `Sleeper`
 
 ```go
 func Countdown(out io.Writer, sleeper Sleeper) {
@@ -302,7 +302,7 @@ func Countdown(out io.Writer, sleeper Sleeper) {
 }
 ```
 
-If you try again, your `main` will no longer compile for the same reason
+Если попробовать снова, по той же причине перестанет компилироваться `main`
 
 ```
 ./main.go:26:11: not enough arguments in call to Countdown
@@ -310,7 +310,7 @@ If you try again, your `main` will no longer compile for the same reason
     want (io.Writer, Sleeper)
 ```
 
-Let's create a _real_ sleeper which implements the interface we need
+Создадим _настоящий_ sleeper, который реализует нужный интерфейс
 
 ```go
 type DefaultSleeper struct{}
@@ -320,7 +320,7 @@ func (d *DefaultSleeper) Sleep() {
 }
 ```
 
-We can then use it in our real application like so
+И используем его в настоящем приложении вот так
 
 ```go
 func main() {
@@ -329,9 +329,9 @@ func main() {
 }
 ```
 
-## Write enough code to make it pass
+## Пишем ровно столько кода, чтобы тест прошёл
 
-The test is now compiling but not passing because we're still calling the `time.Sleep` rather than the injected in dependency. Let's fix that.
+Тест теперь компилируется, но не проходит: мы всё ещё вызываем `time.Sleep`, а не внедрённую зависимость. Исправим.
 
 ```go
 func Countdown(out io.Writer, sleeper Sleeper) {
@@ -344,24 +344,24 @@ func Countdown(out io.Writer, sleeper Sleeper) {
 }
 ```
 
-The test should pass and no longer take 3 seconds.
+Тест должен пройти — и больше не тратить 3 секунды.
 
-### Still some problems
+### Проблемы ещё остались
 
-There's still another important property we haven't tested.
+Есть ещё одно важное свойство, которое мы не протестировали.
 
-`Countdown` should sleep before each next print, e.g:
+`Countdown` должна делать паузу перед каждой следующей печатью, например:
 
 - `Print N`
 - `Sleep`
 - `Print N-1`
 - `Sleep`
 - `Print Go!`
-- etc
+- и т. д.
 
-Our latest change only asserts that it has slept 3 times, but those sleeps could occur out of sequence.
+Последнее изменение проверяет только, что пауза была 3 раза. Но паузы могли случиться не в том порядке.
 
-When writing tests if you're not confident that your tests are giving you sufficient confidence, just break it! (make sure you have committed your changes to source control first though). Change the code to the following
+Если сомневаетесь, что тесты действительно ловят ошибки, — просто сломайте код! (Только сначала закоммитьте изменения в систему контроля версий.) Поменяйте код вот так
 
 ```go
 func Countdown(out io.Writer, sleeper Sleeper) {
@@ -377,11 +377,11 @@ func Countdown(out io.Writer, sleeper Sleeper) {
 }
 ```
 
-If you run your tests they should still be passing even though the implementation is wrong.
+Запустите тесты — они по-прежнему проходят, хотя реализация неправильная.
 
-Let's use spying again with a new test to check the order of operations is correct.
+Снова воспользуемся шпионом и напишем новый тест, который проверит, что операции идут в правильном порядке.
 
-We have two different dependencies and we want to record all of their operations into one list. So we'll create _one spy for them both_.
+У нас две разные зависимости, и все их операции мы хотим записывать в один список. Поэтому сделаем _одного шпиона на обе_.
 
 ```go
 type SpyCountdownOperations struct {
@@ -401,9 +401,9 @@ const write = "write"
 const sleep = "sleep"
 ```
 
-Our `SpyCountdownOperations` implements both `io.Writer` and `Sleeper`, recording every call into one slice. In this test we're only concerned about the order of operations, so just recording them as list of named operations is sufficient.
+`SpyCountdownOperations` реализует и `io.Writer`, и `Sleeper` и записывает каждый вызов в один слайс. В этом тесте нас волнует только порядок операций, так что достаточно записывать их как список именованных операций.
 
-We can now add a sub-test into our test suite which verifies our sleeps and prints operate in the order we hope
+Теперь можно добавить в набор тестов подтест, который проверяет, что паузы и печать идут в нужном порядке
 
 ```go
 t.Run("sleep before every print", func(t *testing.T) {
@@ -426,9 +426,9 @@ t.Run("sleep before every print", func(t *testing.T) {
 })
 ```
 
-This test should now fail. Revert `Countdown` back to how it was to fix the test.
+Этот тест должен упасть. Верните `Countdown` в прежний вид, чтобы его починить.
 
-We now have two tests spying on the `Sleeper` so we can now refactor our test so one is testing what is being printed and the other one is ensuring we're sleeping between the prints. Finally, we can delete our first spy as it's not used anymore.
+Теперь у нас два теста шпионят за `Sleeper`, так что можно их отрефакторить: пусть один проверяет, что печатается, а другой — что между печатями есть паузы. И наконец, удалим первого шпиона — он больше не нужен.
 
 ```go
 func TestCountdown(t *testing.T) {
@@ -469,15 +469,15 @@ Go!`
 }
 ```
 
-We now have our function and its 2 important properties properly tested.
+Теперь функция и два её важных свойства как следует протестированы.
 
-## Extending Sleeper to be configurable
+## Делаем Sleeper настраиваемым
 
-A nice feature would be for the `Sleeper` to be configurable. This means that we can adjust the sleep time in our main program.
+Было бы неплохо, если бы `Sleeper` можно было настраивать — например, менять длительность паузы в основной программе.
 
-### Write the test first
+### Сначала пишем тест
 
-Let's first create a new type for `ConfigurableSleeper` that accepts what we need for configuration and testing.
+Сначала создадим новый тип `ConfigurableSleeper`, который принимает всё, что нужно для настройки и тестирования.
 
 ```go
 type ConfigurableSleeper struct {
@@ -486,7 +486,7 @@ type ConfigurableSleeper struct {
 }
 ```
 
-We are using `duration` to configure the time slept and `sleep` as a way to pass in a sleep function. The signature of `sleep` is the same as for `time.Sleep` allowing us to use `time.Sleep` in our real implementation and the following spy in our tests:
+`duration` задаёт длительность паузы, а `sleep` позволяет передать функцию, которая эту паузу делает. Сигнатура у `sleep` такая же, как у `time.Sleep`, поэтому в настоящей реализации можно передать `time.Sleep`, а в тестах — вот такого шпиона:
 
 ```go
 type SpyTime struct {
@@ -498,7 +498,7 @@ func (s *SpyTime) SetDurationSlept(duration time.Duration) {
 }
 ```
 
-With our spy in place, we can create a new test for the configurable sleeper.
+Шпион готов — можно написать новый тест для настраиваемого sleeper.
 
 ```go
 func TestConfigurableSleeper(t *testing.T) {
@@ -514,31 +514,31 @@ func TestConfigurableSleeper(t *testing.T) {
 }
 ```
 
-There should be nothing new in this test and it is set up very similar to the previous mock tests.
+Ничего нового в этом тесте нет, устроен он почти как предыдущие тесты с моками.
 
-### Try and run the test
+### Пробуем запустить тест
 ```
 sleeper.Sleep undefined (type ConfigurableSleeper has no field or method Sleep, but does have sleep)
 
 ```
 
-You should see a very clear error message indicating that we do not have a `Sleep` method created on our `ConfigurableSleeper`.
+Вы увидите очень понятное сообщение об ошибке: у `ConfigurableSleeper` нет метода `Sleep`.
 
-### Write the minimal amount of code for the test to run and check failing test output
+### Пишем минимум кода, чтобы тест запустился, и смотрим, как он падает
 ```go
 func (c *ConfigurableSleeper) Sleep() {
 }
 ```
 
-With our new `Sleep` function implemented we have a failing test.
+Новая функция `Sleep` есть — и тест падает.
 
 ```
 countdown_test.go:56: should have slept for 5s but slept for 0s
 ```
 
-### Write enough code to make it pass
+### Пишем ровно столько кода, чтобы тест прошёл
 
-All we need to do now is implement the `Sleep` function for `ConfigurableSleeper`.
+Осталось только реализовать функцию `Sleep` у `ConfigurableSleeper`.
 
 ```go
 func (c *ConfigurableSleeper) Sleep() {
@@ -546,11 +546,11 @@ func (c *ConfigurableSleeper) Sleep() {
 }
 ```
 
-With this change all of the tests should be passing again and you might wonder why all the hassle as the main program didn't change at all. Hopefully it becomes clear after the following section.
+После этого изменения все тесты снова проходят. Возможно, вы спросите, к чему вся эта возня, если основная программа вообще не поменялась. Надеюсь, после следующего раздела станет понятно.
 
-### Cleanup and refactor
+### Уборка и рефакторинг
 
-The last thing we need to do is to actually use our `ConfigurableSleeper` in the main function.
+Осталось только действительно использовать `ConfigurableSleeper` в функции main.
 
 ```go
 func main() {
@@ -559,89 +559,89 @@ func main() {
 }
 ```
 
-If we run the tests and the program manually, we can see that all the behavior remains the same.
+Запустим тесты и программу вручную — поведение осталось прежним.
 
-Since we are using the `ConfigurableSleeper`, it is now safe to delete the `DefaultSleeper` implementation. Wrapping up our program and having a more [generic](https://stackoverflow.com/questions/19291776/whats-the-difference-between-abstraction-and-generalization) Sleeper with arbitrary long countdowns.
+Раз мы используем `ConfigurableSleeper`, реализацию `DefaultSleeper` можно смело удалить. Программа готова, а Sleeper стал более [обобщённым](https://stackoverflow.com/questions/19291776/whats-the-difference-between-abstraction-and-generalization) и годится для отсчёта любой длины.
 
-## But isn't mocking evil?
+## Но разве мокирование — не зло?
 
-You may have heard mocking is evil. Just like anything in software development it can be used for evil, just like [DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself).
+Возможно, вы слышали, что мокирование — это зло. Как и всё в разработке, его можно использовать во зло — точно так же, как и [DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself).
 
-People normally get in to a bad state when they don't _listen to their tests_ and are _not respecting the refactoring stage_.
+Обычно до плохого доходит, когда разработчики не _прислушиваются к тестам_ и _не уважают этап рефакторинга_.
 
-If your mocking code is becoming complicated or you are having to mock out lots of things to test something, you should _listen_ to that bad feeling and think about your code. Usually it is a sign of
+Если код моков становится сложным или чтобы что-то протестировать, приходится мокать кучу всего, — _прислушайтесь_ к этому неприятному ощущению и задумайтесь о коде. Обычно это признак того, что
 
-- The thing you are testing is having to do too many things (because it has too many dependencies to mock)
-  - Break the module apart so it does less
-- Its dependencies are too fine-grained
-  - Think about how you can consolidate some of these dependencies into one meaningful module
-- Your test is too concerned with implementation details
-  - Favour testing expected behaviour rather than the implementation
+- Тестируемая штука делает слишком много (у неё слишком много зависимостей, которые приходится мокать)
+  - Разбейте модуль на части, чтобы каждая делала меньше
+- Зависимости слишком мелко нарезаны
+  - Подумайте, как объединить некоторые из них в один осмысленный модуль
+- Тест слишком озабочен деталями реализации
+  - Тестируйте ожидаемое поведение, а не реализацию
 
-Normally a lot of mocking points to _bad abstraction_ in your code.
+Обычно обилие моков указывает на _плохую абстракцию_ в коде.
 
-**What people see here is a weakness in TDD but it is actually a strength**. More often than not poor test code is a result of bad design or put more nicely, well-designed code is easy to test.
+**Люди видят в этом слабость TDD, а на самом деле это его сила**. Чаще всего плохой тестовый код — следствие плохого дизайна. Или, если сказать мягче, хорошо спроектированный код легко тестировать.
 
-### But mocks and tests are still making my life hard!
+### Но моки и тесты всё равно усложняют мне жизнь!
 
-Ever run into this situation?
+Попадали в такую ситуацию?
 
-- You want to do some refactoring
-- To do this you end up changing lots of tests
-- You question TDD and make a post on Medium titled "Mocking considered harmful"
+- Вы хотите что-то отрефакторить
+- Для этого приходится переписывать кучу тестов
+- Вы разочаровываетесь в TDD и пишете на Medium пост «Мокирование считается вредным»
 
-This is usually a sign of you testing too much _implementation detail_. Try to make it so your tests are testing _useful behaviour_ unless the implementation is really important to how the system runs.
+Обычно это признак того, что вы тестируете слишком много _деталей реализации_. Старайтесь, чтобы тесты проверяли _полезное поведение_ — если только реализация не критична для работы системы.
 
-It is sometimes hard to know _what level_ to test exactly but here are some thought processes and rules I try to follow:
+Иногда трудно понять, на _каком уровне_ тестировать, но вот какими соображениями и правилами я стараюсь руководствоваться:
 
-- **The definition of refactoring is that the code changes but the behaviour stays the same**. If you have decided to do some refactoring in theory you should be able to make the commit without any test changes. So when writing a test ask yourself
-  - Am I testing the behaviour I want, or the implementation details?
-  - If I were to refactor this code, would I have to make lots of changes to the tests?
-- Although Go lets you test private functions, I would avoid it as private functions are implementation detail to support public behaviour. Test the public behaviour. Sandi Metz describes private functions as being "less stable" and you don't want to couple your tests to them.
-- I feel like if a test is working with **more than 3 mocks then it is a red flag** - time for a rethink on the design
-- Use spies with caution. Spies let you see the insides of the algorithm you are writing which can be very useful but that means a tighter coupling between your test code and the implementation. **Be sure you actually care about these details if you're going to spy on them**
+- **По определению рефакторинг меняет код, но сохраняет поведение**. Если вы решили что-то отрефакторить, в теории вы должны суметь закоммитить это, не трогая тесты. Так что, когда пишете тест, спросите себя
+  - Я тестирую нужное мне поведение или детали реализации?
+  - Если я отрефакторю этот код, придётся ли сильно менять тесты?
+- Go позволяет тестировать приватные функции, но я бы этого избегал: приватные функции — деталь реализации, которая обслуживает публичное поведение. Тестируйте публичное поведение. Сэнди Метц называет приватные функции «менее стабильными» — привязывать к ним тесты не стоит.
+- Мне кажется, если тест работает **больше чем с 3 моками, это тревожный звоночек** — пора пересмотреть дизайн
+- Со шпионами осторожнее. Они позволяют заглянуть внутрь алгоритма, который вы пишете, и это бывает очень полезно, но тестовый код при этом сильнее привязывается к реализации. **Если уж шпионите за деталями, убедитесь, что они вам действительно важны**
 
-#### Can't I just use a mocking framework?
+#### А нельзя просто взять фреймворк для моков?
 
-Mocking requires no magic and is relatively simple; using a framework can make mocking seem more complicated than it is. We don't use automocking in this chapter so that we get:
+Мокирование не требует никакой магии и довольно простое. Фреймворк может создать впечатление, что всё сложнее, чем есть на самом деле. В этой главе мы не используем автогенерацию моков, чтобы:
 
-- a better understanding of how to mock
-- practice implementing interfaces
+- лучше понять, как мокировать
+- попрактиковаться в реализации интерфейсов
 
-In collaborative projects there is value in auto-generating mocks. In a team, a mock generation tool codifies consistency around the test doubles. This will avoid inconsistently written test doubles which can translate to inconsistently written tests.
+В командных проектах автогенерация моков полезна. В команде генератор моков помогает держать тестовых дублёров единообразными. Так не появятся дублёры, написанные кто во что горазд, а значит, и тесты, написанные кто во что горазд.
 
-You should only use a mock generator that generates test doubles against an interface. Any tool that overly dictates how tests are written, or that use lots of 'magic', can get in the sea.
+Используйте только такие генераторы моков, которые генерируют тестовых дублёров по интерфейсу. А любой инструмент, который слишком навязывает, как писать тесты, или полагается на кучу «магии», — пусть идёт лесом.
 
-## Wrapping up
+## Подводим итоги
 
-### More on TDD approach
+### Ещё о подходе TDD
 
-- When faced with less trivial examples, break the problem down into "thin vertical slices". Try to get to a point where you have _working software backed by tests_ as soon as you can, to avoid getting in rabbit holes and taking a "big bang" approach.
-- Once you have some working software it should be easier to _iterate with small steps_ until you arrive at the software you need.
+- Когда задача не такая тривиальная, разбивайте её на «тонкие вертикальные срезы». Старайтесь как можно скорее получить _работающую программу, покрытую тестами_, — чтобы не провалиться в кроличью нору и не делать всё разом, «большим взрывом».
+- Когда у вас уже есть работающая программа, дальше проще _продвигаться маленькими шагами_, пока не получится то, что нужно.
 
-> "When to use iterative development? You should use iterative development only on projects that you want to succeed."
+> «Когда стоит применять итеративную разработку? Только в тех проектах, которые должны увенчаться успехом».
 
-Martin Fowler.
+Мартин Фаулер.
 
-### Mocking
+### Мокирование
 
-- **Without mocking important areas of your code will be untested**. In our case we would not be able to test that our code paused between each print but there are countless other examples. Calling a service that _can_ fail? Wanting to test your system in a particular state? It is very hard to test these scenarios without mocking.
-- Without mocks you may have to set up databases and other third parties things just to test simple business rules. You're likely to have slow tests, resulting in **slow feedback loops**.
-- By having to spin up a database or a webservice to test something you're likely to have **fragile tests** due to the unreliability of such services.
+- **Без мокирования важные части кода останутся непротестированными**. В нашем случае мы не смогли бы проверить, что код делает паузу между печатями, но таких примеров бесчисленное множество. Вызываете сервис, который _может_ упасть? Хотите протестировать систему в определённом состоянии? Без мокирования такие сценарии тестировать очень трудно.
+- Без моков, возможно, придётся поднимать базы данных и прочие сторонние штуки только ради проверки простых бизнес-правил. Тесты, скорее всего, будут медленными, а значит, и **обратная связь будет медленной**.
+- Если ради теста приходится поднимать базу данных или веб-сервис, тесты, скорее всего, будут **хрупкими** — такие сервисы ненадёжны.
 
-Once a developer learns about mocking it becomes very easy to over-test every single facet of a system in terms of the _way it works_ rather than _what it does_. Always be mindful about **the value of your tests** and what impact they would have in future refactoring.
+Узнав о мокировании, разработчик легко скатывается к тому, что перетестирует каждую грань системы с точки зрения того, _как она работает_, а не _что она делает_. Всегда помните о **ценности своих тестов** и о том, как они повлияют на будущий рефакторинг.
 
-In this post about mocking we have only covered **Spies**, which are a kind of mock. Mocks are a type of "test double."
+В этой главе о мокировании мы разобрали только **шпионов** — это разновидность моков. А моки, в свою очередь, — разновидность «тестовых дублёров».
 
-> [Test Double is a generic term for any case where you replace a production object for testing purposes.](https://martinfowler.com/bliki/TestDouble.html)
+> [Тестовый дублёр — общий термин для любого случая, когда в целях тестирования вы подменяете продакшен-объект.](https://martinfowler.com/bliki/TestDouble.html)
 
-Under test doubles, there are various types like stubs, spies and indeed mocks! Check out [Martin Fowler's post](https://martinfowler.com/bliki/TestDouble.html) for more detail.
+Тестовые дублёры бывают разные: заглушки, шпионы и, конечно, моки! Подробнее — в [статье Мартина Фаулера](https://martinfowler.com/bliki/TestDouble.html).
 
-## Bonus - Example of iterators from go 1.23
+## Бонус: пример итераторов из Go 1.23
 
-In Go 1.23 [iterators were introduced](https://tip.golang.org/doc/go1.23). We can use iterators in various ways, in this instance we can make a `countdownFrom` iterator, which will return the numbers to countdown in reverse order.
+В Go 1.23 [появились итераторы](https://tip.golang.org/doc/go1.23). Использовать их можно по-разному. В нашем случае можно сделать итератор `countdownFrom`, который возвращает числа для отсчёта в обратном порядке.
 
-Before we get into how we write custom iterators, let's see how we use them. Rather than writing a fairly imperative looking loop to count down from a number, we can make this code look more expressive by `range`-ing over our custom `countdownFrom` iterator.
+Прежде чем разбираться, как писать свои итераторы, посмотрим, как ими пользоваться. Вместо довольно императивного цикла для отсчёта от числа можно сделать код выразительнее — пройтись через `range` по нашему собственному итератору `countdownFrom`.
 
 ```go
 func Countdown(out io.Writer, sleeper Sleeper) {
@@ -654,16 +654,16 @@ func Countdown(out io.Writer, sleeper Sleeper) {
 }
 ```
 
-To write an iterator like `countDownFrom`, you need to write a function in a particular way. From the docs:
+Чтобы написать итератор вроде `countDownFrom`, функцию нужно оформить определённым образом. Из документации:
 
-    The “range” clause in a “for-range” loop now accepts iterator functions of the following types
+    Предложение «range» в цикле «for-range» теперь принимает функции-итераторы следующих типов
         func(func() bool)
         func(func(K) bool)
         func(func(K, V) bool)
 
-(The `K` and `V` stand for key and value types, respectively.)
+(`K` и `V` — это типы ключа и значения соответственно.)
 
-In our case, we don't have keys, just values. Go also provides a convenience type `iter.Seq[T]` which is a type alias for `func(func(T) bool)`.
+У нас ключей нет, только значения. А ещё в Go есть удобный тип `iter.Seq[T]` — псевдоним типа для `func(func(T) bool)`.
 
 ```go
 func countDownFrom(from int) iter.Seq[int] {
@@ -677,4 +677,4 @@ func countDownFrom(from int) iter.Seq[int] {
 }
 ```
 
-This is a simple iterator, which will yield numbers in reverse order, starting from, `from` - perfect for our usecase. 
+Это простой итератор: он выдаёт числа в обратном порядке, начиная с `from`, — как раз то, что нам нужно.

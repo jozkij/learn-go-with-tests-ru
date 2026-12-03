@@ -1,25 +1,25 @@
-# Learn Go with Tests
+# Изучаем Go с тестами
 
 ![](.gitbook/assets/red-green-blue-gophers-smaller.png)
 
-[Art by Denise](https://deniseyu.io/)
+[Рисунок — Denise](https://deniseyu.io/)
 
-## Support me
+## Поддержать меня
 
-I am proud to offer this resource for free, but if you wish to give some appreciation
+Я горжусь тем, что этот материал бесплатный, но если хотите сказать спасибо:
 
-* [Tweet me @quii](https://twitter.com/quii)
+* [Напишите мне в Twitter @quii](https://twitter.com/quii)
 * [Mastodon](https://mastodon.cloud/@quii)
-* [Buy me a coffee](https://www.buymeacoffee.com/quii)
-* [Sponsor me on GitHub](https://github.com/sponsors/quii)
+* [Угостите меня кофе](https://www.buymeacoffee.com/quii)
+* [Станьте спонсором на GitHub](https://github.com/sponsors/quii)
 
-## Learn test-driven development with Go
+## Изучаем разработку через тестирование на Go
 
-* Explore the Go language by writing tests
-* **Get a grounding with TDD**. Go is a good language for learning TDD because it is a simple language to learn and testing is built-in
-* Be confident that you'll be able to start writing robust, well-tested systems in Go
+* Знакомьтесь с языком Go через тесты
+* **Освойте основы TDD**. Go хорошо подходит для изучения TDD: язык простой, а тестирование встроено прямо в него
+* Обретите уверенность, что сможете писать на Go надёжные, хорошо протестированные системы
 
-Translations:
+Переводы:
 
 * [中文](https://studygolang.gitbook.io/learn-go-with-tests)
 * [Português](https://larien.gitbook.io/aprenda-go-com-testes/)
@@ -32,61 +32,61 @@ Translations:
 * [Tiếng Việt](https://sons-organization-15.gitbook.io/learn-go-with-tests)
 * [Русский](https://eda-1.gitbook.io/lgwt/)
 
-## Background
+## Предыстория
 
-I have some experience introducing Go to development teams and have tried different approaches as to how to grow a team from some people curious about Go into highly effective writers of Go systems.
+У меня есть опыт внедрения Go в команды разработчиков. Я пробовал разные подходы: как из нескольких людей, которым просто любопытен Go, вырастить команду, которая очень эффективно пишет на нём системы.
 
-### What didn't work
+### Что не сработало
 
-#### Read _the_ book
+#### Прочитать _ту самую_ книгу
 
-An approach we tried was to take [the blue book](https://www.amazon.co.uk/Programming-Language-Addison-Wesley-Professional-Computing/dp/0134190440) and every week discuss the next chapter along with the exercises.
+Мы пробовали взять [синюю книгу](https://www.amazon.co.uk/Programming-Language-Addison-Wesley-Professional-Computing/dp/0134190440) и каждую неделю обсуждать очередную главу вместе с упражнениями.
 
-I love this book but it requires a high level of commitment. The book is very detailed in explaining concepts, which is obviously great but it means that the progress is slow and steady - this is not for everyone.
+Я люблю эту книгу, но она требует серьёзной отдачи. Понятия в ней объясняются очень подробно. Это, конечно, здорово, но продвигаешься медленно и размеренно — такое подходит не всем.
 
-I found that whilst a small number of people would read chapter X and do the exercises, many people didn't.
+Оказалось, что главу X читали и делали упражнения лишь немногие, а большинство — нет.
 
-#### Solve some problems
+#### Решать задачки
 
-Katas are fun but they are usually limited in their scope for learning a language; you're unlikely to use goroutines to solve a kata.
+Каты — это весело, но язык с их помощью обычно выучишь лишь в узких пределах: вряд ли вы будете решать кату с горутинами.
 
-Another problem is when you have varying levels of enthusiasm. Some people just learn way more of the language than others and when demonstrating what they have done end up confusing people with features the others are not familiar with.
+Другая проблема — разный уровень энтузиазма. Одни осваивают язык куда глубже других, а потом, показывая, что сделали, запутывают остальных возможностями, с которыми те ещё не знакомы.
 
-This ends up making the learning feel quite _unstructured_ and _ad hoc_.
+В итоге обучение получается довольно _бессистемным_ и _стихийным_.
 
-### What did work
+### Что сработало
 
-By far the most effective way was by slowly introducing the fundamentals of the language by reading through [go by example](https://gobyexample.com/), exploring them with examples and discussing them as a group. This was a more interactive approach than "read chapter x for homework".
+Безусловно, лучше всего сработало постепенное знакомство с основами языка: мы читали [go by example](https://gobyexample.com/), разбирали примеры и обсуждали их всей группой. Это куда интерактивнее, чем «прочитайте главу X к следующему разу».
 
-Over time the team gained a solid foundation of the _grammar_ of the language so we could then start to build systems.
+Со временем команда хорошо освоила _грамматику_ языка, и мы смогли перейти к созданию систем.
 
-This to me seems analogous to practicing scales when trying to learn guitar.
+Мне это напоминает игру гамм, когда учишься играть на гитаре.
 
-It doesn't matter how artistic you think you are, you are unlikely to write good music without understanding the fundamentals and practicing the mechanics.
+Сколько бы творческой натурой вы себя ни считали, без понимания основ и отработки техники хорошую музыку вы вряд ли напишете.
 
-### What works for me
+### Что работает для меня
 
-When _I_ learn a new programming language I usually start by messing around in a REPL but eventually, I need more structure.
+Когда _я_ учу новый язык программирования, то обычно начинаю с того, что играюсь в REPL, но рано или поздно мне нужно больше структуры.
 
-What I like to do is explore concepts and then solidify the ideas with tests. Tests verify the code I write is correct and documents the feature I have learned.
+Я люблю исследовать понятия, а потом закреплять идеи тестами. Тесты проверяют, что мой код правильный, и документируют фичу, которую я изучил.
 
-Taking my experience of learning with a group and my own personal way I am going to try and create something that hopefully proves useful to other teams. Learning the fundamentals by writing small tests so that you can then take your existing software design skills and ship some great systems.
+Объединив опыт обучения в группе и свой собственный подход, я попробую сделать то, что, надеюсь, пригодится другим командам. Учите основы с помощью небольших тестов — а потом применяйте свои навыки проектирования софта и выпускайте отличные системы.
 
-## Who this is for
+## Для кого эта книга
 
-* People who are interested in picking up Go
-* People who already know some Go, but want to explore testing more
+* Для тех, кто хочет освоить Go
+* Для тех, кто уже немного знает Go, но хочет глубже разобраться в тестировании
 
-## What you'll need
+## Что понадобится
 
-* A computer!
-* [Installed Go](https://golang.org/)
-* A text editor
-* Some experience with programming. Understanding of concepts like `if`, variables, functions etc.
-* Comfortable using the terminal
+* Компьютер!
+* [Установленный Go](https://golang.org/)
+* Текстовый редактор
+* Немного опыта в программировании. Понимание таких вещей, как `if`, переменные, функции и т. д.
+* Умение работать в терминале
 
-## Feedback
+## Обратная связь
 
-* Add issues/submit PRs [here](https://github.com/quii/learn-go-with-tests) or [tweet me @quii](https://twitter.com/quii)
+* Заводите issue и присылайте PR [здесь](https://github.com/quii/learn-go-with-tests) или [пишите мне в Twitter @quii](https://twitter.com/quii)
 
-[MIT license](LICENSE.md)
+[Лицензия MIT](LICENSE.md)
