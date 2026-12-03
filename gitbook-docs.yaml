@@ -1,0 +1,14 @@
+$schema: https://api.gitbook.com/gitbook-docs.yaml
+version: 1
+
+site:
+  title: Изучаем Go с тестами
+  structure:
+    - type: space
+      key: space-book
+      title: Изучаем Go с тестами
+      path: book
+      default: true
+      content:
+        directory: ./
+        language: ru
